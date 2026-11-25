@@ -1,0 +1,65 @@
+
+name: Build EatMate Android APKs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [client, admin]
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build web app
+        run: npm run build:${{ matrix.app }}
+
+      # Capacitor 7 has no --config option: it always reads capacitor.config.ts.
+      # Each job is a clean checkout, so we copy the chosen app config over it.
+      - name: Select ${{ matrix.app }} Capacitor config
+        run: node scripts/use-capacitor-config.mjs ${{ matrix.app }}
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: eatmate-${{ matrix.app }}-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
