@@ -8,7 +8,7 @@ React + TypeScript + Tailwind + Capacitor. The Client and Admin apps have separa
 
 ## Build web previews
 ```bash
-npm ci
+npm install
 npm run build:client
 npm run build:admin
 ```
@@ -17,15 +17,16 @@ npm run build:admin
 Build one app at a time in a clean checkout/worktree because Capacitor generates an Android project per app configuration.
 
 ```bash
-npm ci
+npm install
 npm run build:client
-npx cap add android --config capacitor.client.config.ts
-npx cap sync android --config capacitor.client.config.ts
+node scripts/use-capacitor-config.mjs client   # Capacitor has no --config option; this selects the config
+npx cap add android
+npx cap sync android
 cd android && ./gradlew assembleDebug
 ```
 The APK is at `android/app/build/outputs/apk/debug/app-debug.apk`.
 
-For Admin, use `build:admin` and `capacitor.admin.config.ts` instead. The included GitHub Actions workflow builds both in separate clean jobs and uploads two APK artifacts.
+For Admin, use `build:admin` and `node scripts/use-capacitor-config.mjs admin` instead. The included GitHub Actions workflow builds both in separate clean jobs and uploads two APK artifacts.
 
 ## GitHub Actions
 Create a GitHub repository, push this source to its `main` branch, then open **Actions → Build EatMate Android APKs → Run workflow**. Download the two APK artifacts after both jobs succeed.
