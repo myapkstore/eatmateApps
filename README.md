@@ -35,3 +35,11 @@ Create a GitHub repository, push this source to its `main` branch, then open **A
 This is a UI-first starter. Sample data and local preview interactions are not live customer data. Supabase credentials, database migrations/RLS, secure server-side order creation and atomic booking-capacity validation, native SQLite persistence/sync, payment verification, and production messaging still need implementation and testing. Do not publish as a production ordering app until those are completed.
 
 Never put Supabase service-role keys, signing keys, or customer data in the repository. `.env.example` contains placeholders only.
+
+## How the two apps differ
+Both apps share `src/App.tsx`. The **build mode** decides which UI is shown:
+
+- `vite build --mode client` -> customer UI (Home, Orders, Chat, Profile), app name "EatMate Bollima", `EatMate-Client.apk`
+- `vite build --mode admin` -> admin UI (Dashboard, Order Queue, Customers, Schedule, Reports, Settings), app name "EatMate Bollima Admin", `EatMate-Admin.apk`
+
+`VITE_APP_ROLE=admin|client` can override the mode if ever needed.
