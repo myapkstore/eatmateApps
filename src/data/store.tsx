@@ -5,6 +5,7 @@ import { idbDel, idbEntries, idbGet, idbPut } from '../lib/idb';
 import { commitMedia, flushUploads } from '../lib/media';
 import { errMsg } from '../lib/format';
 import { FALLBACK_UPLOAD_MB } from '../env';
+import { STATUS_LABEL } from '../ui/Anim';
 
 const EMPTY: Snapshot = { menu: [], ingredients: [], recipes: [], expenses: [], orders: [], customers: [], messages: [], settings: { businessName: 'EatMate Bollima', gcashNumber: '', defaultCapacity: 5, deliveryFee: 30, targetMarginPct: 60, maxUploadMb: FALLBACK_UPLOAD_MB } };
 export interface Toast { id: number; text: string; kind: 'ok' | 'err' | 'info' }
@@ -14,6 +15,7 @@ interface Ctx {
   repo: Repo; ready: boolean; profile: Profile | null; snap: Snapshot; online: boolean; stale: boolean; drafts: Draft[]; toasts: Toast[];
   setProfile(p: Profile | null): void; refresh(): Promise<void>; toast(text: string, kind?: Toast['kind']): void;
   submitOrder(d: OrderDraft, summary: string, total: number): Promise<Order | null>;
+  unread(thread: string): number; totalUnread: number; markRead(thread: string): void; setViewing(thread: string | null): void;
   signOut(): Promise<void>; run<T>(fn: () => Promise<T>, okText?: string): Promise<T | undefined>;
 }
 const C = createContext<Ctx>(null as unknown as Ctx);
@@ -28,9 +30,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [stale, setStale] = useState(false);
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const seq = useRef(0);
+  const [loaded, setLoaded] = useState(false);
+  const [readMap, setReadMap] = useState<Record<string, string>>({});
+  const seq = useRef(0); const snapRef = useRef<Snapshot>(EMPTY); const viewing = useRef<string | null>(null);
+  const seenMsgs = useRef<Set<string> | null>(null); const seenOrders = useRef<Map<string, string> | null>(null);
   const profRef = useRef<Profile | null>(null);
-  profRef.current = profile;
+  profRef.current = profile; snapRef.current = snap;
 
   const toast = useCallback((text: string, kind: Toast['kind'] = 'info') => {
     const id = ++seq.current; setToasts(t => [...t, { id, text, kind }]);
@@ -39,7 +44,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     const p = profRef.current; if (!p) return;
-    try { const s = await repo.load(p); setSnap(s); setStale(false); void idbPut('kv', 'snap:' + p.id, s); }
+    try { const s = await repo.load(p); setSnap(s); setStale(false); setLoaded(true); void idbPut('kv', 'snap:' + p.id, s); }
     catch { const c = await idbGet<Snapshot>('kv', 'snap:' + p.id); if (c) { setSnap(c); setStale(true); } }
   }, []);
 
@@ -59,7 +64,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await loadDrafts(); await refresh();
   }, [loadDrafts, refresh, toast]);
 
-  const setProfile = useCallback((p: Profile | null) => { setProfileState(p); profRef.current = p; if (!p) setSnap(EMPTY); }, []);
+  const setProfile = useCallback((p: Profile | null) => { setProfileState(p); profRef.current = p; if (!p) { setSnap(EMPTY); setLoaded(false); seenMsgs.current = null; seenOrders.current = null; } }, []);
 
   useEffect(() => { // boot
     (async () => { const p = await repo.getProfile().catch(() => null); setProfile(p); setReady(true); })();
@@ -81,6 +86,49 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); clearInterval(t); };
   }, [flushDrafts]);
 
+
+  useEffect(() => { // per-user "last read" marker for chat threads (stores the newest message time, so clock skew can't matter)
+    if (!profile) { setReadMap({}); return; }
+    try { setReadMap(JSON.parse(localStorage.getItem('eatmate-read-' + profile.id) || '{}')); } catch { setReadMap({}); }
+  }, [profile?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const markRead = useCallback((thread: string) => {
+    const msgs = snapRef.current.messages.filter(m => m.customerId === thread); const last = msgs[msgs.length - 1]?.createdAt; const me = profRef.current?.id;
+    if (!last || !me) return;
+    setReadMap(prev => { if (prev[thread] === last) return prev; const next = { ...prev, [thread]: last }; try { localStorage.setItem('eatmate-read-' + me, JSON.stringify(next)); } catch { /* ignore */ } return next; });
+  }, []);
+  const unread = useCallback((thread: string) => snap.messages.filter(m => m.customerId === thread && m.senderRole !== profile?.role && m.createdAt > (readMap[thread] || '')).length, [snap.messages, profile?.role, readMap]);
+  const totalUnread = useMemo(() => [...new Set(snap.messages.map(m => m.customerId))].reduce((a, t) => a + unread(t), 0), [snap.messages, unread]);
+  const setViewing = useCallback((t: string | null) => { viewing.current = t; }, []);
+
+  useEffect(() => { // in-app notifications: new messages from the other side + (customers) order progress. First load only seeds, never toasts.
+    if (!profile || !loaded) return;
+    const buzz = () => navigator.vibrate?.([140, 70, 140]);
+    if (!seenMsgs.current) seenMsgs.current = new Set(snap.messages.map(m => m.id));
+    else {
+      const fresh = snap.messages.filter(m => !seenMsgs.current!.has(m.id));
+      fresh.forEach(m => seenMsgs.current!.add(m.id));
+      const incoming = fresh.filter(m => m.senderRole !== profile.role && m.customerId !== viewing.current);
+      if (incoming.length) {
+        const m = incoming[incoming.length - 1];
+        const who = profile.role === 'admin' ? (snap.customers.find(c => c.id === m.customerId)?.fullName ?? snap.orders.find(o => o.customerId === m.customerId)?.customerName ?? 'Customer') : 'EatMate Store';
+        toast(`💬 ${who}: ${m.body.length > 70 ? m.body.slice(0, 70) + '…' : m.body}`, 'ok'); buzz();
+      }
+    }
+    if (profile.role === 'client') {
+      const key = (o: Order) => `${o.status}|${o.proposedDate ?? ''}`;
+      if (!seenOrders.current) seenOrders.current = new Map(snap.orders.map(o => [o.id, key(o)]));
+      else for (const o of snap.orders) {
+        const prev = seenOrders.current.get(o.id); seenOrders.current.set(o.id, key(o));
+        if (prev === undefined || prev === key(o)) continue;
+        const [ps] = prev.split('|');
+        if (o.proposedDate && !prev.endsWith(o.proposedDate)) toast(`📅 The store proposed a new schedule for #${o.code.slice(-8)}`, 'info');
+        else if (ps !== o.status) toast(`${({ ongoing: '✅', preparing: '🔥', packing: '📦', delivery: '🛵', delivered: '🎉', cancelled: '✖️' } as Record<string, string>)[o.status] ?? '🔔'} Order #${o.code.slice(-8)}: ${STATUS_LABEL[o.status]}`, 'ok');
+        else continue;
+        buzz();
+      }
+    }
+  }, [snap.messages, snap.orders, snap.customers, profile, loaded, toast]);
+
   const submitOrder: Ctx['submitOrder'] = useCallback(async (d, summary, total) => {
     try {
       if (d.proofPath) await commitMedia(repo, 'user-uploads', d.proofPath);
@@ -99,7 +147,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     catch (e) { toast(errMsg(e), 'err'); return undefined; }
   }, [refresh, toast]);
 
-  const value = useMemo<Ctx>(() => ({ repo, ready, profile, snap, online, stale, drafts, toasts, setProfile, refresh, toast, submitOrder, signOut, run }),
-    [ready, profile, snap, online, stale, drafts, toasts, setProfile, refresh, toast, submitOrder, signOut, run]);
+  const value = useMemo<Ctx>(() => ({ repo, ready, profile, snap, online, stale, drafts, toasts, setProfile, refresh, toast, submitOrder, signOut, run, unread, totalUnread, markRead, setViewing }),
+    [ready, profile, snap, online, stale, drafts, toasts, setProfile, refresh, toast, submitOrder, signOut, run, unread, totalUnread, markRead, setViewing]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }

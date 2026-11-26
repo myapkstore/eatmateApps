@@ -10,7 +10,8 @@ SQL Editor → paste and run each file from `supabase/migrations/`:
 2. `0002_rls.sql` – security rules (customers only see their own data; costing is admin-only)
 3. `0003_functions.sql` – server-side order placement, atomic booking-capacity check, reschedule, upload-limit function
 4. `0004_storage.sql` – the two storage buckets with the **MB size limit** and image-type allow-list
-5. *(optional)* `seed.sql` – sample menu / ingredients / recipes
+5. `0005_app_updates.sql` – in-app update popup (see docs/RELEASING.md)
+6. *(optional)* `seed.sql` – sample menu / ingredients / recipes
 
 ## 3. Auth settings
 **Authentication → Providers → Email**. For easiest testing turn **Confirm email** off (otherwise customers must click an email link before their first login).

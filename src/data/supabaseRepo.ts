@@ -133,6 +133,14 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
       const { data, error } = await sb.storage.from(bucket).createSignedUrl(path, 3600);
       return error ? null : data.signedUrl;
     },
+    async latestRelease(app) {
+      const { data, error } = await sb.from('app_releases').select('*').eq('app', app).maybeSingle();
+      if (error || !data) return null;
+      return { app, latestVersion: data.latest_version, minVersion: data.min_version, apkUrl: data.apk_url, notes: data.notes, forceUpdate: data.force_update };
+    },
+    async publishRelease(r) {
+      ok(await sb.from('app_releases').upsert({ app: r.app, latest_version: r.latestVersion, min_version: r.minVersion, apk_url: r.apkUrl, notes: r.notes, force_update: r.forceUpdate, published_at: new Date().toISOString() }));
+    },
     subscribe(cb) {
       let t: ReturnType<typeof setTimeout> | undefined;
       const fire = () => { clearTimeout(t); t = setTimeout(cb, 400); };

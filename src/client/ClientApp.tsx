@@ -13,7 +13,7 @@ type Tab = 'home' | 'orders' | 'chat' | 'profile';
 const ACTIVE = ['pending', 'ongoing', 'preparing', 'packing', 'delivery'];
 
 export default function ClientApp() {
-  const { ready, profile, snap } = useApp();
+  const { ready, profile, snap, unread } = useApp();
   const [splash, setSplash] = useState(true); const [auth, setAuth] = useState<'welcome' | 'register' | 'login'>('welcome');
   const [tab, setTab] = useState<Tab>('home'); const [cart, setCart] = useState<Cart>({});
   const [checkout, setCheckout] = useState(false); const [orderId, setOrderId] = useState<string | null>(null);
@@ -34,7 +34,7 @@ export default function ClientApp() {
             : tab === 'chat' ? <Chat orderId={null} /> : <ProfileScreen />}
           {checkout && <Checkout cart={cart} setCart={setCart} onClose={() => setCheckout(false)} onPlaced={o => { setCheckout(false); setTab('orders'); setOrderId(o?.id ?? null); }} />}
         </div>
-        <TabBar<Tab> value={tab} onChange={t => { setOrderId(null); setTab(t); }} badges={{ orders: activeCount }} tabs={[
+        <TabBar<Tab> value={tab} onChange={t => { setOrderId(null); setTab(t); }} badges={{ orders: activeCount, chat: unread(profile.id) }} tabs={[
           { id: 'home', label: 'Home', icon: <HomeIcon size={21} /> }, { id: 'orders', label: 'Orders', icon: <ReceiptText size={21} /> },
           { id: 'chat', label: 'Chat', icon: <MessageCircle size={21} /> }, { id: 'profile', label: 'Profile', icon: <UserRound size={21} /> }]} />
       </>

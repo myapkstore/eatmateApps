@@ -6,12 +6,13 @@ import { Empty, TopBar } from '../ui/kit';
 import type { Nav } from './AdminApp';
 
 export function Messages({ nav }: { nav: Nav }) {
-  const { snap, repo, profile, run } = useApp(); const [text, setText] = useState(''); const end = useRef<HTMLDivElement>(null);
+  const { snap, repo, profile, run, unread, markRead, setViewing } = useApp(); const [text, setText] = useState(''); const end = useRef<HTMLDivElement>(null);
   const name = (id: string) => snap.customers.find(c => c.id === id)?.fullName ?? snap.orders.find(o => o.customerId === id)?.customerName ?? 'Customer';
   const ids = [...new Set(snap.messages.map(m => m.customerId))];
   const last = (id: string) => snap.messages.filter(m => m.customerId === id).slice(-1)[0];
   const thread = nav.thread; const msgs = thread ? snap.messages.filter(m => m.customerId === thread) : [];
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }); }, [msgs.length, thread]);
+  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }); if (thread) markRead(thread); }, [msgs.length, thread]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setViewing(thread); return () => setViewing(null); }, [thread, setViewing]);
 
   if (thread) return (
     <>
@@ -33,11 +34,11 @@ export function Messages({ nav }: { nav: Nav }) {
       <TopBar title="Customer Messages" onBack={() => nav.go({ more: null })} />
       <div className="scroll">
         {!ids.length && <Empty icon={<MessageSquare size={36} />} text="No conversations yet." />}
-        {ids.sort((a, b) => last(b).createdAt.localeCompare(last(a).createdAt)).map(id => { const l = last(id); const waiting = l.senderRole === 'client'; return (
+        {ids.sort((a, b) => last(b).createdAt.localeCompare(last(a).createdAt)).map(id => { const l = last(id); const un = unread(id); const waiting = un > 0; return (
           <button key={id} onClick={() => nav.go({ thread: id })} className="card mb-2 flex w-full items-center gap-3 text-left !p-3">
             <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-ink font-extrabold text-gold">{initials(name(id))}</span>
             <div className="min-w-0 flex-1"><b className="block">{name(id)}</b><small className={'block truncate text-[12.5px] ' + (waiting ? 'font-bold text-ink' : 'text-[color:var(--muted)]')}>{l.senderRole === 'admin' ? 'You: ' : ''}{l.body}</small></div>
-            <div className="text-right"><small className="text-[11px] text-[color:var(--muted)]">{clock(l.createdAt)}</small>{waiting && <i className="mx-auto mt-1 block h-2.5 w-2.5 rounded-full bg-red-600" />}</div></button>); })}
+            <div className="text-right"><small className="text-[11px] text-[color:var(--muted)]">{clock(l.createdAt)}</small>{waiting && <i className="mx-auto mt-1 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold not-italic text-white">{un}</i>}</div></button>); })}
       </div>
     </>
   );

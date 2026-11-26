@@ -3,8 +3,34 @@ import { CloudUpload, Database, Trash2 } from 'lucide-react';
 import { useApp } from '../data/store';
 import { cacheStats, clearMediaCache, flushUploads, mb } from '../lib/media';
 import { APP_VERSION } from '../env';
+import { isVersion } from '../lib/version';
+import type { Release } from '../types';
 import { Field, TopBar } from '../ui/kit';
 import type { Nav } from './AdminApp';
+
+function PublishUpdate() {
+  const { repo, run, toast } = useApp();
+  const [f, setF] = useState<Release>({ app: 'client', latestVersion: '', minVersion: '1.0.0', apkUrl: '', notes: '', forceUpdate: true });
+  const [cur, setCur] = useState<Record<string, string>>({});
+  useEffect(() => { void Promise.all((['client', 'admin'] as const).map(a => repo.latestRelease(a).then(r => [a, r?.latestVersion ?? '—'] as const))).then(x => setCur(Object.fromEntries(x))); }, [repo]);
+  async function publish() {
+    if (!isVersion(f.latestVersion) || !isVersion(f.minVersion)) return toast('Versions must look like 1.2.0', 'err');
+    if (!/^https:\/\//.test(f.apkUrl.trim())) return toast('APK link must start with https://', 'err');
+    await run(() => repo.publishRelease({ ...f, apkUrl: f.apkUrl.trim() }), `Update v${f.latestVersion} published for ${f.app}`);
+  }
+  return (
+    <div className="card mt-4">
+      <b className="font-display text-[17px]">Publish app update</b>
+      <p className="mt-1 text-[12px] text-[color:var(--muted)]">Live now — Client: <b>{cur.client ?? '…'}</b> · Admin: <b>{cur.admin ?? '…'}</b>. This phone: v{APP_VERSION}. Phones show the popup only when the new version is higher than the one installed.</p>
+      <Field label="App"><select className="input" value={f.app} onChange={e => setF({ ...f, app: e.target.value as Release['app'] })}><option value="client">Client app</option><option value="admin">Admin app</option></select></Field>
+      <div className="grid grid-cols-2 gap-3"><Field label="New version"><input className="input" placeholder="1.2.0" value={f.latestVersion} onChange={e => setF({ ...f, latestVersion: e.target.value })} /></Field><Field label="Minimum allowed"><input className="input" placeholder="1.0.0" value={f.minVersion} onChange={e => setF({ ...f, minVersion: e.target.value })} /></Field></div>
+      <Field label="APK download link (https)"><input className="input" inputMode="url" placeholder="https://github.com/…/EatMate-Client-v1.2.0.apk" value={f.apkUrl} onChange={e => setF({ ...f, apkUrl: e.target.value })} /></Field>
+      <Field label="What's new"><input className="input" value={f.notes} onChange={e => setF({ ...f, notes: e.target.value })} placeholder="Faster ordering, bug fixes" /></Field>
+      <label className="mt-3 flex items-center gap-2 text-[14px]"><input type="checkbox" className="h-5 w-5 accent-yellow-500" checked={f.forceUpdate} onChange={e => setF({ ...f, forceUpdate: e.target.checked })} /> Force update (users cannot skip)</label>
+      <button className="btn mt-4" onClick={publish}>Publish update</button>
+    </div>
+  );
+}
 
 export function SettingsPage({ nav }: { nav: Nav }) {
   const { snap, repo, run, signOut, toast, online } = useApp(); const [s, setS] = useState(snap.settings); const [cache, setCache] = useState({ files: 0, bytes: 0, pending: 0 });
@@ -28,6 +54,7 @@ export function SettingsPage({ nav }: { nav: Nav }) {
         </div>
         <button className="btn mt-4" onClick={() => run(() => repo.saveSettings(s), 'Settings saved ✓')}>Save settings</button>
 
+        <PublishUpdate />
         <div className="card mt-4">
           <div className="row"><Database size={20} className="text-gold-dark" /><div className="flex-1"><b>Sync & storage</b><p className="text-[12.5px] text-[color:var(--muted)]">{repo.mode === 'supabase' ? 'Connected to Supabase' : 'Demo mode — Supabase not configured'} · {online ? 'online' : 'offline'}<br />{cache.files} photos cached on this phone ({mb(cache.bytes)}) · {cache.pending} waiting to upload</p></div></div>
           <div className="mt-3 flex gap-2"><button className="btn-line btn-sm" onClick={async () => { const n2 = await flushUploads(repo); setCache(await cacheStats()); toast(n2 ? `${n2} photo(s) uploaded` : 'Nothing waiting to upload', 'ok'); }}><CloudUpload size={15} /> Sync now</button>

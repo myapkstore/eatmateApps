@@ -144,6 +144,8 @@ export function createDemoRepo(): Repo {
     async saveSettings(s) { const d = await get(); Object.assign(d.snap.settings, s); await save(); },
     async uploadMedia() { /* demo: the phone cache IS the storage */ },
     async mediaUrl() { return null; },
+    async latestRelease() { return null; },          // updates are a live (Supabase) feature
+    async publishRelease() { throw new Error('Connect Supabase to publish app updates.'); },
     subscribe(cb) { listeners.add(cb); return () => { listeners.delete(cb); }; },
   };
 }

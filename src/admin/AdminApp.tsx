@@ -48,20 +48,20 @@ function AdminLogin() {
 }
 
 function MoreMenu({ nav }: { nav: Nav }) {
-  const { signOut, profile } = useApp();
+  const { signOut, profile, totalUnread } = useApp();
   const items: { id: Exclude<MoreRoute, null>; label: string; sub: string; icon: React.ReactNode }[] = [
     { id: 'customers', label: 'Customers', sub: 'Contacts & history', icon: <Users size={24} /> }, { id: 'menu', label: 'Menu', sub: 'Dishes, photos, prices', icon: <Utensils size={24} /> },
     { id: 'costing', label: 'Costing', sub: 'Recipes, margins, expenses', icon: <Calculator size={24} /> }, { id: 'messages', label: 'Messages', sub: 'Customer chat', icon: <MessageSquare size={24} /> },
     { id: 'settings', label: 'Settings', sub: 'Limits, store info', icon: <Cog size={24} /> },
   ];
   return (<><TopBar title="More" left={<span className="iconbtn"><ChefHat size={18} /></span>} /><div className="scroll">
-    <div className="grid grid-cols-2 gap-3">{items.map(i => <button key={i.id} onClick={() => nav.go({ more: i.id })} className="card text-left"><span className="mb-2 grid h-11 w-11 place-items-center rounded-xl bg-ink text-gold">{i.icon}</span><b className="block">{i.label}</b><small className="text-[12px] text-[color:var(--muted)]">{i.sub}</small></button>)}</div>
+    <div className="grid grid-cols-2 gap-3">{items.map(i => <button key={i.id} onClick={() => nav.go({ more: i.id })} className="card text-left"><span className="relative mb-2 grid h-11 w-11 place-items-center rounded-xl bg-ink text-gold">{i.icon}{i.id === 'messages' && totalUnread > 0 && <i className="badge not-italic">{totalUnread}</i>}</span><b className="block">{i.label}</b><small className="text-[12px] text-[color:var(--muted)]">{i.sub}</small></button>)}</div>
     <p className="mt-6 text-center text-[12px] text-[color:var(--muted)]">Signed in as {profile?.email}</p>
     <button className="btn-danger mt-3" onClick={signOut}><LogOut size={18} /> Logout</button></div></>);
 }
 
 export default function AdminApp() {
-  const { ready, profile, snap, toast } = useApp();
+  const { ready, profile, snap, toast, totalUnread } = useApp();
   const [tab, setTab] = useState<AdminTab>('dashboard'); const [more, setMore] = useState<MoreRoute>(null); const [orderId, setOrderId] = useState<string | null>(null); const [thread, setThread] = useState<string | null>(null);
   const seen = useRef<Set<string> | null>(null);
 
@@ -96,7 +96,7 @@ export default function AdminApp() {
     <div className="shell">
       <Banner />
       <div className="relative flex min-h-0 flex-1 flex-col">{body}</div>
-      <TabBar<AdminTab> value={tab} onChange={t => { setOrderId(null); setMore(null); setThread(null); setTab(t); }} badges={{ orders: pending, schedule: negotiate }} tabs={[
+      <TabBar<AdminTab> value={tab} onChange={t => { setOrderId(null); setMore(null); setThread(null); setTab(t); }} badges={{ orders: pending, schedule: negotiate, more: totalUnread }} tabs={[
         { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={21} /> }, { id: 'orders', label: 'Orders', icon: <ClipboardList size={21} /> },
         { id: 'schedule', label: 'Schedule', icon: <CalendarDays size={21} /> }, { id: 'reports', label: 'Reports', icon: <BarChart3 size={21} /> }, { id: 'more', label: 'More', icon: <MoreHorizontal size={21} /> }]} />
     </div>

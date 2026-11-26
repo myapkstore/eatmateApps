@@ -7,7 +7,7 @@ import { FireAnim } from '../ui/Anim';
 import type { Nav } from './AdminApp';
 
 export function Dashboard({ nav }: { nav: Nav }) {
-  const { snap, profile } = useApp(); const today = todayISO();
+  const { snap, profile, totalUnread } = useApp(); const today = todayISO();
   const day = summary(snap.orders, snap.expenses, today, today);
   const open = snap.orders.filter(o => !['delivered', 'cancelled'].includes(o.status));
   const count = (s: string) => snap.orders.filter(o => o.status === s && (s !== 'delivered' || o.scheduledDate === today)).length;
@@ -15,8 +15,7 @@ export function Dashboard({ nav }: { nav: Nav }) {
   const cooking = snap.orders.filter(o => o.status === 'preparing');
   const verify = snap.orders.filter(o => o.paymentStatus === 'pending_verification').length;
   const negotiate = snap.orders.filter(o => o.scheduleStatus === 'for_negotiation' && !['cancelled', 'delivered'].includes(o.status)).length;
-  const lastBy = new Map<string, string>(); snap.messages.forEach(m => lastBy.set(m.customerId, m.senderRole));
-  const unread = [...lastBy.values()].filter(r => r === 'client').length;
+  const unread = totalUnread;
   const lowMargin = snap.menu.filter(m => { const c = unitCostOf(m.id, snap.recipes, snap.ingredients); return c > 0 && marginOf(m.price, c).marginPct < snap.settings.targetMarginPct * 0.7; });
   const noRecipe = snap.menu.filter(m => !snap.recipes.some(r => r.menuItemId === m.id)).length;
 
@@ -24,7 +23,7 @@ export function Dashboard({ nav }: { nav: Nav }) {
     { n: open.filter(o => o.status === 'pending').length, icon: <Bell size={18} />, text: 'new orders waiting', go: () => nav.go({ tab: 'orders' }) },
     { n: verify, icon: <CreditCard size={18} />, text: 'payments to verify', go: () => nav.go({ tab: 'orders' }) },
     { n: negotiate, icon: <CalendarClock size={18} />, text: 'schedule negotiations', go: () => nav.go({ tab: 'schedule' }) },
-    { n: unread, icon: <MessageSquare size={18} />, text: 'customers awaiting reply', go: () => nav.go({ tab: 'more', more: 'messages' }) },
+    { n: unread, icon: <MessageSquare size={18} />, text: 'unread customer messages', go: () => nav.go({ tab: 'more', more: 'messages' }) },
     { n: lowMargin.length, icon: <AlertTriangle size={18} />, text: 'dishes below target margin', go: () => nav.go({ tab: 'more', more: 'costing' }) },
   ].filter(a => a.n > 0);
 

@@ -25,6 +25,7 @@ export interface Snapshot {
   menu: MenuItem[]; ingredients: Ingredient[]; recipes: RecipeLine[]; expenses: Expense[];
   orders: Order[]; customers: Profile[]; messages: Message[]; settings: Settings;
 }
+export interface Release { app: 'client' | 'admin'; latestVersion: string; minVersion: string; apkUrl: string; notes: string; forceUpdate: boolean }
 export interface OrderDraft { key: string; date: string; time: string; method: PayMethod; note: string; items: { id: string; qty: number }[]; proofPath?: string | null }
 
 export interface Repo {
@@ -56,4 +57,6 @@ export interface Repo {
   uploadMedia(bucket: Bucket, path: string, blob: Blob): Promise<void>;
   mediaUrl(bucket: Bucket, path: string): Promise<string | null>;
   subscribe(cb: () => void): () => void;
+  latestRelease(app: 'client' | 'admin'): Promise<Release | null>;
+  publishRelease(r: Release): Promise<void>;
 }
