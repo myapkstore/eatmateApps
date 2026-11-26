@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 APP = sys.argv[1] if len(sys.argv) > 1 else 'client'
 RES = os.environ.get('RES_DIR', 'android/app/src/main/res')
 LOGO = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'assets', 'logo.png')).convert('RGBA')
-BLACK, GOLD = (9, 9, 9, 255), (232, 184, 47, 255)
+BLACK, GOLD = (242, 107, 29, 255), (43, 20, 8, 255)   # names are historical: BLACK = icon/splash background (brand orange), GOLD = ADMIN ribbon (dark chocolate)
 ADMIN = APP == 'admin'
 
 def logo_at(px): return LOGO.resize((px, px), Image.LANCZOS)
@@ -20,7 +20,7 @@ def font(px):
 
 def ribbon(c, x0, x1, y, h):
     d = ImageDraw.Draw(c); d.rounded_rectangle((x0, y, x1, y + h), radius=h // 2, fill=GOLD)
-    d.text(((x0 + x1) // 2, y + h // 2), 'ADMIN', fill=BLACK, font=font(int(h * .66)), anchor='mm')
+    d.text(((x0 + x1) // 2, y + h // 2), 'ADMIN', fill=(255, 255, 255, 255), font=font(int(h * .66)), anchor='mm')
 
 def foreground(size):   # adaptive layer: artwork must stay inside the centre 66% (the rest can be cropped by the launcher mask)
     c = Image.new('RGBA', (size, size), (0, 0, 0, 0)); d = int(size * (0.50 if ADMIN else 0.64))
@@ -53,7 +53,7 @@ for folder in ('mipmap-anydpi-v26', 'mipmap-anydpi-v33'):   # v33 can also exist
     d = os.path.join(RES, folder); os.makedirs(d, exist_ok=True)
     for name in ('ic_launcher.xml', 'ic_launcher_round.xml'): open(os.path.join(d, name), 'w').write(ADAPTIVE)
 os.makedirs(os.path.join(RES, 'values'), exist_ok=True)
-open(os.path.join(RES, 'values', 'eatmate_icon_colors.xml'), 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="eatmate_icon_bg">#090909</color>\n</resources>\n')
+open(os.path.join(RES, 'values', 'eatmate_icon_colors.xml'), 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="eatmate_icon_bg">#F26B1D</color>\n</resources>\n')
 
 for root, _, files in os.walk(RES):     # splash images created by the Capacitor template
     for f in files:

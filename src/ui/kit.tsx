@@ -64,7 +64,7 @@ export function StoredImage({ bucket, path, category, className = '', alt = '' }
   const [tried, setTried] = useState(false);
   useEffect(() => { let live = true; setSrc(null); setTried(false); getMedia(repo, bucket, path).then(u => { if (live) { setSrc(u); setTried(true); } }); return () => { live = false; }; }, [repo, bucket, path]);
   if (src) return <img src={src} alt={alt} className={'object-cover ' + className} loading="lazy" />;
-  return <div className={'grid place-items-center bg-gradient-to-br from-[#2a2208] to-[#0c0c0c] text-4xl ' + className} aria-label={alt}>{path && !tried ? <Loader2 className="animate-spin text-gold" size={22} /> : EMOJI[category ?? ''] ?? '🍽️'}</div>;
+  return <div className={'grid place-items-center bg-gradient-to-br from-[#FFE7C9] to-[#FFC48A] text-4xl ' + className} aria-label={alt}>{path && !tried ? <Loader2 className="animate-spin text-gold" size={22} /> : EMOJI[category ?? ''] ?? '🍽️'}</div>;
 }
 
 /** Photo picker. Enforces the MB limit (from Settings), compresses, caches on this phone, returns the filename only. */
@@ -117,7 +117,7 @@ export function Calendar({ month, onMonth, days, selected, onSelect, admin = fal
           const info = days.get(d); const past = d < today && !admin; const full = !!info && (info.closed || info.booked >= info.capacity); const sel = d === selected;
           return (
             <button key={d} disabled={past} onClick={() => onSelect(d)}
-              className={['relative flex h-11 flex-col items-center justify-center rounded-xl text-[13px] font-semibold transition', sel ? 'bg-gold text-ink shadow' : past ? 'text-black/25' : info?.closed ? 'bg-black/10 text-black/40 line-through' : full ? 'bg-red-50 text-red-700' : 'bg-[#f6f3ec]', d === today && !sel ? 'ring-2 ring-gold' : ''].join(' ')}>
+              className={['relative flex h-11 flex-col items-center justify-center rounded-xl text-[13px] font-semibold transition', sel ? 'bg-gold text-white shadow' : past ? 'text-black/25' : info?.closed ? 'bg-black/10 text-black/40 line-through' : full ? 'bg-red-50 text-red-700' : 'bg-[#FFF1E0]', d === today && !sel ? 'ring-2 ring-gold' : ''].join(' ')}>
               {+d.slice(8)}
               {admin && info && !info.closed && <small className="text-[9px] font-bold opacity-70">{info.booked}/{info.capacity}</small>}
               {!admin && info && !past && !info.closed && !sel && <i className={'absolute bottom-1 h-1 w-1 rounded-full ' + (full ? 'bg-red-500' : 'bg-green-600')} />}
@@ -149,7 +149,7 @@ export function BarChart({ data, height = 140, money = true }: { data: { label: 
       <svg viewBox={`0 0 100 ${height / 4}`} preserveAspectRatio="none" className="w-full" style={{ height }} role="img" aria-label="Bar chart">
         {[0.25, .5, .75].map(g => <line key={g} x1="0" x2="100" y1={(height / 4) * (1 - g)} y2={(height / 4) * (1 - g)} stroke="#000" strokeOpacity=".07" strokeWidth=".3" />)}
         {data.map((d, i) => { const h = (d.value / max) * (height / 4 - 2); const h2 = ((d.value2 ?? 0) / max) * (height / 4 - 2); return (
-          <g key={i}><rect x={i * w + w * .16} y={height / 4 - h} width={w * .68} height={Math.max(h, .4)} rx="1.2" fill="#e8b82f" />{d.value2 !== undefined && <rect x={i * w + w * .16} y={height / 4 - h2} width={w * .68} height={Math.max(h2, 0)} rx="1.2" fill="#090909" opacity=".85" />}</g>); })}
+          <g key={i}><rect x={i * w + w * .16} y={height / 4 - h} width={w * .68} height={Math.max(h, .4)} rx="1.2" fill="#F26B1D" />{d.value2 !== undefined && <rect x={i * w + w * .16} y={height / 4 - h2} width={w * .68} height={Math.max(h2, 0)} rx="1.2" fill="#090909" opacity=".85" />}</g>); })}
       </svg>
       <div className="flex">{data.map((d, i) => <div key={i} className="flex-1 text-center"><div className="text-[10px] font-bold text-[color:var(--muted)]">{d.label}</div>{money && <div className="text-[9px] text-black/50">{d.value >= 1000 ? (d.value / 1000).toFixed(1) + 'k' : Math.round(d.value)}</div>}</div>)}</div>
     </div>

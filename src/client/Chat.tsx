@@ -25,7 +25,7 @@ export function Chat({ orderId }: { orderId?: string | null }) {
       </div>
       <div className="absolute inset-x-0 flex gap-2 border-t bg-white px-3 pt-2.5" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 62px)', paddingBottom: 10 }}>
         <input className="input !rounded-full" value={text} maxLength={1000} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} placeholder="Message the store…" />
-        <button className="grid h-12 w-12 flex-none place-items-center rounded-full bg-gold text-ink" onClick={send} aria-label="Send"><Send size={19} /></button>
+        <button className="grid h-12 w-12 flex-none place-items-center rounded-full bg-gold text-white" onClick={send} aria-label="Send"><Send size={19} /></button>
       </div>
     </>
   );

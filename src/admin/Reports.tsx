@@ -25,7 +25,7 @@ export function Reports() {
     <>
       <TopBar title="Sales Report" />
       <div className="scroll">
-        <div className="flex rounded-full bg-ink p-1">{(['daily', 'weekly', 'monthly'] as Period[]).map(p => <button key={p} onClick={() => setPeriod(p)} className={'flex-1 rounded-full py-2 text-[13px] font-bold capitalize ' + (period === p ? 'bg-gold text-ink' : 'text-white/60')}>{p}</button>)}</div>
+        <div className="flex rounded-full bg-ink p-1">{(['daily', 'weekly', 'monthly'] as Period[]).map(p => <button key={p} onClick={() => setPeriod(p)} className={'flex-1 rounded-full py-2 text-[13px] font-bold capitalize ' + (period === p ? 'bg-gold text-white' : 'text-white/60')}>{p}</button>)}</div>
         <div className="card mt-3"><BarChart data={buckets.map(b => ({ label: b.label, value: b.revenue, value2: b.cogs }))} height={150} /><p className="mt-1 text-center text-[11px] text-[color:var(--muted)]"><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-gold" />Sales <i className="ml-3 mr-1 inline-block h-2 w-2 rounded-sm bg-ink" />Food cost</p></div>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <div className="kpi"><small>Total sales</small><b>{peso(s.revenue)}</b></div><div className="kpi"><small>Total orders</small><b>{s.orders}</b></div>

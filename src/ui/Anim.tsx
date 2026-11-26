@@ -28,7 +28,7 @@ export function FireAnim({ size = 210 }: { size?: number }) {
         <ellipse cx="120" cy="136" rx="62" ry="6.5" fill="#4a2a10" />
         {/* tossing food */}
         <circle className="toss fx" cx="92" cy="132" r="9" fill="#b8651f" /><circle className="toss fx" cx="122" cy="132" r="8" fill="#d98a2b" style={{ animationDelay: '-.3s' }} />
-        <circle className="toss fx" cx="150" cy="132" r="7" fill="#7aa83a" style={{ animationDelay: '-.6s' }} /><circle className="toss fx" cx="108" cy="132" r="5.5" fill="#e8b82f" style={{ animationDelay: '-.15s' }} />
+        <circle className="toss fx" cx="150" cy="132" r="7" fill="#7aa83a" style={{ animationDelay: '-.6s' }} /><circle className="toss fx" cx="108" cy="132" r="5.5" fill="#ff8a1f" style={{ animationDelay: '-.15s' }} />
       </g>
       {[96, 120, 144].map((x, i) => <path key={x} className="steam fx" d={`M${x} 118c-6-8 6-14 0-22`} stroke="#fff" strokeOpacity=".7" strokeWidth="3" strokeLinecap="round" fill="none" style={{ animationDelay: `${i * .7}s` }} />)}
     </svg>
@@ -41,11 +41,11 @@ export function PackAnim({ size = 200 }: { size?: number }) {
       <ellipse cx="110" cy="166" rx="70" ry="9" fill="#000" opacity=".35" />
       <g className="item fx"><circle cx="86" cy="96" r="13" fill="#d98a2b" /></g>
       <g className="item fx" style={{ animationDelay: '.25s' }}><rect x="108" y="84" width="26" height="26" rx="6" fill="#7aa83a" /></g>
-      <g className="item fx" style={{ animationDelay: '.5s' }}><path d="M96 70l10-14 10 14z" fill="#e8b82f" /></g>
-      <path d="M46 100h128l-8 62H54z" fill="#c8923a" stroke="#8a5f1c" strokeWidth="2" />
+      <g className="item fx" style={{ animationDelay: '.5s' }}><path d="M96 70l10-14 10 14z" fill="#ff8a1f" /></g>
+      <path d="M46 100h128l-8 62H54z" fill="#c8923a" stroke="#7a4a14" strokeWidth="2" />
       <path d="M46 100h128l-6 12H52z" fill="#a8741f" />
-      <rect x="90" y="124" width="40" height="22" rx="4" fill="#111" /><text x="110" y="140" textAnchor="middle" fontSize="12" fontWeight="800" fill="#e8b82f" fontFamily="Georgia,serif">EM</text>
-      <g className="lid fx"><path d="M38 80h144l-8 20H46z" fill="#e0a94a" stroke="#8a5f1c" strokeWidth="2" /><rect x="96" y="80" width="28" height="20" fill="#e8b82f" opacity=".85" /></g>
+      <rect x="90" y="124" width="40" height="22" rx="4" fill="#111" /><text x="110" y="140" textAnchor="middle" fontSize="12" fontWeight="800" fill="#ff8a1f" fontFamily="Georgia,serif">EM</text>
+      <g className="lid fx"><path d="M38 80h144l-8 20H46z" fill="#e0a94a" stroke="#7a4a14" strokeWidth="2" /><rect x="96" y="80" width="28" height="20" fill="#ff8a1f" opacity=".85" /></g>
     </svg>
   );
 }
@@ -53,28 +53,28 @@ export function PackAnim({ size = 200 }: { size?: number }) {
 export function RiderAnim({ size = 230 }: { size?: number }) {
   return (
     <svg width={size} height={size * .66} viewBox="0 0 240 158" role="img" aria-label="On the way to you">
-      <g stroke="#e8b82f" strokeWidth="3" strokeLinecap="round" opacity=".7"><line className="speed" x1="190" y1="60" x2="226" y2="60" /><line className="speed" x1="200" y1="82" x2="234" y2="82" style={{ animationDelay: '.3s' }} /><line className="speed" x1="196" y1="104" x2="228" y2="104" style={{ animationDelay: '.55s' }} /></g>
+      <g stroke="#ff8a1f" strokeWidth="3" strokeLinecap="round" opacity=".7"><line className="speed" x1="190" y1="60" x2="226" y2="60" /><line className="speed" x1="200" y1="82" x2="234" y2="82" style={{ animationDelay: '.3s' }} /><line className="speed" x1="196" y1="104" x2="228" y2="104" style={{ animationDelay: '.55s' }} /></g>
       <g className="bob fx">
-        <rect x="18" y="52" width="50" height="40" rx="6" fill="#e8b82f" stroke="#8a6500" strokeWidth="2" /><text x="43" y="79" textAnchor="middle" fontSize="19" fontWeight="800" fill="#090909" fontFamily="Georgia,serif">EM</text>
-        <path d="M62 112L92 90H146L172 112" stroke="#f7d66d" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <rect x="18" y="52" width="50" height="40" rx="6" fill="#ff8a1f" stroke="#9a3d00" strokeWidth="2" /><text x="43" y="79" textAnchor="middle" fontSize="19" fontWeight="800" fill="#2b1408" fontFamily="Georgia,serif">EM</text>
+        <path d="M62 112L92 90H146L172 112" stroke="#ffc15a" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" fill="none" />
         <rect x="70" y="84" width="48" height="9" rx="4" fill="#222" />
         <path d="M156 92L164 62H182" stroke="#ddd" strokeWidth="5" strokeLinecap="round" fill="none" />
         <path d="M104 84L112 52" stroke="#222" strokeWidth="13" strokeLinecap="round" /><path d="M114 58L160 66" stroke="#222" strokeWidth="7" strokeLinecap="round" />
         <path d="M108 86L134 100L132 118" stroke="#222" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        <circle cx="116" cy="38" r="12" fill="#f1c9a0" /><path d="M103 38a13 13 0 0 1 26 0z" fill="#e8b82f" stroke="#8a6500" strokeWidth="1.5" /><rect x="121" y="36" width="12" height="4" rx="2" fill="#111" />
+        <circle cx="116" cy="38" r="12" fill="#f1c9a0" /><path d="M103 38a13 13 0 0 1 26 0z" fill="#ff8a1f" stroke="#9a3d00" strokeWidth="1.5" /><rect x="121" y="36" width="12" height="4" rx="2" fill="#111" />
       </g>
-      {[62, 172].map(cx => <g key={cx} className="wheel fx"><circle cx={cx} cy="126" r="21" fill="#111" stroke="#555" strokeWidth="3" /><circle cx={cx} cy="126" r="9" fill="#e8b82f" /><path d={`M${cx} 106v40M${cx - 20} 126h40`} stroke="#777" strokeWidth="2" /></g>)}
-      <g clipPath="url(#rc)"><rect x="0" y="150" width="240" height="4" fill="#333" /><g className="road">{Array.from({ length: 9 }).map((_, i) => <rect key={i} x={i * 48} y="150" width="24" height="4" fill="#e8b82f" />)}</g></g>
+      {[62, 172].map(cx => <g key={cx} className="wheel fx"><circle cx={cx} cy="126" r="21" fill="#111" stroke="#555" strokeWidth="3" /><circle cx={cx} cy="126" r="9" fill="#ff8a1f" /><path d={`M${cx} 106v40M${cx - 20} 126h40`} stroke="#777" strokeWidth="2" /></g>)}
+      <g clipPath="url(#rc)"><rect x="0" y="150" width="240" height="4" fill="#333" /><g className="road">{Array.from({ length: 9 }).map((_, i) => <rect key={i} x={i * 48} y="150" width="24" height="4" fill="#ff8a1f" />)}</g></g>
       <clipPath id="rc"><rect x="0" y="146" width="240" height="12" /></clipPath>
     </svg>
   );
 }
 
 export function PendingAnim({ size = 150 }: { size?: number }) {
-  return (<svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label="Waiting for the store"><circle className="ringfx fx" cx="60" cy="60" r="34" fill="none" stroke="#e8b82f" strokeWidth="3" /><circle cx="60" cy="60" r="38" fill="#141414" stroke="#e8b82f" strokeWidth="4" /><g stroke="#e8b82f" strokeWidth="4" strokeLinecap="round"><line x1="60" y1="60" x2="60" y2="38" /><line className="hand" x1="60" y1="60" x2="78" y2="68" style={{ transformOrigin: '60px 60px' }} /></g><circle cx="60" cy="60" r="4" fill="#e8b82f" /></svg>);
+  return (<svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label="Waiting for the store"><circle className="ringfx fx" cx="60" cy="60" r="34" fill="none" stroke="#ff8a1f" strokeWidth="3" /><circle cx="60" cy="60" r="38" fill="#141414" stroke="#ff8a1f" strokeWidth="4" /><g stroke="#ff8a1f" strokeWidth="4" strokeLinecap="round"><line x1="60" y1="60" x2="60" y2="38" /><line className="hand" x1="60" y1="60" x2="78" y2="68" style={{ transformOrigin: '60px 60px' }} /></g><circle cx="60" cy="60" r="4" fill="#ff8a1f" /></svg>);
 }
 export function ChefAnim({ size = 150 }: { size?: number }) {
-  return (<svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label="Order accepted"><circle className="ringfx fx" cx="60" cy="62" r="34" fill="none" stroke="#e8b82f" strokeWidth="3" /><g className="bob fx"><path d="M34 70c-12-4-14-26 2-30 4-14 24-18 30-6 12-6 26 4 20 18 10 6 4 20-8 18v14H42V82c-4 0-8-4-8-12z" fill="#fff" stroke="#e8b82f" strokeWidth="3" strokeLinejoin="round" /><rect x="42" y="84" width="36" height="12" rx="3" fill="#e8b82f" /></g></svg>);
+  return (<svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label="Order accepted"><circle className="ringfx fx" cx="60" cy="62" r="34" fill="none" stroke="#ff8a1f" strokeWidth="3" /><g className="bob fx"><path d="M34 70c-12-4-14-26 2-30 4-14 24-18 30-6 12-6 26 4 20 18 10 6 4 20-8 18v14H42V82c-4 0-8-4-8-12z" fill="#fff" stroke="#ff8a1f" strokeWidth="3" strokeLinejoin="round" /><rect x="42" y="84" width="36" height="12" rx="3" fill="#ff8a1f" /></g></svg>);
 }
 export function DoneAnim({ size = 150, bad = false }: { size?: number; bad?: boolean }) {
   const c = bad ? '#d9483b' : '#2f9e5a';
@@ -114,7 +114,7 @@ export function OrderTracker({ status }: { status: OrderStatus }) {
       <div className="flex items-center">
         {steps.map((st, k) => (
           <div key={st.l} className="flex flex-1 items-center last:flex-none">
-            <span className={'grid h-8 w-8 flex-none place-items-center rounded-full text-[12px] font-extrabold ' + (st.s === 'done' ? 'bg-gold text-ink' : st.s === 'active' ? 'node-pulse bg-gold text-ink' : st.s === 'next' ? 'node-wait bg-white/10 text-gold ring-1 ring-gold/70' : 'bg-white/10 text-white/45')}>{st.s === 'done' ? '✓' : k + 1}</span>
+            <span className={'grid h-8 w-8 flex-none place-items-center rounded-full text-[12px] font-extrabold ' + (st.s === 'done' ? 'bg-gold text-white' : st.s === 'active' ? 'node-pulse bg-gold text-white' : st.s === 'next' ? 'node-wait bg-white/10 text-gold ring-1 ring-gold/70' : 'bg-white/10 text-white/45')}>{st.s === 'done' ? '✓' : k + 1}</span>
             <span className={'ml-2 text-[12px] font-bold ' + (st.s === 'todo' ? 'text-white/45' : 'text-gold')}>{st.l}</span>
             {k < 2 && <span className="mx-2 h-1 flex-1 overflow-hidden rounded-full bg-white/15"><i className={'block h-full rounded-full ' + (st.s === 'done' ? 'w-full bg-gold' : st.s === 'active' ? 'stripe w-1/2' : 'w-0')} /></span>}
           </div>

@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Bell, Plus, Search, ShoppingBag } from 'lucide-react';
 import { useApp } from '../data/store';
-import { peso } from '../lib/format';
+import { EMOJI, peso } from '../lib/format';
 import { Logo, Sheet, Stepper, StoredImage, TopBar } from '../ui/kit';
 import { StatusStage } from '../ui/Anim';
 import type { MenuItem, Order } from '../types';
@@ -11,6 +11,7 @@ const ACTIVE = ['pending', 'ongoing', 'preparing', 'packing', 'delivery'];
 
 export function Home({ cart, setCart, openCart, openOrder }: { cart: Cart; setCart: (c: Cart) => void; openCart: () => void; openOrder: (o: Order) => void }) {
   const { snap, profile } = useApp();
+  const menuTop = useRef<HTMLDivElement>(null);
   const [q, setQ] = useState(''); const [cat, setCat] = useState('All'); const [view, setView] = useState<MenuItem | null>(null);
   const cats = useMemo(() => ['All', ...Array.from(new Set(snap.menu.map(m => m.category)))], [snap.menu]);
   const list = snap.menu.filter(m => (cat === 'All' || m.category === cat) && m.name.toLowerCase().includes(q.toLowerCase()));
@@ -23,18 +24,24 @@ export function Home({ cart, setCart, openCart, openOrder }: { cart: Cart; setCa
     <>
       <TopBar title="EatMate Bollima" left={<Logo size={36} />} right={<button className="iconbtn" aria-label="Notifications"><Bell size={18} /></button>} />
       <div className="scroll">
-        <div className="relative overflow-hidden rounded-3xl bg-ink p-5 text-gold" style={{ background: 'radial-gradient(120% 100% at 100% 0%,#4a3508,#090909 60%)' }}>
-          <small className="text-[10px] font-bold tracking-[.2em] text-gold-2">HELLO, {(profile?.fullName.split(' ')[0] ?? '').toUpperCase()}</small>
-          <h2 className="mt-1 font-display text-[26px] font-bold leading-tight">Delicious Food<br /><i className="text-gold-2">Delivered to You!</i></h2>
-          <span className="absolute -bottom-3 right-1 text-[84px] opacity-90">🍲</span>
+        <div className="relative overflow-hidden rounded-[28px] p-5 text-white" style={{ background: 'linear-gradient(135deg,#FF9A3C,#F0560E)', boxShadow: '0 12px 28px rgba(240,86,14,.35)' }}>
+          <small className="text-[10px] font-bold tracking-[.2em] text-white/80">HELLO, {(profile?.fullName.split(' ')[0] ?? '').toUpperCase()}</small>
+          <h2 className="mt-1 max-w-[200px] font-display text-[25px] font-bold leading-tight">Delicious Food Delivered to You!</h2>
+          <p className="mt-1 text-[12.5px] font-semibold text-white/90">Good Food. Good Mood.</p>
+          <button className="btn-white btn-sm mt-3" onClick={() => menuTop.current?.scrollIntoView({ behavior: 'smooth' })}>Order Now →</button>
+          <span className="absolute -bottom-3 -right-2 text-[96px] drop-shadow-xl">🍔</span><span className="absolute right-[88px] top-3 text-[38px]">🍗</span>
         </div>
 
         {live && <button className="mt-4 block w-full text-left" onClick={() => openOrder(live)}><div className="mb-1 text-[11px] font-bold uppercase tracking-widest text-gold-dark">Your order · tap to track</div><StatusStage status={live.status} compact /></button>}
 
         <div className="relative mt-4"><Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/40" /><input className="input !pl-10" placeholder="Search menu…" value={q} onChange={e => setQ(e.target.value)} /></div>
-        <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4">{cats.map(c => <button key={c} className={'chip' + (cat === c ? ' on' : '')} onClick={() => setCat(c)}>{c}</button>)}</div>
+        <div className="-mx-4 mt-4 flex gap-3.5 overflow-x-auto px-4 pb-1">{cats.map(c => (
+          <button key={c} onClick={() => setCat(c)} className="flex flex-none flex-col items-center gap-1.5">
+            <span className={'grid h-[58px] w-[58px] place-items-center rounded-full text-[27px] shadow-md transition ' + (cat === c ? 'bg-gold ring-4 ring-gold/25' : 'bg-white')}>{c === 'All' ? '🍽️' : EMOJI[c] ?? '🍴'}</span>
+            <span className={'text-[11.5px] font-bold ' + (cat === c ? 'text-gold' : 'text-[#6b4a33]')}>{c}</span>
+          </button>))}</div>
 
-        <div className="sect"><div><small>Made with love</small><h2>Our Menu</h2></div></div>
+        <div className="sect" ref={menuTop}><div><small>Made with love</small><h2>Popular Menu</h2></div></div>
         {!list.length && <p className="py-10 text-center text-[14px] text-[color:var(--muted)]">{snap.menu.length ? 'No dishes match your search.' : 'Menu is loading…'}</p>}
         <div className="grid grid-cols-2 gap-3">
           {list.map(m => (
@@ -44,7 +51,7 @@ export function Home({ cart, setCart, openCart, openOrder }: { cart: Cart; setCa
                 <div className="px-3 pt-2.5"><b className="line-clamp-1 text-[14px]">{m.name}</b><p className="mt-0.5 line-clamp-2 min-h-[30px] text-[11.5px] leading-snug text-[color:var(--muted)]">{m.description}</p></div>
               </button>
               <div className="flex items-center justify-between px-3 pb-3 pt-1"><b className="text-[15px]">{peso(m.price)}</b>
-                <button disabled={!m.available} className="inline-flex items-center gap-1 rounded-full bg-gold px-3 py-1.5 text-[12px] font-bold text-ink disabled:bg-black/15" onClick={() => add(m)}>{m.available ? <><Plus size={13} /> Add</> : 'Sold out'}</button></div>
+                <button disabled={!m.available} className="inline-flex items-center gap-1 rounded-full bg-gold px-3 py-1.5 text-[12px] font-bold text-white shadow-md disabled:bg-black/15 disabled:shadow-none" onClick={() => add(m)}>{m.available ? <><Plus size={13} /> Add</> : 'Sold out'}</button></div>
             </article>
           ))}
         </div>

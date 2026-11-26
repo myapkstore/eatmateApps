@@ -4,7 +4,10 @@
 1. supabase.com → **New project** (pick the Singapore region for the Philippines).
 2. **Project Settings → API**: copy the **Project URL** and the **anon public** key. (Never use or share the `service_role` key.)
 
-## 2. Run the database SQL (in order)
+## 2. Run the database SQL
+**Easiest:** open `supabase/setup_all.sql`, copy everything, paste into *SQL Editor → New query → Run* (once). It contains all five migrations in the right order. Then optionally run `supabase/seed.sql` for a sample menu.
+
+Or run the individual files in order:
 SQL Editor → paste and run each file from `supabase/migrations/`:
 1. `0001_schema.sql` – tables
 2. `0002_rls.sql` – security rules (customers only see their own data; costing is admin-only)

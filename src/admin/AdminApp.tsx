@@ -31,14 +31,14 @@ function AdminLogin() {
     } catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
   }
   return (
-    <div className="flex h-full flex-col items-center justify-center px-7" style={{ background: 'radial-gradient(circle at 50% 22%,#3a2a08,#090909 62%)' }}>
+    <div className="flex h-full flex-col items-center justify-center px-7" style={{ background: 'radial-gradient(circle at 50% 18%,#7a3510,#24110a 68%)' }}>
       <img src={logo} alt="" className="h-36 w-36 object-contain drop-shadow-[0_0_24px_rgba(232,184,47,.4)]" />
-      <h1 className="mt-2 font-display text-[26px] font-bold text-gold">EatMate” Bollima</h1>
-      <div className="mb-6 mt-1 inline-flex items-center gap-1.5 rounded-full border border-gold/50 px-3 py-1 text-[11px] font-bold uppercase tracking-[.2em] text-gold-2"><ShieldCheck size={13} /> Admin Panel</div>
+      <h1 className="mt-2 font-display text-[26px] font-bold text-white">EatMate” Bollima</h1>
+      <div className="mb-6 mt-1 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[.2em] text-white"><ShieldCheck size={13} /> Admin Panel</div>
       <form onSubmit={submit} className="w-full">
-        <input className="input !border-white/15 !bg-white/10 !text-white placeholder:!text-white/40" type="email" autoComplete="username" placeholder="Admin email" value={email} onChange={e => setEmail(e.target.value)} required />
-        <div className="relative mt-3"><input className="input !border-white/15 !bg-white/10 !pr-11 !text-white placeholder:!text-white/40" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} required />
-          <button type="button" className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/50" onClick={() => setShow(!show)} aria-label="Show password">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
+        <input className="input" type="email" autoComplete="username" placeholder="Admin email" value={email} onChange={e => setEmail(e.target.value)} required />
+        <div className="relative mt-3"><input className="input !pr-11" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} required />
+          <button type="button" className="absolute right-3.5 top-1/2 -translate-y-1/2 text-black/40" onClick={() => setShow(!show)} aria-label="Show password">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
         {err && <p role="alert" className="mt-3 rounded-xl bg-red-950 px-3 py-2 text-[13px] font-semibold text-red-300">{err}</p>}
         <button className="btn mt-5" disabled={busy}>{busy && <Loader2 className="animate-spin" size={18} />}Login</button>
         {!import.meta.env.VITE_SUPABASE_URL && <button type="button" className="mt-4 w-full rounded-xl border border-dashed border-gold/60 p-2 text-[12px] text-gold-2" onClick={() => { setEmail(DEMO_ADMIN.email); setPassword(DEMO_ADMIN.password); }}>Demo mode: tap to fill demo admin login</button>}
@@ -74,8 +74,8 @@ export default function AdminApp() {
   }, [snap.orders, profile, toast]);
 
   const nav: Nav = { tab, more, orderId, thread, go: p => { if (p.tab !== undefined) setTab(p.tab); if (p.more !== undefined) setMore(p.more); if (p.orderId !== undefined) setOrderId(p.orderId); if (p.thread !== undefined) setThread(p.thread); } };
-  if (!ready) return <div className="shell grid place-items-center bg-ink"><Loader2 className="animate-spin text-gold" /></div>;
-  if (!profile || profile.role !== 'admin') return <div className="shell bg-ink"><AdminLogin /></div>;
+  if (!ready) return <div className="shell admin grid place-items-center bg-ink"><Loader2 className="animate-spin text-gold" /></div>;
+  if (!profile || profile.role !== 'admin') return <div className="shell admin bg-ink"><AdminLogin /></div>;
 
   const pending = snap.orders.filter(o => o.status === 'pending').length;
   const negotiate = snap.orders.filter(o => o.scheduleStatus === 'for_negotiation' && !['cancelled', 'delivered'].includes(o.status)).length;
@@ -93,7 +93,7 @@ export default function AdminApp() {
   else body = <Dashboard nav={nav} />;
 
   return (
-    <div className="shell">
+    <div className="shell admin">
       <Banner />
       <div className="relative flex min-h-0 flex-1 flex-col">{body}</div>
       <TabBar<AdminTab> value={tab} onChange={t => { setOrderId(null); setMore(null); setThread(null); setTab(t); }} badges={{ orders: pending, schedule: negotiate, more: totalUnread }} tabs={[

@@ -4,6 +4,6 @@ const config: CapacitorConfig = {
   appName: 'EatMate Admin',
   webDir: 'dist-admin',
   server: { androidScheme: 'https' },
-  android: { backgroundColor: '#090909' },
+  android: { backgroundColor: '#F26B1D' },
 };
 export default config;

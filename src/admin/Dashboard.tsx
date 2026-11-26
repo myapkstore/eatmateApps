@@ -34,14 +34,14 @@ export function Dashboard({ nav }: { nav: Nav }) {
         <p className="text-[12px] font-bold uppercase tracking-widest text-gold-dark">{longDate(today)}</p>
         <h2 className="font-display text-[24px] font-bold">Good day, {profile?.fullName.split(' ')[0] || 'Admin'} ✦</h2>
         <div className="mt-3 grid grid-cols-2 gap-3">
-          <div className="kpi"><small>Orders today</small><b>{day.orders}</b></div><div className="kpi"><small>Sales today</small><b>{peso(day.revenue)}</b></div>
-          <div className="kpi dark"><small className="!text-white/60">Gross profit</small><b>{peso(day.gross)}</b></div><div className="kpi dark"><small className="!text-white/60">Margin</small><b>{pct(day.marginPct)}</b></div>
+          <div className="kpi"><small>Orders today</small><b>{day.orders}</b></div><div className="kpi green"><small>Sales today</small><b>{peso(day.revenue)}</b></div>
+          <div className="kpi blue"><small>Gross profit</small><b>{peso(day.gross)}</b></div><div className="kpi purple"><small>Margin</small><b>{pct(day.marginPct)}</b></div>
         </div>
 
         {alerts.length > 0 && <div className="card mt-4 !p-2">{alerts.map(a => <button key={a.text} onClick={a.go} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left active:bg-black/5"><span className="grid h-9 w-9 place-items-center rounded-full bg-ink text-gold">{a.icon}</span><span className="flex-1 text-[14px]"><b>{a.n}</b> {a.text}</span><span className="text-black/30">›</span></button>)}</div>}
 
         {cooking.length > 0 && (
-          <div className="mt-4 overflow-hidden rounded-3xl bg-ink p-4" style={{ background: 'radial-gradient(120% 100% at 0% 0%,#4a2a07,#0c0c0c 65%)' }}>
+          <div className="mt-4 overflow-hidden rounded-3xl bg-ink p-4" style={{ background: 'radial-gradient(120% 100% at 0% 0%,#7a3510,#24110a 65%)' }}>
             <div className="text-[11px] font-bold uppercase tracking-[.2em] text-ember">🔥 In the kitchen now</div>
             {cooking.map(o => <button key={o.id} onClick={() => nav.go({ orderId: o.id })} className="mt-2 flex w-full items-center gap-3 text-left"><FireAnim size={72} /><span className="flex-1 text-white"><b className="block text-gold">{o.customerName}</b><small className="text-white/65">{o.items.map(i => `${i.name} ×${i.qty}`).join(', ')}</small></span><span className="text-[12px] text-white/50">{o.scheduledTime}</span></button>)}
           </div>

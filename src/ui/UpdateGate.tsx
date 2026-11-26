@@ -40,7 +40,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
       {children}
       {show && rel && (
         <div className="fixed inset-0 z-[60] grid place-items-center bg-black/85 p-6" role="alertdialog" aria-modal="true" aria-label="Update available">
-          <div className="pop w-full max-w-[340px] rounded-3xl border border-gold/50 p-6 text-center" style={{ background: 'radial-gradient(120% 90% at 50% 0%,#2e210a,#0c0c0c 70%)' }}>
+          <div className="pop w-full max-w-[340px] rounded-3xl border border-gold/50 p-6 text-center" style={{ background: 'radial-gradient(120% 90% at 50% 0%,#6b2d0a,#1d0f07 70%)' }}>
             <img src={logo} alt="" className="mx-auto h-24 w-24 object-contain drop-shadow-[0_0_20px_rgba(232,184,47,.4)]" />
             <h2 className="mt-3 font-display text-[22px] font-bold text-gold">New version available</h2>
             <p className="mt-1 text-[13px] text-white/70">{APP_NAME} <b className="text-gold-2">v{rel.latestVersion}</b> is ready.<br />You have v{APP_VERSION}.</p>

@@ -63,7 +63,7 @@ export function OrderDetail({ id, onBack, onChat }: { id: string; onBack: () => 
           <div className="card mt-3">
             {STATUS_FLOW.map((s, i) => (
               <div key={s} className="flex items-center gap-3 py-1.5">
-                <span className={'grid h-6 w-6 place-items-center rounded-full text-[11px] font-extrabold ' + (i < idx ? 'bg-gold text-ink' : i === idx ? 'bg-ink text-gold ring-2 ring-gold' : 'bg-black/10 text-black/40')}>{i < idx ? '✓' : i + 1}</span>
+                <span className={'grid h-6 w-6 place-items-center rounded-full text-[11px] font-extrabold ' + (i < idx ? 'bg-gold text-white' : i === idx ? 'bg-ink text-gold ring-2 ring-gold' : 'bg-black/10 text-black/40')}>{i < idx ? '✓' : i + 1}</span>
                 <span className={i === idx ? 'font-bold' : i < idx ? '' : 'text-black/40'}>{STATUS_LABEL[s]}{s === 'preparing' && i === idx ? ' 🔥' : ''}</span>
               </div>
             ))}

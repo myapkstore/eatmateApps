@@ -10,12 +10,12 @@ export const validMobile = (m: string) => /^(09|\+639)\d{9}$/.test(m.replace(/[\
 export function Splash({ onDone }: { onDone: () => void }) {
   useEffect(() => { const t = setTimeout(onDone, 1500); return () => clearTimeout(t); }, [onDone]);
   return (
-    <div className="grid h-full place-items-center bg-ink text-center" style={{ background: 'radial-gradient(circle at 50% 38%,#3a2a08,#090909 62%)' }}>
+    <div className="grid h-full place-items-center text-center" style={{ background: 'linear-gradient(160deg,#FF9A3C,#F0560E 70%)' }}>
       <div className="pop">
         <img src={logo} alt="EatMate Bollima" className="mx-auto h-48 w-48 object-contain drop-shadow-[0_0_30px_rgba(232,184,47,.45)]" />
-        <div className="mt-4 font-display text-[28px] font-bold text-gold">EatMate” Bollima</div>
-        <div className="mt-1 text-[13px] italic text-gold-2">Tikmi at Anong Sarap Mandin!</div>
-        <Loader2 className="mx-auto mt-8 animate-spin text-gold" size={22} />
+        <div className="mt-4 font-display text-[28px] font-bold text-white">EatMate” Bollima</div>
+        <div className="mt-1 text-[13px] italic text-white/90">Tikmi at Anong Sarap Mandin!</div>
+        <Loader2 className="mx-auto mt-8 animate-spin text-white" size={22} />
       </div>
     </div>
   );
@@ -23,13 +23,13 @@ export function Splash({ onDone }: { onDone: () => void }) {
 
 export function Welcome({ onRegister, onLogin }: { onRegister: () => void; onLogin: () => void }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 px-8 text-center" style={{ background: 'radial-gradient(circle at 50% 30%,#2d200a,#090909 65%)' }}>
+    <div className="flex h-full flex-col items-center justify-center gap-3 px-8 text-center" style={{ background: 'linear-gradient(160deg,#FF9A3C,#F0560E 70%)' }}>
       <img src={logo} alt="" className="h-44 w-44 object-contain drop-shadow-[0_0_26px_rgba(232,184,47,.4)]" />
-      <h1 className="font-display text-[30px] font-bold leading-tight text-gold">Good Food.<br /><i className="text-gold-2">Great Service.</i></h1>
-      <p className="mb-4 max-w-[270px] text-[14px] text-white/65">Order your favorites, pick your delivery schedule, and watch your food get cooked — live.</p>
-      <button className="btn" onClick={onRegister}>Get Started</button>
-      <button className="btn-dark" onClick={onLogin}>Login</button>
-      <p className="mt-6 text-[11px] text-white/35">Since 2020</p>
+      <h1 className="font-display text-[30px] font-bold leading-tight text-white">Good Food.<br /><i>Great Service.</i></h1>
+      <p className="mb-4 max-w-[270px] text-[14px] text-white/85">Order your favorites, pick your delivery schedule, and watch your food get cooked — live.</p>
+      <button className="btn-white" onClick={onRegister}>Get Started</button>
+      <button className="btn-ghost" onClick={onLogin}>Login</button>
+      <p className="mt-6 text-[11px] text-white/70">Since 2020</p>
     </div>
   );
 }
@@ -61,12 +61,12 @@ export function AuthScreen({ mode, onSwitch, onBack }: { mode: 'register' | 'log
   }
 
   return (
-    <div className="flex h-full flex-col bg-ink">
+    <div className="flex h-full flex-col" style={{ background: 'linear-gradient(160deg,#FF9A3C,#F0560E 70%)' }}>
       <div className="flex-none px-6 pb-4 text-center" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 20px)' }}>
-        <button className="absolute left-4 text-[13px] font-semibold text-gold" style={{ top: 'calc(env(safe-area-inset-top) + 18px)' }} onClick={onBack}>← Back</button>
+        <button className="absolute left-4 text-[13px] font-semibold text-white" style={{ top: 'calc(env(safe-area-inset-top) + 18px)' }} onClick={onBack}>← Back</button>
         <img src={logo} alt="" className="mx-auto h-20 w-20 object-contain" />
-        <h1 className="mt-1 font-display text-[24px] font-bold text-gold">{reg ? 'Create Account' : 'Welcome back'}</h1>
-        <p className="text-[13px] text-white/55">{reg ? 'Join EatMate Bollima' : 'Log in to order'}</p>
+        <h1 className="mt-1 font-display text-[24px] font-bold text-white">{reg ? 'Create Account' : 'Welcome back'}</h1>
+        <p className="text-[13px] text-white/85">{reg ? 'Join EatMate Bollima' : 'Log in to order'}</p>
       </div>
       <form onSubmit={submit} className="flex-1 overflow-y-auto rounded-t-[28px] bg-[color:var(--paper)] px-5 pb-10 pt-3">
         {reg && <>
