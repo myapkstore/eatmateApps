@@ -1,1 +1,12 @@
-import React from 'react';import{createRoot}from'react-dom/client';import App from'./App';import'./styles.css';createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import './index.css';
+import { AppProvider } from './data/store';
+import { Toasts } from './ui/kit';
+
+// __APP_ROLE__ is fixed at build time, so each APK only contains its own app.
+async function boot() {
+  const App = __APP_ROLE__ === 'admin' ? (await import('./admin/AdminApp')).default : (await import('./client/ClientApp')).default;
+  createRoot(document.getElementById('root')!).render(<React.StrictMode><AppProvider><App /><Toasts /></AppProvider></React.StrictMode>);
+}
+void boot();

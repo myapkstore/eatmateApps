@@ -1,45 +1,38 @@
-# EatMate Bollima — Separate Client and Admin Android Apps
+# EatMate Bollima — Client and Admin Android Apps
 
-React + TypeScript + Tailwind + Capacitor. The Client and Admin apps have separate Android package IDs and independent APK build outputs, while sharing one backend contract.
+React + TypeScript + Tailwind + Capacitor, backed by Supabase (PostgreSQL). Two **separate apps** built from one codebase:
 
-## App identities
-- Client: `com.eatmatebollima.client` — `EatMate Client`
-- Admin: `com.eatmatebollima.admin` — `EatMate Admin`
+| | Client | Admin |
+|---|---|---|
+| Package | `com.eatmatebollima.client` | `com.eatmatebollima.admin` |
+| Name | EatMate Bollima | EatMate Admin |
+| Entry | `src/client/` (menu, cart, schedule, GCash/COD, live order tracking with animated fire, chat) | `src/admin/` (dashboard, order queue + kitchen process, customers, schedule control, menu, costing, reports, settings) |
+| APK | `EatMate-Client.apk` | `EatMate-Admin.apk` |
 
-## Build web previews
+The role is a **compile-time constant** (`__APP_ROLE__`, set by `vite build --mode client|admin`), so each APK contains only its own screens — the Admin APK has no customer UI and the Client APK has no admin/costing code.
+
+## Quick start
 ```bash
 npm install
-npm run build:client
-npm run build:admin
+npm run dev:client      # http://localhost:5173
+npm run dev:admin       # http://localhost:5174
+```
+With no Supabase keys the apps run in **Demo mode** (local data; demo logins are one tap on the login screens). To go live follow **docs/SUPABASE_SETUP.md**.
+
+## Build APKs
+- **GitHub Actions** (recommended): add secrets `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, push to `main`, run *Build EatMate Android APKs*, download both artifacts.
+- **Local** (one app per clean checkout): `npm run build:client && node scripts/use-capacitor-config.mjs client && npx cap add android && python3 scripts/make-android-icons.py client && npx cap sync android && cd android && ./gradlew assembleDebug`
+
+## Project map
+```
+src/client/   customer app            src/admin/    admin app
+src/ui/       shared kit + Fire/Pack/Rider animations
+src/data/     repo interface · supabaseRepo · demoRepo · store (session, offline cache, drafts, realtime)
+src/lib/      media (compress · phone cache · upload queue) · costing · idb · format
+supabase/     migrations 0001-0004 + seed.sql
 ```
 
-## Build Android locally
-Build one app at a time in a clean checkout/worktree because Capacitor generates an Android project per app configuration.
+## Not done yet (be honest before publishing)
+Push notifications (FCM), automatic GCash verification (verification is manual by design), phone/SMS login (email + password today), signed release keystore / Play Store listing, automated tests, and a Supabase security review of your own data before real customers. See the end of docs/SUPABASE_SETUP.md for the rules already enforced server-side.
 
-```bash
-npm install
-npm run build:client
-node scripts/use-capacitor-config.mjs client   # Capacitor has no --config option; this selects the config
-npx cap add android
-npx cap sync android
-cd android && ./gradlew assembleDebug
-```
-The APK is at `android/app/build/outputs/apk/debug/app-debug.apk`.
-
-For Admin, use `build:admin` and `node scripts/use-capacitor-config.mjs admin` instead. The included GitHub Actions workflow builds both in separate clean jobs and uploads two APK artifacts.
-
-## GitHub Actions
-Create a GitHub repository, push this source to its `main` branch, then open **Actions → Build EatMate Android APKs → Run workflow**. Download the two APK artifacts after both jobs succeed.
-
-## Important implementation status
-This is a UI-first starter. Sample data and local preview interactions are not live customer data. Supabase credentials, database migrations/RLS, secure server-side order creation and atomic booking-capacity validation, native SQLite persistence/sync, payment verification, and production messaging still need implementation and testing. Do not publish as a production ordering app until those are completed.
-
-Never put Supabase service-role keys, signing keys, or customer data in the repository. `.env.example` contains placeholders only.
-
-## How the two apps differ
-Both apps share `src/App.tsx`. The **build mode** decides which UI is shown:
-
-- `vite build --mode client` -> customer UI (Home, Orders, Chat, Profile), app name "EatMate Bollima", `EatMate-Client.apk`
-- `vite build --mode admin` -> admin UI (Dashboard, Order Queue, Customers, Schedule, Reports, Settings), app name "EatMate Bollima Admin", `EatMate-Admin.apk`
-
-`VITE_APP_ROLE=admin|client` can override the mode if ever needed.
+Never put a Supabase `service_role` key, signing keys, or customer data in this repository.

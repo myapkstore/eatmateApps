@@ -51,3 +51,10 @@ Current UI uses demo data and local React state. It resets on refresh. No real o
 
 ## Continue instruction
 Inspect the existing repository first. Preserve completed screens and approved visual design. Implement one milestone at a time. Do not invent missing business rules. Update this file after each milestone with changed files, tests, known issues, and next exact step.
+
+## Revision 2 (architecture update)
+- Client and Admin are now truly separate UIs (`src/client`, `src/admin`), selected at build time by `__APP_ROLE__`.
+- Native SQLite was replaced by IndexedDB (offline snapshot cache, phone photo cache, upload/order outbox) to avoid native-plugin build risk. Supabase/PostgreSQL remains the source of truth.
+- Images: database stores filenames only (`*_path`); files live in Supabase Storage (`menu-images` public, `user-uploads` private); server-side size limit set by `set_upload_limit_mb()`.
+- Cost data (`order_costs`, `order_item_costs`) is admin-only.
+- Auth is email + password (mobile number is profile data). Phone OTP is a future option.

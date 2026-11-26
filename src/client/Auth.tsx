@@ -1,0 +1,90 @@
+import { useEffect, useState } from 'react';
+import { Eye, EyeOff, Loader2, Lock, Mail, MapPin, Phone, User, Home as HomeIcon } from 'lucide-react';
+import logo from '../assets/logo.png';
+import { useApp } from '../data/store';
+import { DEMO_CLIENT } from '../data/demoRepo';
+import { errMsg } from '../lib/format';
+
+export const validMobile = (m: string) => /^(09|\+639)\d{9}$/.test(m.replace(/[\s-]/g, ''));
+
+export function Splash({ onDone }: { onDone: () => void }) {
+  useEffect(() => { const t = setTimeout(onDone, 1500); return () => clearTimeout(t); }, [onDone]);
+  return (
+    <div className="grid h-full place-items-center bg-ink text-center" style={{ background: 'radial-gradient(circle at 50% 38%,#3a2a08,#090909 62%)' }}>
+      <div className="pop">
+        <img src={logo} alt="EatMate Bollima" className="mx-auto h-48 w-48 object-contain drop-shadow-[0_0_30px_rgba(232,184,47,.45)]" />
+        <div className="mt-4 font-display text-[28px] font-bold text-gold">EatMate” Bollima</div>
+        <div className="mt-1 text-[13px] italic text-gold-2">Tikmi at Anong Sarap Mandin!</div>
+        <Loader2 className="mx-auto mt-8 animate-spin text-gold" size={22} />
+      </div>
+    </div>
+  );
+}
+
+export function Welcome({ onRegister, onLogin }: { onRegister: () => void; onLogin: () => void }) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-3 px-8 text-center" style={{ background: 'radial-gradient(circle at 50% 30%,#2d200a,#090909 65%)' }}>
+      <img src={logo} alt="" className="h-44 w-44 object-contain drop-shadow-[0_0_26px_rgba(232,184,47,.4)]" />
+      <h1 className="font-display text-[30px] font-bold leading-tight text-gold">Good Food.<br /><i className="text-gold-2">Great Service.</i></h1>
+      <p className="mb-4 max-w-[270px] text-[14px] text-white/65">Order your favorites, pick your delivery schedule, and watch your food get cooked — live.</p>
+      <button className="btn" onClick={onRegister}>Get Started</button>
+      <button className="btn-dark" onClick={onLogin}>Login</button>
+      <p className="mt-6 text-[11px] text-white/35">Since 2020</p>
+    </div>
+  );
+}
+
+const Icon = ({ children }: { children: React.ReactNode }) => <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gold-dark">{children}</span>;
+
+export function AuthScreen({ mode, onSwitch, onBack }: { mode: 'register' | 'login'; onSwitch: () => void; onBack: () => void }) {
+  const { repo, setProfile, toast } = useApp();
+  const [f, setF] = useState({ fullName: '', mobile: '', location: '', address: '', email: '', password: '' });
+  const [show, setShow] = useState(false); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  const reg = mode === 'register';
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); setErr('');
+    if (reg) {
+      if (f.fullName.trim().length < 3) return setErr('Please enter your full name.');
+      if (!validMobile(f.mobile)) return setErr('Enter a valid PH mobile number (09XX XXX XXXX).');
+      if (f.location.trim().length < 2) return setErr('Please enter your location (city / barangay).');
+      if (f.address.trim().length < 8) return setErr('Please enter your complete address so we can deliver.');
+      if (f.password.length < 6) return setErr('Password must be at least 6 characters.');
+    }
+    setBusy(true);
+    try {
+      const p = reg ? await repo.signUp(f.email.trim(), f.password, { fullName: f.fullName.trim(), mobile: f.mobile.trim(), location: f.location.trim(), address: f.address.trim() }) : await repo.signIn(f.email.trim(), f.password);
+      if (p.role === 'admin') { await repo.signOut(); throw new Error('This is the customer app. Admins please use the EatMate Admin app.'); }
+      setProfile(p); toast(`Welcome, ${p.fullName.split(' ')[0]}!`, 'ok');
+    } catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="flex h-full flex-col bg-ink">
+      <div className="flex-none px-6 pb-4 text-center" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 20px)' }}>
+        <button className="absolute left-4 text-[13px] font-semibold text-gold" style={{ top: 'calc(env(safe-area-inset-top) + 18px)' }} onClick={onBack}>← Back</button>
+        <img src={logo} alt="" className="mx-auto h-20 w-20 object-contain" />
+        <h1 className="mt-1 font-display text-[24px] font-bold text-gold">{reg ? 'Create Account' : 'Welcome back'}</h1>
+        <p className="text-[13px] text-white/55">{reg ? 'Join EatMate Bollima' : 'Log in to order'}</p>
+      </div>
+      <form onSubmit={submit} className="flex-1 overflow-y-auto rounded-t-[28px] bg-[color:var(--paper)] px-5 pb-10 pt-3">
+        {reg && <>
+          <label className="relative block"><span className="label">Full name</span><Icon><User size={17} /></Icon><input className="input !pl-10" autoComplete="name" value={f.fullName} onChange={set('fullName')} placeholder="Juan Dela Cruz" /></label>
+          <label className="relative block"><span className="label">Mobile number</span><Icon><Phone size={17} /></Icon><input className="input !pl-10" inputMode="tel" autoComplete="tel" value={f.mobile} onChange={set('mobile')} placeholder="0917 123 4567" /></label>
+          <label className="relative block"><span className="label">Location</span><Icon><MapPin size={17} /></Icon><input className="input !pl-10" value={f.location} onChange={set('location')} placeholder="Calapan City" /></label>
+          <label className="relative block"><span className="label">Complete address</span><Icon><HomeIcon size={17} /></Icon><input className="input !pl-10" autoComplete="street-address" value={f.address} onChange={set('address')} placeholder="House no., street, barangay" /></label>
+        </>}
+        <label className="relative block"><span className="label">Email</span><Icon><Mail size={17} /></Icon><input className="input !pl-10" type="email" autoComplete="email" inputMode="email" value={f.email} onChange={set('email')} placeholder="you@email.com" required /></label>
+        <label className="relative block"><span className="label">Password</span><Icon><Lock size={17} /></Icon>
+          <input className="input !pl-10 !pr-11" type={show ? 'text' : 'password'} autoComplete={reg ? 'new-password' : 'current-password'} value={f.password} onChange={set('password')} placeholder="••••••••" required />
+          <button type="button" className="absolute bottom-3 right-3.5 text-black/45" onClick={() => setShow(!show)} aria-label="Show password">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></label>
+        {err && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-[13px] font-semibold text-red-700">{err}</p>}
+        <button className="btn mt-5" disabled={busy}>{busy && <Loader2 size={18} className="animate-spin" />}{reg ? 'Register' : 'Login'}</button>
+        <p className="mt-4 text-center text-[13px]">{reg ? 'Already have an account?' : 'New here?'} <button type="button" className="font-bold text-gold-dark underline" onClick={onSwitch}>{reg ? 'Login' : 'Create account'}</button></p>
+        {!reg && repoIsDemo() && <button type="button" className="mt-4 w-full rounded-xl border border-dashed border-gold p-2 text-[12px] text-[color:var(--muted)]" onClick={() => setF({ ...f, ...DEMO_CLIENT })}>Demo mode: tap to fill demo customer login</button>}
+      </form>
+    </div>
+  );
+}
+function repoIsDemo() { return !import.meta.env.VITE_SUPABASE_URL; }
