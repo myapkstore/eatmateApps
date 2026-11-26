@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Eye, EyeOff, Loader2, Lock, Mail, MapPin, Phone, User, Home as HomeIcon } from 'lucide-react';
+import { Check, Eye, EyeOff, Loader2, Lock, Mail, MapPin, Phone, User, Home as HomeIcon } from 'lucide-react';
 import logo from '../assets/logo.png';
 import { useApp } from '../data/store';
 import { DEMO_CLIENT } from '../data/demoRepo';
 import { errMsg } from '../lib/format';
-import { NeedsEmailConfirm } from '../types';
+import { NeedsEmailConfirm, type Profile } from '../types';
 
 export const validMobile = (m: string) => /^(09|\+639)\d{9}$/.test(m.replace(/[\s-]/g, ''));
 
@@ -40,7 +40,8 @@ const Icon = ({ children }: { children: React.ReactNode }) => <span className="p
 export function AuthScreen({ mode, onSwitch, onBack }: { mode: 'register' | 'login'; onSwitch: () => void; onBack: () => void }) {
   const { repo, setProfile, toast } = useApp();
   const [f, setF] = useState({ fullName: '', mobile: '', location: '', address: '', email: '', password: '' });
-  const [show, setShow] = useState(false); const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [confirmEmail, setConfirmEmail] = useState<string | null>(null);
+  const [show, setShow] = useState(false); const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [confirmEmail, setConfirmEmail] = useState<string | null>(null); const [registered, setRegistered] = useState<Profile | null>(null);
+  const blank = { fullName: '', mobile: '', location: '', address: '', email: '', password: '' };
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   const reg = mode === 'register';
 
@@ -57,11 +58,12 @@ export function AuthScreen({ mode, onSwitch, onBack }: { mode: 'register' | 'log
     try {
       const p = reg ? await repo.signUp(f.email.trim(), f.password, { fullName: f.fullName.trim(), mobile: f.mobile.trim(), location: f.location.trim(), address: f.address.trim() }) : await repo.signIn(f.email.trim(), f.password);
       if (p.role === 'admin') { await repo.signOut(); throw new Error('This is the customer app. Admins please use the EatMate Admin app.'); }
-      setProfile(p); toast(`Welcome, ${p.fullName.split(' ')[0]}!`, 'ok');
+      if (reg) { setF(blank); setRegistered(p); }            // clear the form, show the success popup first; the app opens when OK is tapped
+      else { setProfile(p); toast(`Welcome back, ${p.fullName.split(' ')[0]}!`, 'ok'); }
     } catch (x) {
-      if (x instanceof NeedsEmailConfirm) setConfirmEmail(x.email);
+      if (x instanceof NeedsEmailConfirm) { setConfirmEmail(x.email); setF(blank); }
       else if (/not confirmed/i.test(errMsg(x))) setConfirmEmail(f.email.trim());
-      else setErr(errMsg(x));
+      else { setErr(errMsg(x)); if (/invalid login credentials/i.test(errMsg(x))) setF(v => ({ ...v, password: '' })); }
     } finally { setBusy(false); }
   }
 
@@ -89,6 +91,16 @@ export function AuthScreen({ mode, onSwitch, onBack }: { mode: 'register' | 'log
         <p className="mt-4 text-center text-[13px]">{reg ? 'Already have an account?' : 'New here?'} <button type="button" className="font-bold text-gold-dark underline" onClick={onSwitch}>{reg ? 'Login' : 'Create account'}</button></p>
         {!reg && repoIsDemo() && <button type="button" className="mt-4 w-full rounded-xl border border-dashed border-gold p-2 text-[12px] text-[color:var(--muted)]" onClick={() => setF({ ...f, ...DEMO_CLIENT })}>Demo mode: tap to fill demo customer login</button>}
       </form>
+      {registered && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-[#2B1408]/65 px-6" role="alertdialog" aria-modal="true" aria-label="Registered">
+          <div className="pop w-full max-w-[340px] rounded-3xl bg-white p-6 text-center shadow-2xl">
+            <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-green-100 text-green-600"><Check size={34} strokeWidth={3} /></span>
+            <h2 className="mt-3 font-display text-[22px] font-bold">Successfully registered!</h2>
+            <p className="mt-2 text-[14px] leading-relaxed text-black/70">Welcome to EatMate Bollima, <b>{registered.fullName.split(' ')[0]}</b>. Your account is ready — let’s get you something delicious.</p>
+            <button className="btn mt-5" onClick={() => { const p = registered; setRegistered(null); setProfile(p); }}>Start ordering</button>
+          </div>
+        </div>
+      )}
       {confirmEmail && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-[#2B1408]/65 px-6" role="alertdialog" aria-modal="true" aria-label="Check your email">
           <div className="pop w-full max-w-[340px] rounded-3xl bg-white p-6 text-center shadow-2xl">

@@ -28,7 +28,7 @@ function AdminLogin() {
       const p = await repo.signIn(email.trim(), password);
       if (p.role !== 'admin') { await repo.signOut(); throw new Error('This account does not have admin access.'); }
       setProfile(p);
-    } catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
+    } catch (x) { setErr(errMsg(x)); if (/invalid login credentials/i.test(errMsg(x))) setPassword(''); } finally { setBusy(false); }
   }
   return (
     <div className="flex h-full flex-col items-center justify-center px-7" style={{ background: 'radial-gradient(circle at 50% 18%,#7a3510,#24110a 68%)' }}>

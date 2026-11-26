@@ -16,6 +16,8 @@ SQL Editor → paste and run each file from `supabase/migrations/`:
 5. `0005_app_updates.sql` – in-app update popup (see docs/RELEASING.md)
 6. *(optional)* `seed.sql` – sample menu / ingredients / recipes
 
+> **Troubleshooting:** if the app shows `permission denied for table …`, or promoting an admin says `role cannot be changed`, run `supabase/fix_permissions.sql` once in the SQL Editor (new Supabase projects don't auto-grant table access to the API roles).
+
 ## 3. Auth settings
 **Authentication → Providers → Email**. For easiest testing turn **Confirm email** off (otherwise customers must click an email link before their first login).
 

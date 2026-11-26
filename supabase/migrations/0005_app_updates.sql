@@ -14,3 +14,4 @@ alter table public.app_releases enable row level security;
 create policy rel_read  on public.app_releases for select to anon, authenticated using (true);
 create policy rel_admin on public.app_releases for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 grant select on public.app_releases to anon, authenticated;
+grant insert, update, delete on public.app_releases to authenticated;   -- admin only (policy rel_admin)

@@ -24,7 +24,7 @@ create trigger on_auth_user_created after insert on auth.users
 create function public.block_role_change() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if new.role is distinct from old.role and coalesce(auth.role(),'') <> 'service_role' and not public.is_admin() then
+  if new.role is distinct from old.role and auth.uid() is not null and not public.is_admin() then   -- SQL Editor / service role have no end-user session (uid is null)
     raise exception 'role cannot be changed';
   end if;
   return new;
@@ -85,3 +85,16 @@ grant select on public.public_settings to authenticated;
 
 -- realtime
 alter publication supabase_realtime add table public.orders, public.messages, public.menu_items, public.day_schedule;
+
+-- Table privileges for the API roles (new Supabase projects do NOT auto-grant these). RLS still limits which rows each user can touch.
+--    Row Level Security still decides which ROWS each person may see or change.
+grant usage on schema public to anon, authenticated;
+grant select, update                 on public.profiles       to authenticated;
+grant select, insert, update, delete on public.menu_items     to authenticated;
+grant select, insert, update, delete on public.ingredients, public.recipe_lines, public.expenses,
+                                        public.day_schedule, public.order_costs, public.order_item_costs to authenticated;
+grant select, update                 on public.app_settings   to authenticated;
+grant select, update                 on public.orders         to authenticated;
+grant select                         on public.order_items    to authenticated;
+grant select, insert                 on public.messages       to authenticated;
+grant select                         on public.public_settings to authenticated;
