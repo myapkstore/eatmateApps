@@ -8,13 +8,14 @@ html,body,#root { height:100%; margin:0; }
 body { background:#1a0d05; color:#2B1408; font-family:'DM Sans',system-ui,Roboto,sans-serif; overscroll-behavior:none; }
 *{ box-sizing:border-box; } button,input,select,textarea{ font:inherit; } button{ cursor:pointer; }
 ::-webkit-scrollbar{ display:none; }
+.pw-mask{ -webkit-text-security:disc; text-security:disc; }   /* masked like a password, but not detected as one by Android autofill */
 
 @layer components {
   .shell { @apply relative mx-auto flex h-full w-full max-w-[480px] flex-col overflow-hidden bg-[color:var(--paper)]; box-shadow:0 0 0 1px #3a1d0c, 0 0 80px rgba(242,107,29,.25); }
   .topbar { @apply flex flex-none items-center gap-3 px-4 pb-4 text-white; padding-top:calc(env(safe-area-inset-top) + .75rem); background:linear-gradient(135deg,var(--o1),var(--o2)); border-radius:0 0 26px 26px; box-shadow:0 8px 22px rgba(240,86,14,.28); position:relative; z-index:5; }
   .topbar h1 { @apply flex-1 truncate text-center font-display text-[18px] font-bold text-white; }
   .iconbtn { @apply relative grid h-9 w-9 flex-none place-items-center rounded-full border border-white/30 bg-white/20 text-white active:scale-95; }
-  .scroll { @apply flex-1 overflow-y-auto px-4 pb-28 pt-5; -webkit-overflow-scrolling:touch; }
+  .scroll { @apply flex-1 overflow-y-auto px-4 pb-32 pt-5; -webkit-overflow-scrolling:touch; }
   .card { @apply rounded-[20px] border bg-white p-4 shadow-[0_4px_16px_rgba(160,70,10,.09)]; border-color:var(--line); }
   .card-dark { @apply rounded-[20px] bg-ink-2 p-4 text-white; background:linear-gradient(135deg,#4a2812,#2b1408); }
   .btn { @apply inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-[15px] font-bold text-white transition active:scale-[.98] disabled:opacity-50; background:linear-gradient(135deg,var(--o1),var(--o2)); box-shadow:0 8px 18px rgba(240,86,14,.35); }
@@ -32,9 +33,11 @@ body { background:#1a0d05; color:#2B1408; font-family:'DM Sans',system-ui,Roboto
   .p-pending{ background:#FFF0DC; color:#9A5B1A } .p-ongoing{ background:#dcebff; color:#1b57b5 } .p-preparing{ background:#FFE0CC; color:#C2410C }
   .p-packing{ background:#f3e5ff; color:#7a2fb0 } .p-delivery{ background:#d8f3ff; color:#0b6f96 } .p-delivered{ background:#d9f5e1; color:#17803d } .p-cancelled{ background:#fde8e6; color:#b42318 }
   .p-gold{ background:#FFE8CC; color:#B45309 } .p-red{ background:#fde8e6; color:#b42318 } .p-green{ background:#d9f5e1; color:#17803d }
-  .tabbar { @apply absolute inset-x-0 bottom-0 z-20 flex bg-white px-2 pt-2; padding-bottom:calc(env(safe-area-inset-bottom) + .5rem); border-radius:22px 22px 0 0; box-shadow:0 -6px 24px rgba(160,70,10,.14); }
-  .tab { @apply relative flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-semibold text-[#A88C76]; }
-  .tab.on { @apply text-gold; } .tab.on::before { content:''; position:absolute; top:-9px; width:26px; height:4px; border-radius:4px; background:var(--gold); }
+  .tabbar { @apply absolute z-20 flex items-center justify-between gap-1 p-1.5; left:14px; right:14px; bottom:calc(env(safe-area-inset-bottom) + 10px); background:#2B1408; border-radius:999px; box-shadow:0 14px 30px rgba(43,20,8,.5), 0 0 0 1px rgba(255,255,255,.06) inset; }
+  .tab { @apply relative flex h-[46px] min-w-[46px] flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-[12.5px] font-bold text-white/60 transition-all duration-200; }
+  .tab .t { display:none; white-space:nowrap; }
+  .tab.on { flex:0 0 auto; padding:0 16px; color:#fff; background:linear-gradient(135deg,var(--o1),var(--o2)); box-shadow:0 6px 14px rgba(240,86,14,.5); }
+  .tab.on .t { display:inline; }
   .badge { @apply absolute -right-1 -top-1 grid min-h-[17px] min-w-[17px] place-items-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white; }
   .overlay { @apply fixed inset-0 z-40 flex items-end justify-center bg-[#2B1408]/60; animation:fadeIn .2s; }
   .sheet { @apply max-h-[92%] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] bg-[color:var(--paper)] p-5 pb-8; animation:slideUp .28s cubic-bezier(.2,.8,.2,1); padding-bottom:calc(env(safe-area-inset-bottom) + 2rem); }

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { BarChart3, CalendarDays, ChefHat, ClipboardList, Eye, EyeOff, LayoutDashboard, Loader2, LogOut, MessageSquare, MoreHorizontal, Settings as Cog, ShieldCheck, Users, Utensils, Calculator } from 'lucide-react';
+import { Check, Mail, BarChart3, CalendarDays, ChefHat, ClipboardList, Eye, EyeOff, LayoutDashboard, Loader2, LogOut, MessageSquare, MoreHorizontal, Settings as Cog, ShieldCheck, Users, Utensils, Calculator } from 'lucide-react';
 import logo from '../assets/logo.png';
 import { useApp } from '../data/store';
 import { DEMO_ADMIN } from '../data/demoRepo';
-import { errMsg } from '../lib/format';
-import { Banner, TabBar, TopBar } from '../ui/kit';
+import { errMsg, validMobile } from '../lib/format';
+import { NeedsEmailConfirm, type Profile } from '../types';
+import { Banner, ModalCard, TabBar, TopBar, noFill } from '../ui/kit';
 import { Dashboard } from './Dashboard';
 import { OrderProcess, OrderQueue } from './Orders';
 import { SchedulePage } from './Schedule';
@@ -21,28 +22,71 @@ export interface Nav { tab: AdminTab; more: MoreRoute; orderId: string | null; t
 
 function AdminLogin() {
   const { repo, setProfile } = useApp();
-  const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [show, setShow] = useState(false); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const blank = { fullName: '', mobile: '', email: '', password: '', code: '' };
+  const [mode, setMode] = useState<'login' | 'register'>('login'); const [f, setF] = useState(blank);
+  const [show, setShow] = useState(false); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const [pending, setPending] = useState<Profile | null>(null);   // signed in but NOT an admin yet -> must enter the admin code
+  const [done, setDone] = useState<Profile | null>(null); const [mail, setMail] = useState<string | null>(null);
+  const set = (k: keyof typeof blank) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  const reg = mode === 'register';
+
+  async function activate(code: string) { const admin = await repo.claimAdmin(code); setF(blank); setPending(null); setDone(admin); }
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setErr('');
+    e.preventDefault(); setErr('');
+    if (pending) {
+      if (!f.code.trim()) return setErr('Enter the admin code.');
+      setBusy(true); try { await activate(f.code); } catch (x) { setErr(errMsg(x)); } finally { setBusy(false); } return;
+    }
+    if (reg) {
+      if (f.fullName.trim().length < 3) return setErr('Please enter your full name.');
+      if (!validMobile(f.mobile)) return setErr('Enter a valid PH mobile number (09XX XXX XXXX).');
+      if (f.password.length < 6) return setErr('Password must be at least 6 characters.');
+      if (!f.code.trim()) return setErr('Enter the admin code from an existing admin.');
+    }
+    setBusy(true);
     try {
-      const p = await repo.signIn(email.trim(), password);
-      if (p.role !== 'admin') { await repo.signOut(); throw new Error('This account does not have admin access.'); }
-      setProfile(p);
-    } catch (x) { setErr(errMsg(x)); if (/invalid login credentials/i.test(errMsg(x))) setPassword(''); } finally { setBusy(false); }
+      if (reg) {
+        const p = await repo.signUp(f.email.trim(), f.password, { fullName: f.fullName.trim(), mobile: f.mobile.trim(), location: '', address: '' });
+        try { await activate(f.code); } catch (x) { setPending(p); setF(v => ({ ...blank, code: v.code })); setErr(errMsg(x) + ' — your account was created. Enter a valid admin code to finish.'); }
+      } else {
+        const p = await repo.signIn(f.email.trim(), f.password);
+        if (p.role === 'admin') setProfile(p); else { setPending(p); setF(blank); }
+      }
+    } catch (x) {
+      if (x instanceof NeedsEmailConfirm) { setMail(f.email.trim()); setF(blank); setMode('login'); }
+      else { setErr(errMsg(x)); if (/invalid login credentials/i.test(errMsg(x))) setF(v => ({ ...v, password: '' })); }
+    } finally { setBusy(false); }
   }
+  const pw = (ph: string) => (
+    <div className="relative mt-3"><input {...noFill} className={'input !pr-11' + (show ? '' : ' pw-mask')} type="text" placeholder={ph} value={f.password} onChange={set('password')} required />
+      <button type="button" className="absolute right-3.5 top-1/2 -translate-y-1/2 text-black/40" onClick={() => setShow(!show)} aria-label="Show password">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>);
   return (
-    <div className="flex h-full flex-col items-center justify-center px-7" style={{ background: 'radial-gradient(circle at 50% 18%,#7a3510,#24110a 68%)' }}>
-      <img src={logo} alt="" className="h-36 w-36 object-contain drop-shadow-[0_0_24px_rgba(232,184,47,.4)]" />
-      <h1 className="mt-2 font-display text-[26px] font-bold text-white">EatMate” Bollima</h1>
-      <div className="mb-6 mt-1 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[.2em] text-white"><ShieldCheck size={13} /> Admin Panel</div>
-      <form onSubmit={submit} className="w-full">
-        <input className="input" type="email" autoComplete="username" placeholder="Admin email" value={email} onChange={e => setEmail(e.target.value)} required />
-        <div className="relative mt-3"><input className="input !pr-11" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} required />
-          <button type="button" className="absolute right-3.5 top-1/2 -translate-y-1/2 text-black/40" onClick={() => setShow(!show)} aria-label="Show password">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
-        {err && <p role="alert" className="mt-3 rounded-xl bg-red-950 px-3 py-2 text-[13px] font-semibold text-red-300">{err}</p>}
-        <button className="btn mt-5" disabled={busy}>{busy && <Loader2 className="animate-spin" size={18} />}Login</button>
-        {!import.meta.env.VITE_SUPABASE_URL && <button type="button" className="mt-4 w-full rounded-xl border border-dashed border-gold/60 p-2 text-[12px] text-gold-2" onClick={() => { setEmail(DEMO_ADMIN.email); setPassword(DEMO_ADMIN.password); }}>Demo mode: tap to fill demo admin login</button>}
-      </form>
+    <div className="flex h-full flex-col items-center overflow-y-auto px-7 py-8" style={{ background: 'radial-gradient(circle at 50% 18%,#7a3510,#24110a 68%)' }}>
+      <div className="m-auto flex w-full flex-col items-center">
+        <img src={logo} alt="" className={(reg || pending ? 'h-24 w-24' : 'h-36 w-36') + ' object-contain drop-shadow-[0_0_24px_rgba(255,138,42,.4)]'} />
+        <h1 className="mt-2 font-display text-[26px] font-bold text-white">EatMate” Bollima</h1>
+        <div className="mb-5 mt-1 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[.2em] text-white"><ShieldCheck size={13} /> {pending ? 'Activate admin' : reg ? 'Admin registration' : 'Admin Panel'}</div>
+        <form onSubmit={submit} className="w-full" autoComplete="off">
+          {pending ? (<>
+            <p className="rounded-xl bg-white/10 p-3 text-[13px] leading-relaxed text-white/90">Signed in as <b>{pending.email}</b>. This account isn’t an admin yet. Enter the admin code from an existing admin (Admin → More → Settings).</p>
+            <input {...noFill} className="input mt-3 uppercase tracking-widest" placeholder="Admin code" value={f.code} onChange={set('code')} />
+          </>) : (<>
+            {reg && <><input {...noFill} className="input" placeholder="Full name" value={f.fullName} onChange={set('fullName')} />
+              <input {...noFill} className="input mt-3" inputMode="tel" placeholder="Mobile number" value={f.mobile} onChange={set('mobile')} /></>}
+            <input {...noFill} className={'input' + (reg ? ' mt-3' : '')} type="text" inputMode="email" placeholder="Admin email" value={f.email} onChange={set('email')} required />
+            {pw('Password')}
+            {reg && <input {...noFill} className="input mt-3 uppercase tracking-widest" placeholder="Admin code" value={f.code} onChange={set('code')} />}
+          </>)}
+          {err && <p role="alert" className="mt-3 rounded-xl bg-red-950 px-3 py-2 text-[13px] font-semibold text-red-300">{err}</p>}
+          <button className="btn mt-5" disabled={busy}>{busy && <Loader2 className="animate-spin" size={18} />}{pending ? 'Activate admin access' : reg ? 'Register as admin' : 'Login'}</button>
+          {pending
+            ? <button type="button" className="mt-4 w-full text-[13px] font-semibold text-white/70" onClick={async () => { await repo.signOut(); setPending(null); setErr(''); setF(blank); }}>Use a different account</button>
+            : <button type="button" className="mt-4 w-full text-[13px] font-semibold text-white/80" onClick={() => { setMode(reg ? 'login' : 'register'); setErr(''); setF(blank); }}>{reg ? 'Already an admin? Login' : 'New admin? Register with an admin code'}</button>}
+          {!pending && !reg && !import.meta.env.VITE_SUPABASE_URL && <button type="button" className="mt-3 w-full rounded-xl border border-dashed border-gold/60 p-2 text-[12px] text-gold-2" onClick={() => setF({ ...blank, email: DEMO_ADMIN.email, password: DEMO_ADMIN.password })}>Demo mode: tap to fill demo admin login</button>}
+        </form>
+      </div>
+      {done && <ModalCard tone="green" icon={<Check size={34} strokeWidth={3} />} title="Admin account ready!" action="Open dashboard" onAction={() => { const p = done; setDone(null); setProfile(p); }}>Welcome, <b>{done.fullName.split(' ')[0]}</b>. You now have admin access.</ModalCard>}
+      {mail && <ModalCard icon={<Mail size={30} />} title="Check your email" action="OK, go to Login" onAction={() => setMail(null)}>We sent a confirmation link to <b className="break-all">{mail}</b>. Tap it, then log in here — you’ll be asked for the admin code.</ModalCard>}
     </div>
   );
 }

@@ -68,6 +68,13 @@ export function createDemoRepo(): Repo {
       const d = await get(); const u = d.users.find(x => x.email === email.trim().toLowerCase() && x.password === password);
       if (!u) throw new Error('Wrong email or password.'); d.session = u.profile.id; await save(); return u.profile;
     },
+    async claimAdmin(code) {
+      const u = await me(); if (!u) throw new Error('Not signed in');
+      if (code.trim().toUpperCase() !== 'DEMO-ADMIN') throw new Error('Invalid admin code');
+      u.profile.role = 'admin'; await save(); return u.profile;
+    },
+    async adminCode() { return 'DEMO-ADMIN'; },
+    async regenerateAdminCode() { return 'DEMO-ADMIN'; },
     async signOut() { const d = await get(); d.session = null; await save(); },
     async updateProfile(patch) { const u = await me(); if (!u) throw new Error('Not signed in'); Object.assign(u.profile, patch); await save(); return u.profile; },
     async load(profile) {

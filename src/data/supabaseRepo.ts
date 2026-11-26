@@ -47,6 +47,14 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
       return prof;
     },
     async signOut() { await sb.auth.signOut(); },
+    async claimAdmin(code) {
+      await rpc('claim_admin', { p_code: code });
+      const { data } = await sb.auth.getSession(); const prof = await profileOf(data.session?.user ?? null);
+      if (!prof || prof.role !== 'admin') throw new Error('Could not activate admin access.');
+      return prof;
+    },
+    async adminCode() { return ok(await sb.from('app_settings').select('admin_invite_code').eq('id', 1).single()).admin_invite_code as string; },
+    async regenerateAdminCode() { return (await rpc('regenerate_admin_code', {})) as string; },
     async updateProfile(patch) {
       const { data: s } = await sb.auth.getSession(); const user = s.session?.user; if (!user) throw new Error('Not signed in');
       const row: Record<string, unknown> = {};

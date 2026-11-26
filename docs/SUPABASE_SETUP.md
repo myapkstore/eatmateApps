@@ -31,6 +31,9 @@ where id = (select id from auth.users where email = 'you@example.com');
 Customers cannot do this themselves: a database trigger blocks role changes from the API.
 (Use a different email for your own customer testing.)
 
+### More admins later (no SQL needed)
+Run `supabase/migrations/0006_admin_registration.sql` once. Then **Admin app → More → Settings → Admin access** shows a one-time **admin code**. A new person installs the Admin app, taps **New admin? Register with an admin code**, fills the form and enters the code. The code changes automatically after each use (or tap **New code**). Without the code nobody can become an admin.
+
 ## 5. Connect the apps
 - **Local:** copy `.env.example` → `.env`, fill in the URL + anon key.
 - **GitHub Actions:** repo → *Settings → Secrets and variables → Actions* → add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Re-run the workflow.

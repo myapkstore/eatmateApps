@@ -37,6 +37,10 @@ export interface Repo {
   signUp(email: string, password: string, p: Pick<Profile, 'fullName' | 'mobile' | 'location' | 'address'>): Promise<Profile>;
   signIn(email: string, password: string): Promise<Profile>;
   signOut(): Promise<void>;
+  /** Turns the signed-in account into an admin if the invite code is right (server checks it). */
+  claimAdmin(code: string): Promise<Profile>;
+  adminCode(): Promise<string>;
+  regenerateAdminCode(): Promise<string>;
   updateProfile(patch: Partial<Pick<Profile, 'fullName' | 'mobile' | 'location' | 'address' | 'avatarPath'>>): Promise<Profile>;
   load(profile: Profile): Promise<Snapshot>;
   availability(from: string, to: string): Promise<DayInfo[]>;

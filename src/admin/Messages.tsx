@@ -21,7 +21,7 @@ export function Messages({ nav }: { nav: Nav }) {
         {!msgs.length && <p className="py-16 text-center text-[14px] text-[color:var(--muted)]">No messages yet. Say hello 👋</p>}
         {msgs.map(m => <div key={m.id} className={'max-w-[82%] rounded-2xl px-3.5 py-2 text-[14px] ' + (m.senderRole === 'admin' ? 'self-end rounded-br-md bg-ink text-white' : 'self-start rounded-bl-md border bg-white')}>{m.body}<small className={'mt-0.5 block text-[10px] ' + (m.senderRole === 'admin' ? 'text-gold' : 'text-black/40')}>{clock(m.createdAt)}</small></div>)}<div ref={end} />
       </div>
-      <div className="absolute inset-x-0 flex gap-2 border-t bg-white px-3 pt-2.5" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 62px)', paddingBottom: 10 }}>
+      <div className="absolute inset-x-0 flex gap-2 border-t bg-white px-3 pt-2.5" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 84px)', paddingBottom: 10 }}>
         <input className="input !rounded-full" maxLength={1000} value={text} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} placeholder="Reply…" />
         <button className="grid h-12 w-12 flex-none place-items-center rounded-full bg-gold text-white" onClick={send} aria-label="Send"><Send size={19} /></button>
       </div>

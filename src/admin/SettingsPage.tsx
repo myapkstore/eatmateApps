@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CloudUpload, Database, Trash2 } from 'lucide-react';
+import { CloudUpload, Database, Trash2, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { useApp } from '../data/store';
 import { cacheStats, clearMediaCache, flushUploads, mb } from '../lib/media';
 import { APP_VERSION } from '../env';
@@ -33,7 +33,8 @@ function PublishUpdate() {
 }
 
 export function SettingsPage({ nav }: { nav: Nav }) {
-  const { snap, repo, run, signOut, toast, online } = useApp(); const [s, setS] = useState(snap.settings); const [cache, setCache] = useState({ files: 0, bytes: 0, pending: 0 });
+  const { snap, repo, run, signOut, toast, online } = useApp(); const [code, setCode] = useState(''); const [showCode, setShowCode] = useState(false);
+  useEffect(() => { void repo.adminCode().then(setCode).catch(() => setCode('')); }, [repo]); const [s, setS] = useState(snap.settings); const [cache, setCache] = useState({ files: 0, bytes: 0, pending: 0 });
   useEffect(() => { void cacheStats().then(setCache); }, []);
   const n = (k: keyof typeof s) => (e: React.ChangeEvent<HTMLInputElement>) => setS({ ...s, [k]: Number(e.target.value) });
   return (
@@ -59,6 +60,13 @@ export function SettingsPage({ nav }: { nav: Nav }) {
           <div className="row"><Database size={20} className="text-gold-dark" /><div className="flex-1"><b>Sync & storage</b><p className="text-[12.5px] text-[color:var(--muted)]">{repo.mode === 'supabase' ? 'Connected to Supabase' : 'Demo mode — Supabase not configured'} · {online ? 'online' : 'offline'}<br />{cache.files} photos cached on this phone ({mb(cache.bytes)}) · {cache.pending} waiting to upload</p></div></div>
           <div className="mt-3 flex gap-2"><button className="btn-line btn-sm" onClick={async () => { const n2 = await flushUploads(repo); setCache(await cacheStats()); toast(n2 ? `${n2} photo(s) uploaded` : 'Nothing waiting to upload', 'ok'); }}><CloudUpload size={15} /> Sync now</button>
             <button className="btn-line btn-sm" onClick={async () => { await clearMediaCache(); setCache(await cacheStats()); toast('Phone photo cache cleared', 'ok'); }}><Trash2 size={15} /> Clear cache</button></div>
+        </div>
+        <div className="card mt-4">
+          <div className="row"><ShieldCheck size={20} className="text-gold-dark" /><div className="flex-1"><b>Admin access</b><p className="text-[12.5px] text-[color:var(--muted)]">Give this code to someone you trust. They register in the Admin app and enter it. It changes automatically after each use.</p></div></div>
+          <div className="mt-3 flex items-center gap-2 rounded-2xl bg-ink px-4 py-3"><span className="flex-1 select-all font-mono text-[18px] font-bold tracking-[.25em] text-gold-2">{showCode ? (code || '—') : '••••••••••••'}</span>
+            <button className="iconbtn" aria-label="Show code" onClick={() => setShowCode(!showCode)}>{showCode ? <EyeOff size={16} /> : <Eye size={16} />}</button></div>
+          <div className="mt-3 flex gap-2"><button className="btn-line btn-sm" onClick={() => { void navigator.clipboard?.writeText(code); toast('Admin code copied', 'ok'); }}>Copy</button>
+            <button className="btn-line btn-sm" onClick={async () => { if (confirm('Create a new code? The old one stops working.')) { try { setCode(await repo.regenerateAdminCode()); setShowCode(true); toast('New admin code created', 'ok'); } catch (e) { toast(e instanceof Error ? e.message : 'Failed', 'err'); } } }}>New code</button></div>
         </div>
         <button className="btn-danger mt-4" onClick={signOut}>Logout</button>
         <p className="mt-4 text-center text-[11px] text-[color:var(--muted)]">EatMate Admin · v{APP_VERSION}</p>

@@ -7,6 +7,23 @@ import { EMOJI, TIME_SLOTS, addDays, iso, peso, todayISO } from '../lib/format';
 import type { Bucket, DayInfo, OrderStatus } from '../types';
 import { STATUS_LABEL } from './Anim';
 
+/** Props that stop Android / Google autofill from filling or re-filling saved emails, passwords and addresses. */
+export const noFill = { autoComplete: 'off', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false, 'data-lpignore': 'true', 'data-1p-ignore': 'true', 'data-form-type': 'other' } as const;
+
+/** Centered popup used for success / info messages. */
+export function ModalCard({ icon, tone = 'orange', title, children, action, onAction }: { icon: ReactNode; tone?: 'orange' | 'green'; title: string; children: ReactNode; action: string; onAction: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-[#2B1408]/65 px-6" role="alertdialog" aria-modal="true" aria-label={title}>
+      <div className="pop w-full max-w-[340px] rounded-3xl bg-white p-6 text-center shadow-2xl">
+        <span className={'mx-auto grid h-16 w-16 place-items-center rounded-full ' + (tone === 'green' ? 'bg-green-100 text-green-600' : 'bg-orange-100 text-gold')}>{icon}</span>
+        <h2 className="mt-3 font-display text-[22px] font-bold text-ink">{title}</h2>
+        <div className="mt-2 text-[14px] leading-relaxed text-black/70">{children}</div>
+        <button className="btn mt-5" onClick={onAction}>{action}</button>
+      </div>
+    </div>
+  );
+}
+
 export const Logo = ({ size = 40 }: { size?: number }) => <img src={logo} width={size} height={size} alt="EatMate Bollima" className="rounded-full" style={{ width: size, height: size, objectFit: 'contain' }} />;
 
 export function TopBar({ title, onBack, right, left }: { title: string; onBack?: () => void; right?: ReactNode; left?: ReactNode }) {
@@ -49,8 +66,8 @@ export function TabBar<T extends string>({ tabs, value, onChange, badges = {} }:
   return (
     <nav className="tabbar">
       {tabs.map(t => (
-        <button key={t.id} className={'tab' + (value === t.id ? ' on' : '')} onClick={() => onChange(t.id)}>
-          <span className="relative">{t.icon}{!!badges[t.id] && <i className="badge not-italic">{badges[t.id]}</i>}</span>{t.label}
+        <button key={t.id} aria-label={t.label} className={'tab' + (value === t.id ? ' on' : '')} onClick={() => onChange(t.id)}>
+          <span className="relative grid place-items-center">{t.icon}{!!badges[t.id] && <i className="badge not-italic">{badges[t.id]}</i>}</span><span className="t">{t.label}</span>
         </button>
       ))}
     </nav>

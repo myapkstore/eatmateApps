@@ -24,7 +24,8 @@ create trigger on_auth_user_created after insert on auth.users
 create function public.block_role_change() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if new.role is distinct from old.role and auth.uid() is not null and not public.is_admin() then   -- SQL Editor / service role have no end-user session (uid is null)
+  if new.role is distinct from old.role and auth.uid() is not null and not public.is_admin()
+     and coalesce(current_setting('app.allow_role_change', true), '') <> 'on' then
     raise exception 'role cannot be changed';
   end if;
   return new;

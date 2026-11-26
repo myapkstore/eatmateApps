@@ -1,3 +1,4 @@
+export const validMobile = (m: string) => /^(09|\+639)\d{9}$/.test(m.replace(/[\s-]/g, ''));
 export const peso = (n: number) => '₱' + (Math.round(n * 100) / 100).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const pct = (n: number) => (Number.isFinite(n) ? n.toFixed(1) : '0.0') + '%';
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));

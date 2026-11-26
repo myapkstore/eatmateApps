@@ -15,9 +15,9 @@
     "android:add:client": "node scripts/use-capacitor-config.mjs client && cap add android",
     "android:add:admin": "node scripts/use-capacitor-config.mjs admin && cap add android",
     "android:open": "cap open android",
-    "apply-icons": "node scripts/apply-android-icons.mjs",
-    "capacitor:sync:after": "node scripts/apply-android-icons.mjs",
-    "capacitor:add:after": "node scripts/apply-android-icons.mjs"
+    "apply-icons": "node scripts/apply-android-icons.mjs && node scripts/patch-android-native.mjs",
+    "capacitor:sync:after": "node scripts/apply-android-icons.mjs && node scripts/patch-android-native.mjs",
+    "capacitor:add:after": "node scripts/apply-android-icons.mjs && node scripts/patch-android-native.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
