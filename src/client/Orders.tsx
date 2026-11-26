@@ -4,7 +4,7 @@ import { useApp } from '../data/store';
 import { commitMedia } from '../lib/media';
 import { longDate, peso, prettyDate, clock } from '../lib/format';
 import { Empty, ImagePicker, Pill, Tag, TopBar } from '../ui/kit';
-import { STATUS_FLOW, STATUS_LABEL, StatusStage } from '../ui/Anim';
+import { OrderTracker, STATUS_FLOW, STATUS_LABEL, StatusStage } from '../ui/Anim';
 import type { Order, PayStatus } from '../types';
 
 const SCHED = { requested: ['gold', 'Requested'], confirmed: ['green', 'Confirmed'], for_negotiation: ['red', 'For Negotiation'] } as const;
@@ -58,8 +58,9 @@ export function OrderDetail({ id, onBack, onChat }: { id: string; onBack: () => 
       <TopBar title={`Order #${o.code.slice(-12)}`} onBack={onBack} />
       <div className="scroll">
         <StatusStage status={o.status} />
+        {o.status !== 'cancelled' && <div className="mt-3"><OrderTracker status={o.status} /></div>}
         {o.status !== 'cancelled' && (
-          <div className="card mt-4">
+          <div className="card mt-3">
             {STATUS_FLOW.map((s, i) => (
               <div key={s} className="flex items-center gap-3 py-1.5">
                 <span className={'grid h-6 w-6 place-items-center rounded-full text-[11px] font-extrabold ' + (i < idx ? 'bg-gold text-ink' : i === idx ? 'bg-ink text-gold ring-2 ring-gold' : 'bg-black/10 text-black/40')}>{i < idx ? '✓' : i + 1}</span>
@@ -97,9 +98,9 @@ export function OrderDetail({ id, onBack, onChat }: { id: string; onBack: () => 
           <p className="mt-2 text-[11.5px] text-[color:var(--muted)]">Placed {prettyDate(o.createdAt.slice(0, 10))} · {clock(o.createdAt)}</p>
         </div>
 
-        <div className="mt-4 flex gap-2">
-          <button className="btn-dark" onClick={onChat}><MessageCircle size={17} /> Message Store{mine ? ` (${mine})` : ''}</button>
-          {o.status === 'pending' && <button className="btn-danger" onClick={() => { if (confirm('Cancel this order?')) void run(() => repo.cancelOrder(o.id), 'Order cancelled'); }}>Cancel</button>}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button className="btn-dark btn-sm" onClick={onChat}><MessageCircle size={15} /> Message Store{mine ? ` (${mine})` : ''}</button>
+          {o.status === 'pending' && <button className="btn-danger btn-sm" onClick={() => { if (confirm('Cancel this order?')) void run(() => repo.cancelOrder(o.id), 'Order cancelled'); }}>Cancel</button>}
         </div>
       </div>
     </>

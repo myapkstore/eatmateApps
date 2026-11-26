@@ -97,3 +97,31 @@ export function StatusStage({ status, compact = false }: { status: OrderStatus; 
   const art = status === 'preparing' ? <FireAnim size={210 * s} /> : status === 'packing' ? <PackAnim size={190 * s} /> : status === 'delivery' ? <RiderAnim size={230 * s} /> : status === 'ongoing' ? <ChefAnim size={140 * s} /> : status === 'delivered' ? <DoneAnim size={130 * s} /> : status === 'cancelled' ? <DoneAnim size={130 * s} bad /> : <PendingAnim size={140 * s} />;
   return (<div className="stage px-4 pb-4 pt-5"><div className="flex justify-center">{art}</div><div className="font-display text-[22px] font-bold text-gold">{t}</div>{!compact && <p className="mx-auto mt-1 max-w-[260px] text-[13px] text-white/70">{d}</p>}</div>);
 }
+
+const PCT: Record<OrderStatus, number> = { pending: 6, ongoing: 22, preparing: 48, packing: 74, delivery: 92, delivered: 100, cancelled: 0 };
+const CAPTION: Record<OrderStatus, string> = {
+  pending: 'Waiting for the store to accept your order', ongoing: 'Order accepted — getting ready to cook', preparing: 'Cooking in progress',
+  packing: 'Packing your order', delivery: 'Your rider is on the way', delivered: 'Delivered — enjoy your meal!', cancelled: '',
+};
+/** Cook → Pack → Deliver tracker with live animation. Used by BOTH apps so the customer sees exactly what the kitchen sees. */
+export function OrderTracker({ status }: { status: OrderStatus }) {
+  if (status === 'cancelled') return null;
+  const i = STATUS_FLOW.indexOf(status);
+  const state = (start: number) => (i > start ? 'done' : i === start ? 'active' : i === start - 1 ? 'next' : 'todo');
+  const steps = [{ l: 'Cook', s: state(2) }, { l: 'Pack', s: state(3) }, { l: 'Deliver', s: state(4) }] as const;
+  return (
+    <div className="rounded-2xl bg-ink px-4 pb-3 pt-4">
+      <div className="flex items-center">
+        {steps.map((st, k) => (
+          <div key={st.l} className="flex flex-1 items-center last:flex-none">
+            <span className={'grid h-8 w-8 flex-none place-items-center rounded-full text-[12px] font-extrabold ' + (st.s === 'done' ? 'bg-gold text-ink' : st.s === 'active' ? 'node-pulse bg-gold text-ink' : st.s === 'next' ? 'node-wait bg-white/10 text-gold ring-1 ring-gold/70' : 'bg-white/10 text-white/45')}>{st.s === 'done' ? '✓' : k + 1}</span>
+            <span className={'ml-2 text-[12px] font-bold ' + (st.s === 'todo' ? 'text-white/45' : 'text-gold')}>{st.l}</span>
+            {k < 2 && <span className="mx-2 h-1 flex-1 overflow-hidden rounded-full bg-white/15"><i className={'block h-full rounded-full ' + (st.s === 'done' ? 'w-full bg-gold' : st.s === 'active' ? 'stripe w-1/2' : 'w-0')} /></span>}
+          </div>
+        ))}
+      </div>
+      <div className="mt-3.5 h-2 overflow-hidden rounded-full bg-white/10"><div className={'h-full rounded-full ' + (status === 'delivered' ? 'bg-gold' : 'stripe')} style={{ width: PCT[status] + '%', transition: 'width .8s ease' }} /></div>
+      <p className="mt-2 text-center text-[12.5px] font-semibold text-gold-2">{CAPTION[status]}{status !== 'delivered' && <span className="dots ml-1 inline-block"><i /><i /><i /></span>}</p>
+    </div>
+  );
+}

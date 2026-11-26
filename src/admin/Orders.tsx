@@ -4,7 +4,7 @@ import { useApp } from '../data/store';
 import { marginOf } from '../lib/costing';
 import { addDays, longDate, peso, prettyDate, todayISO, iso } from '../lib/format';
 import { Calendar, Empty, Pill, Sheet, StoredImage, Tag, TimeChips, TopBar } from '../ui/kit';
-import { STATUS_FLOW, STATUS_LABEL, StatusStage } from '../ui/Anim';
+import { OrderTracker, STATUS_FLOW, STATUS_LABEL, StatusStage } from '../ui/Anim';
 import type { DayInfo, Order, OrderStatus, PayStatus } from '../types';
 import type { Nav } from './AdminApp';
 
@@ -84,7 +84,7 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
       <TopBar title={`Order #${o.code.slice(-12)}`} onBack={back} right={<Pill status={o.status} />} />
       <div className="scroll">
         <StatusStage status={o.status} />
-        {!closed && <div className="mt-3 flex items-center justify-between rounded-2xl bg-ink px-4 py-3">{(['Cook', 'Pack', 'Deliver'] as const).map((l, i) => { const on = idx >= [2, 3, 4][i]; return <div key={l} className="flex flex-1 items-center"><span className={'grid h-8 w-8 place-items-center rounded-full text-[12px] font-extrabold ' + (on ? 'bg-gold text-ink' : 'bg-white/10 text-white/50')}>{on ? '✓' : i + 1}</span><span className={'ml-2 text-[12px] font-bold ' + (on ? 'text-gold' : 'text-white/50')}>{l}</span>{i < 2 && <i className={'mx-2 h-0.5 flex-1 ' + (idx >= [3, 4][i] ? 'bg-gold' : 'bg-white/15')} />}</div>; })}</div>}
+        {o.status !== 'cancelled' && <div className="mt-3"><OrderTracker status={o.status} /></div>}
 
         {!closed && next && <button className="btn mt-3" disabled={blocked} onClick={advance}>{verb[next]} <ChevronRight size={18} /></button>}
         {blocked && <p className="mt-2 rounded-xl bg-amber-50 p-3 text-[13px] font-semibold text-amber-800">This date is full. Confirm the schedule or propose another date before accepting.</p>}
