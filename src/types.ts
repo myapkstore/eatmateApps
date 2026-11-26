@@ -1,3 +1,6 @@
+/** Thrown by signUp when Supabase requires the email to be confirmed first (no session yet). The UI shows a friendly modal, not an error. */
+export class NeedsEmailConfirm extends Error { constructor(public email: string) { super('Check your email to confirm your account.'); } }
+
 export type Role = 'client' | 'admin';
 export type OrderStatus = 'pending' | 'ongoing' | 'preparing' | 'packing' | 'delivery' | 'delivered' | 'cancelled';
 export type ScheduleStatus = 'requested' | 'confirmed' | 'for_negotiation';

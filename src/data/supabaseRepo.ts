@@ -1,5 +1,5 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
-import type { Bucket, DayInfo, Expense, Ingredient, MenuItem, Message, Order, OrderItem, Profile, RecipeLine, Repo, Settings, Snapshot } from '../types';
+import { NeedsEmailConfirm, type Bucket, DayInfo, Expense, Ingredient, MenuItem, Message, Order, OrderItem, Profile, RecipeLine, Repo, Settings, Snapshot } from '../types';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const num = (v: any) => Number(v ?? 0);
@@ -34,7 +34,7 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
     async signUp(email, password, p) {
       const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: p.fullName, mobile: p.mobile, location: p.location, address: p.address } } });
       if (error) throw error;
-      if (!data.session) throw new Error('Account created. Check your email to confirm it, then log in.');
+      if (!data.session) throw new NeedsEmailConfirm(email);
       const prof = await profileOf(data.user);
       if (!prof) throw new Error('Profile was not created. Ask the store to check the database trigger.');
       return prof;

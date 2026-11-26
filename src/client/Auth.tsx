@@ -4,6 +4,7 @@ import logo from '../assets/logo.png';
 import { useApp } from '../data/store';
 import { DEMO_CLIENT } from '../data/demoRepo';
 import { errMsg } from '../lib/format';
+import { NeedsEmailConfirm } from '../types';
 
 export const validMobile = (m: string) => /^(09|\+639)\d{9}$/.test(m.replace(/[\s-]/g, ''));
 
@@ -39,7 +40,7 @@ const Icon = ({ children }: { children: React.ReactNode }) => <span className="p
 export function AuthScreen({ mode, onSwitch, onBack }: { mode: 'register' | 'login'; onSwitch: () => void; onBack: () => void }) {
   const { repo, setProfile, toast } = useApp();
   const [f, setF] = useState({ fullName: '', mobile: '', location: '', address: '', email: '', password: '' });
-  const [show, setShow] = useState(false); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const [show, setShow] = useState(false); const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [confirmEmail, setConfirmEmail] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   const reg = mode === 'register';
 
@@ -57,7 +58,11 @@ export function AuthScreen({ mode, onSwitch, onBack }: { mode: 'register' | 'log
       const p = reg ? await repo.signUp(f.email.trim(), f.password, { fullName: f.fullName.trim(), mobile: f.mobile.trim(), location: f.location.trim(), address: f.address.trim() }) : await repo.signIn(f.email.trim(), f.password);
       if (p.role === 'admin') { await repo.signOut(); throw new Error('This is the customer app. Admins please use the EatMate Admin app.'); }
       setProfile(p); toast(`Welcome, ${p.fullName.split(' ')[0]}!`, 'ok');
-    } catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
+    } catch (x) {
+      if (x instanceof NeedsEmailConfirm) setConfirmEmail(x.email);
+      else if (/not confirmed/i.test(errMsg(x))) setConfirmEmail(f.email.trim());
+      else setErr(errMsg(x));
+    } finally { setBusy(false); }
   }
 
   return (
@@ -84,6 +89,17 @@ export function AuthScreen({ mode, onSwitch, onBack }: { mode: 'register' | 'log
         <p className="mt-4 text-center text-[13px]">{reg ? 'Already have an account?' : 'New here?'} <button type="button" className="font-bold text-gold-dark underline" onClick={onSwitch}>{reg ? 'Login' : 'Create account'}</button></p>
         {!reg && repoIsDemo() && <button type="button" className="mt-4 w-full rounded-xl border border-dashed border-gold p-2 text-[12px] text-[color:var(--muted)]" onClick={() => setF({ ...f, ...DEMO_CLIENT })}>Demo mode: tap to fill demo customer login</button>}
       </form>
+      {confirmEmail && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-[#2B1408]/65 px-6" role="alertdialog" aria-modal="true" aria-label="Check your email">
+          <div className="pop w-full max-w-[340px] rounded-3xl bg-white p-6 text-center shadow-2xl">
+            <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-orange-100 text-gold"><Mail size={30} /></span>
+            <h2 className="mt-3 font-display text-[22px] font-bold">Check your email</h2>
+            <p className="mt-2 text-[14px] leading-relaxed text-black/70">We sent a confirmation link to <b className="break-all">{confirmEmail}</b>. Tap the link in that email, then come back here and log in.</p>
+            <p className="mt-2 text-[12px] text-[color:var(--muted)]">Can’t see it? Check Spam or Promotions.</p>
+            <button className="btn mt-5" onClick={() => { setConfirmEmail(null); if (reg) onSwitch(); }}>OK, go to Login</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
