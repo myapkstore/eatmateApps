@@ -5,6 +5,7 @@ import { useApp } from '../data/store';
 import { DEMO_CLIENT } from '../data/demoRepo';
 import { errMsg, validMobile } from '../lib/format';
 import { noFill } from '../ui/kit';
+import { APP_VERSION } from '../env';
 import { NeedsEmailConfirm, type Profile } from '../types';
 
 export { validMobile };
@@ -29,9 +30,9 @@ export function Welcome({ onRegister, onLogin }: { onRegister: () => void; onLog
       <img src={logo} alt="" className="h-44 w-44 object-contain drop-shadow-[0_0_26px_rgba(232,184,47,.4)]" />
       <h1 className="font-display text-[30px] font-bold leading-tight text-white">Good Food.<br /><i>Great Service.</i></h1>
       <p className="mb-4 max-w-[270px] text-[14px] text-white/85">Order your favorites, pick your delivery schedule, and watch your food get cooked — live.</p>
-      <button className="btn-white" onClick={onRegister}>Get Started</button>
-      <button className="btn-ghost" onClick={onLogin}>Login</button>
-      <p className="mt-6 text-[11px] text-white/70">Since 2020</p>
+      <button className="btn-white btn-compact" onClick={onRegister}>Get Started</button>
+      <button className="btn-ghost btn-compact" onClick={onLogin}>Login</button>
+      <p className="mt-6 text-[11px] text-white/70">Since 2020 · v{APP_VERSION}</p>
     </div>
   );
 }
@@ -88,9 +89,10 @@ export function AuthScreen({ mode, onSwitch, onBack }: { mode: 'register' | 'log
           <input {...noFill} className={'input !pl-10 !pr-11' + (show ? '' : ' pw-mask')} type="text" value={f.password} onChange={set('password')} placeholder="••••••••" required />
           <button type="button" className="absolute bottom-3 right-3.5 text-black/45" onClick={() => setShow(!show)} aria-label="Show password">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></label>
         {err && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-[13px] font-semibold text-red-700">{err}</p>}
-        <button className="btn mt-5" disabled={busy}>{busy && <Loader2 size={18} className="animate-spin" />}{reg ? 'Register' : 'Login'}</button>
+        <button className="btn btn-compact mt-5" disabled={busy}>{busy && <Loader2 size={18} className="animate-spin" />}{reg ? 'Register' : 'Login'}</button>
         <p className="mt-4 text-center text-[13px]">{reg ? 'Already have an account?' : 'New here?'} <button type="button" className="font-bold text-gold-dark underline" onClick={onSwitch}>{reg ? 'Login' : 'Create account'}</button></p>
         {!reg && repoIsDemo() && <button type="button" className="mt-4 w-full rounded-xl border border-dashed border-gold p-2 text-[12px] text-[color:var(--muted)]" onClick={() => setF({ ...f, ...DEMO_CLIENT })}>Demo mode: tap to fill demo customer login</button>}
+        <p className="mt-6 text-center text-[11px] text-[color:var(--muted)]">EatMate Bollima · v{APP_VERSION}</p>
       </form>
       {registered && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-[#2B1408]/65 px-6" role="alertdialog" aria-modal="true" aria-label="Registered">
@@ -98,7 +100,7 @@ export function AuthScreen({ mode, onSwitch, onBack }: { mode: 'register' | 'log
             <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-green-100 text-green-600"><Check size={34} strokeWidth={3} /></span>
             <h2 className="mt-3 font-display text-[22px] font-bold">Successfully registered!</h2>
             <p className="mt-2 text-[14px] leading-relaxed text-black/70">Welcome to EatMate Bollima, <b>{registered.fullName.split(' ')[0]}</b>. Your account is ready — let’s get you something delicious.</p>
-            <button className="btn mt-5" onClick={() => { const p = registered; setRegistered(null); setProfile(p); }}>Start ordering</button>
+            <button className="btn btn-compact mt-5" onClick={() => { const p = registered; setRegistered(null); setProfile(p); }}>Start ordering</button>
           </div>
         </div>
       )}
@@ -109,7 +111,7 @@ export function AuthScreen({ mode, onSwitch, onBack }: { mode: 'register' | 'log
             <h2 className="mt-3 font-display text-[22px] font-bold">Check your email</h2>
             <p className="mt-2 text-[14px] leading-relaxed text-black/70">We sent a confirmation link to <b className="break-all">{confirmEmail}</b>. Tap the link in that email, then come back here and log in.</p>
             <p className="mt-2 text-[12px] text-[color:var(--muted)]">Can’t see it? Check Spam or Promotions.</p>
-            <button className="btn mt-5" onClick={() => { setConfirmEmail(null); if (reg) onSwitch(); }}>OK, go to Login</button>
+            <button className="btn btn-compact mt-5" onClick={() => { setConfirmEmail(null); if (reg) onSwitch(); }}>OK, go to Login</button>
           </div>
         </div>
       )}

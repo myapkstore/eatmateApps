@@ -18,7 +18,7 @@ export function ModalCard({ icon, tone = 'orange', title, children, action, onAc
         <span className={'mx-auto grid h-16 w-16 place-items-center rounded-full ' + (tone === 'green' ? 'bg-green-100 text-green-600' : 'bg-orange-100 text-gold')}>{icon}</span>
         <h2 className="mt-3 font-display text-[22px] font-bold text-ink">{title}</h2>
         <div className="mt-2 text-[14px] leading-relaxed text-black/70">{children}</div>
-        <button className="btn mt-5" onClick={onAction}>{action}</button>
+        <button className="btn btn-compact mt-5" onClick={onAction}>{action}</button>
       </div>
     </div>
   );

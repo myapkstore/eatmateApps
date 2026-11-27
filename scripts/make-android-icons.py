@@ -60,3 +60,10 @@ for root, _, files in os.walk(RES):     # splash images created by the Capacitor
         if f == 'splash.png':
             p = os.path.join(root, f); w, h = Image.open(p).size; splash(w, h).save(p); n += 1
 print(f'[{APP}] launcher icons written ({n} image files)')
+
+# Also apply the native Android tweaks (autofill off). Done here because the CI workflow always runs this script right after `cap add android`.
+import subprocess, shutil
+_root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+_node = shutil.which('node'); _patch = os.path.join(_root, 'scripts', 'patch-android-native.mjs')
+if _node and os.path.exists(_patch):
+    subprocess.run([_node, _patch], cwd=_root, check=False, env={**os.environ, 'CAPACITOR_ROOT_DIR': _root})

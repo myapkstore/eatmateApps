@@ -25,6 +25,7 @@ body { background:#1a0d05; color:#2B1408; font-family:'DM Sans',system-ui,Roboto
   .btn-ghost { @apply btn shadow-none; background:rgba(255,255,255,.14); border:1.5px solid rgba(255,255,255,.7); color:#fff; }
   .btn-danger { @apply btn shadow-none; background:#fde8e6; color:#b42318; }
   .btn-sm { @apply w-auto px-4 py-2 text-[13px]; }
+  .btn-compact { @apply !py-2.5 !text-[14px]; max-width:300px; margin-left:auto; margin-right:auto; }
   .input { @apply w-full rounded-2xl border bg-white px-3.5 py-3 text-[15px] outline-none focus:border-gold focus:ring-2 focus:ring-gold/25; border-color:#EBD5BA; }
   .label { @apply mb-1 mt-3 block text-[12px] font-bold uppercase tracking-wider text-[color:var(--muted)]; }
   .chip { @apply whitespace-nowrap rounded-full border px-4 py-1.5 text-[13px] font-semibold text-[#6b4a33]; border-color:#EBD5BA; background:#fff; }
