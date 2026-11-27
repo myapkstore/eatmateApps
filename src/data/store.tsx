@@ -91,9 +91,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!profile) { setReadMap({}); return; }
     try { setReadMap(JSON.parse(localStorage.getItem('eatmate-read-' + profile.id) || '{}')); } catch { setReadMap({}); }
   }, [profile?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const markingRead = useRef(new Set<string>());
   const markRead = useCallback((thread: string) => {
     const msgs = snapRef.current.messages.filter(m => m.customerId === thread); const last = msgs[msgs.length - 1]?.createdAt; const me = profRef.current?.id;
     if (!last || !me) return;
+    const myRole = profRef.current?.role;   // tell the other side "Seen" (once per batch; failures are harmless, we retry on the next message)
+    if (msgs.some(m => m.senderRole !== myRole && !m.readAt && !m.deleted) && !markingRead.current.has(thread)) {
+      markingRead.current.add(thread);
+      void repo.markThreadRead(thread).catch(() => { /* offline: retried next time */ }).finally(() => markingRead.current.delete(thread));
+    }
     setReadMap(prev => { if (prev[thread] === last) return prev; const next = { ...prev, [thread]: last }; try { localStorage.setItem('eatmate-read-' + me, JSON.stringify(next)); } catch { /* ignore */ } return next; });
   }, []);
   const unread = useCallback((thread: string) => snap.messages.filter(m => m.customerId === thread && m.senderRole !== profile?.role && m.createdAt > (readMap[thread] || '')).length, [snap.messages, profile?.role, readMap]);

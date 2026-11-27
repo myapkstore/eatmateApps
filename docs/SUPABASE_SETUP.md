@@ -79,3 +79,6 @@ Change it in **Admin → More → Settings → Photo upload limit (1–10 MB)**.
 - Retrying a failed order never duplicates it (idempotency key).
 - GCash is **never** auto-marked paid: admin verifies the screenshot and taps *Payment verified*.
 - Cost snapshots (`order_costs`, `order_item_costs`) are admin-only, so customers can never see your cost or margin.
+
+## Messenger-style chat (Seen, unsend, reactions)
+Run `supabase/migrations/0008_chat_features.sql` once in the SQL Editor (already included in `setup_all.sql` for new projects). Without it, messages still send but Seen / unsend / reactions will not work.

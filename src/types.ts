@@ -22,7 +22,7 @@ export interface Order {
   note: string; createdAt: string; items: OrderItem[]; pendingSync?: boolean;
 }
 export interface DayInfo { day: string; capacity: number; booked: number; closed: boolean }
-export interface Message { id: string; customerId: string; orderId: string | null; senderRole: Role; body: string; createdAt: string }
+export interface Message { id: string; customerId: string; orderId: string | null; senderRole: Role; body: string; createdAt: string; readAt: string | null; deleted: boolean; reactions: Record<string, string> }
 export interface Settings { businessName: string; gcashNumber: string; defaultCapacity: number; deliveryFee: number; targetMarginPct: number; maxUploadMb: number; bannerPath: string | null; bannerTitle: string; bannerSubtitle: string }
 export interface Snapshot {
   menu: MenuItem[]; ingredients: Ingredient[]; recipes: RecipeLine[]; expenses: Expense[];
@@ -60,6 +60,12 @@ export interface Repo {
   deleteExpense(id: string): Promise<void>;
   setDay(day: string, capacity: number, closed: boolean): Promise<void>;
   sendMessage(customerId: string, orderId: string | null, body: string): Promise<void>;
+  /** Marks the other side's messages in this thread as read (shows "Seen" to them). */
+  markThreadRead(customerId: string): Promise<void>;
+  /** Unsend one of my own messages. */
+  deleteMessage(id: string): Promise<void>;
+  /** React with an emoji (same emoji again, or null, removes my reaction). */
+  reactMessage(id: string, emoji: string | null): Promise<void>;
   saveSettings(s: Settings): Promise<void>;
   saveBanner(b: { path: string | null; title: string; subtitle: string }): Promise<void>;
   uploadMedia(bucket: Bucket, path: string, blob: Blob): Promise<void>;

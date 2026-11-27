@@ -77,7 +77,7 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
       ]);
       const snap: Snapshot = {
         menu: ok(menu).map(mapMenu), orders: ok(orders).map(mapOrder),
-        messages: ok(messages).map((m: any): Message => ({ id: m.id, customerId: m.customer_id, orderId: m.order_id, senderRole: m.sender_role, body: m.body, createdAt: m.created_at })),
+        messages: ok(messages).map((m: any): Message => ({ id: m.id, customerId: m.customer_id, orderId: m.order_id, senderRole: m.sender_role, body: m.body, createdAt: m.created_at, readAt: m.read_at ?? null, deleted: !!m.deleted_at, reactions: m.reactions ?? {} })),
         settings: mapSettings(ok(settings)), ingredients: [], recipes: [], expenses: [], customers: [],
       };
       if (admin) {
@@ -129,6 +129,9 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
       const { data: s } = await sb.auth.getSession(); const me = await profileOf(s.session?.user ?? null);
       ok(await sb.from('messages').insert({ customer_id: customerId, order_id: orderId, body, sender_role: me?.role === 'admin' ? 'admin' : 'client' }));
     },
+    async markThreadRead(customerId) { await rpc('mark_thread_read', { p_customer: customerId }); },
+    async deleteMessage(id) { await rpc('delete_message', { p_id: id }); },
+    async reactMessage(id, emoji) { await rpc('react_message', { p_id: id, p_emoji: emoji }); },
     async saveSettings(s) {
       ok(await sb.from('app_settings').update({ business_name: s.businessName, gcash_number: s.gcashNumber, default_capacity: s.defaultCapacity, delivery_fee: s.deliveryFee, target_margin_pct: s.targetMarginPct }).eq('id', 1));
       await rpc('set_upload_limit_mb', { p_mb: s.maxUploadMb });   // also updates the real bucket size limit

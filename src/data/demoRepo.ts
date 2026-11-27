@@ -41,7 +41,7 @@ function seed(): DB {
   }
   return {
     users: [{ email: admin.email, password: 'admin123', profile: admin }, { email: customer.email, password: 'client123', profile: customer }], session: null,
-    snap: { menu, ingredients: ing, recipes, expenses: [{ id: 'e1', spentOn: addDays(t, -3), label: 'LPG refill', category: 'Utilities', amount: 950 }, { id: 'e2', spentOn: addDays(t, -1), label: 'Packaging (boxes)', category: 'Supplies', amount: 620 }], orders, messages: [{ id: 'g1', customerId: customer.id, orderId: null, senderRole: 'admin', body: 'Welcome to EatMate Bollima! How can we help with your order?', createdAt: new Date().toISOString() }], settings: { businessName: 'EatMate Bollima', gcashNumber: '0917 123 4567', defaultCapacity: 5, deliveryFee: 30, targetMarginPct: 60, maxUploadMb: 3, bannerPath: null, bannerTitle: 'Delicious Food Delivered to You!', bannerSubtitle: 'Good Food. Good Mood.' } },
+    snap: { menu, ingredients: ing, recipes, expenses: [{ id: 'e1', spentOn: addDays(t, -3), label: 'LPG refill', category: 'Utilities', amount: 950 }, { id: 'e2', spentOn: addDays(t, -1), label: 'Packaging (boxes)', category: 'Supplies', amount: 620 }], orders, messages: [{ id: 'g1', customerId: customer.id, orderId: null, senderRole: 'admin', body: 'Welcome to EatMate Bollima! How can we help with your order?', createdAt: new Date().toISOString(), readAt: null, deleted: false, reactions: {} }], settings: { businessName: 'EatMate Bollima', gcashNumber: '0917 123 4567', defaultCapacity: 5, deliveryFee: 30, targetMarginPct: 60, maxUploadMb: 3, bannerPath: null, bannerTitle: 'Delicious Food Delivered to You!', bannerSubtitle: 'Good Food. Good Mood.' } },
     days: {},
   };
 }
@@ -146,7 +146,23 @@ export function createDemoRepo(): Repo {
     async setDay(day, capacity, closed) { const d = await get(); d.days[day] = { capacity, closed }; await save(); },
     async sendMessage(customerId, orderId, body) {
       const d = await get(); const u = await me();
-      d.snap.messages.push({ id: uid(), customerId, orderId, body, senderRole: u?.profile.role === 'admin' ? 'admin' : 'client', createdAt: new Date().toISOString() }); await save();
+      d.snap.messages.push({ id: uid(), customerId, orderId, body, senderRole: u?.profile.role === 'admin' ? 'admin' : 'client', createdAt: new Date().toISOString(), readAt: null, deleted: false, reactions: {} }); await save();
+    },
+    async markThreadRead(customerId) {
+      const d = await get(); const u = await me(); const mine = u?.profile.role === 'admin' ? 'admin' : 'client'; let changed = false;
+      for (const m of d.snap.messages) if (m.customerId === customerId && m.senderRole !== mine && !m.readAt && !m.deleted) { m.readAt = new Date().toISOString(); changed = true; }
+      if (changed) await save();
+    },
+    async deleteMessage(id) {
+      const d = await get(); const u = await me(); const m = d.snap.messages.find(x => x.id === id); if (!m) return;
+      if (m.senderRole !== (u?.profile.role === 'admin' ? 'admin' : 'client')) throw new Error('You can only unsend your own messages.');
+      m.deleted = true; m.body = ''; m.reactions = {}; await save();
+    },
+    async reactMessage(id, emoji) {
+      const d = await get(); const u = await me(); const m = d.snap.messages.find(x => x.id === id); if (!m || m.deleted || !u) return;
+      const cur = m.reactions[u.profile.id]; const next = { ...m.reactions };
+      if (!emoji || emoji === cur) delete next[u.profile.id]; else next[u.profile.id] = emoji;
+      m.reactions = next; await save();
     },
     async saveBanner(b) { const d = await get(); Object.assign(d.snap.settings, { bannerPath: b.path, bannerTitle: b.title, bannerSubtitle: b.subtitle }); await save(); },
     async saveSettings(s) { const d = await get(); Object.assign(d.snap.settings, s); await save(); },
