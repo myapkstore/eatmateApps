@@ -85,7 +85,7 @@ export function StoredImage({ bucket, path, category, className = '', alt = '', 
 }
 
 /** Photo picker. Enforces the MB limit (from Settings), compresses, caches on this phone, returns the filename only. */
-export function ImagePicker({ bucket, value, onChange, category, ownerFolder, label = 'Add photo', round = false, aspect }: { bucket: Bucket; value: string | null; onChange: (path: string | null) => void; category?: string; ownerFolder?: string; label?: string; round?: boolean; aspect?: number }) {
+export function ImagePicker({ bucket, value, onChange, category, ownerFolder, label = 'Add photo', round = false, aspect, natural = false }: { bucket: Bucket; value: string | null; onChange: (path: string | null) => void; category?: string; ownerFolder?: string; label?: string; round?: boolean; aspect?: number; natural?: boolean }) {
   const { snap, toast } = useApp();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -94,7 +94,7 @@ export function ImagePicker({ bucket, value, onChange, category, ownerFolder, la
   async function pick(f: File | undefined) {
     if (!f) return; setBusy(true);
     try {
-      const { blob, ext } = await prepareImage(f, limit, aspect ? { aspect, maxDim: 1600 } : {});
+      const { blob, ext } = await prepareImage(f, limit, natural ? { maxDim: 1600 } : aspect ? { aspect, maxDim: 1600 } : {});
       onChange(await cacheImage(bucket, blob, ext, ownerFolder));
       setInfo(`${mb(f.size)} → ${mb(blob.size)} (limit ${limit} MB)`);
     } catch (e) { toast(e instanceof Error ? e.message : 'Could not use that photo', 'err'); }
@@ -103,12 +103,12 @@ export function ImagePicker({ bucket, value, onChange, category, ownerFolder, la
   return (
     <div>
       <div className="flex items-center gap-3">
-        <StoredImage bucket={bucket} path={value} category={category} className={(round ? 'rounded-full ' : 'rounded-2xl ') + (aspect ? 'w-28 flex-none' : 'h-24 w-24 flex-none')} style={aspect ? { aspectRatio: String(aspect) } : undefined} />
+        {!natural && <StoredImage bucket={bucket} path={value} category={category} className={(round ? 'rounded-full ' : 'rounded-2xl ') + (aspect ? 'w-28 flex-none' : 'h-24 w-24 flex-none')} style={aspect ? { aspectRatio: String(aspect) } : undefined} />}
         <div className="flex-1">
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e => pick(e.target.files?.[0])} />
           <button type="button" className="btn-line btn-sm" disabled={busy} onClick={() => input.current?.click()}>{busy ? <Loader2 size={16} className="animate-spin" /> : value ? <Camera size={16} /> : <ImagePlus size={16} />}{busy ? 'Processing…' : value ? 'Change photo' : label}</button>
           {value && <button type="button" className="ml-2 text-[12px] font-semibold text-red-700" onClick={() => { onChange(null); setInfo(''); }}>Remove</button>}
-          <p className="mt-1.5 text-[11px] leading-snug text-[color:var(--muted)]">Max {limit} MB. Photos are resized and fitted automatically, then saved to the cloud so everyone can see them.{info && <><br />{info}</>}</p>
+          <p className="mt-1.5 text-[11px] leading-snug text-[color:var(--muted)]">Max {limit} MB. Photos are resized automatically (no cropping, no blur), then saved to the cloud so everyone can see them.{info && <><br />{info}</>}</p>
         </div>
       </div>
     </div>
