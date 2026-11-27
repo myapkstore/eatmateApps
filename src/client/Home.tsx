@@ -30,7 +30,7 @@ export function Home({ cart, setCart, openCart, openOrder }: { cart: Cart; setCa
         {snap.settings.bannerPath ? (
           <div className="relative -mx-4 -mt-5 min-h-[150px] bg-[#FFE7C9]">
             <StoredImage bucket="menu-images" path={snap.settings.bannerPath} className="block h-auto w-full" alt="EatMate banner" />
-            <button onClick={goMenu} className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full px-4 py-2 text-[17px] font-extrabold italic text-white ring-2 ring-white/90 active:scale-[.97]" style={{ background: 'linear-gradient(180deg,#F2362B,#B80F0A)', boxShadow: '0 6px 14px rgba(120,10,5,.45)', textShadow: '0 1px 2px rgba(0,0,0,.35)' }}>
+            <button onClick={goMenu} className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-[17px] font-extrabold italic text-white active:scale-[.97]" style={{ background: 'linear-gradient(180deg,#F2362B,#B80F0A)', border: '2.5px solid #fff', boxShadow: '0 0 0 5px rgba(255,255,255,.55), 0 0 22px 6px rgba(255,255,255,.65), 0 10px 20px rgba(90,8,4,.55)', textShadow: '0 1px 2px rgba(0,0,0,.4)' }}>
               <ShoppingCart size={22} strokeWidth={2.6} /> Order Now!
             </button>
           </div>
@@ -61,14 +61,24 @@ export function Home({ cart, setCart, openCart, openOrder }: { cart: Cart; setCa
         {live && <button className="mt-4 block w-full text-left" onClick={() => openOrder(live)}><div className="mb-1 text-[11px] font-bold uppercase tracking-widest text-gold-dark">Your order · tap to track</div><StatusStage status={live.status} compact /></button>}
 
         <div className="relative mt-4"><Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/40" /><input className="input !pl-10" placeholder="Search menu…" value={q} onChange={e => setQ(e.target.value)} /></div>
-        <div className="-mx-4 mt-4 flex gap-3.5 overflow-x-auto px-4 pb-1">{cats.map(c => (
+        <div className="mt-5 flex items-center gap-4" ref={menuTop}>
+          <button onClick={() => setCat('All')} className="flex flex-none flex-col items-center gap-1.5" aria-label="All">
+            <span className={'grid h-[68px] w-[68px] place-items-center rounded-full bg-gold text-[32px] shadow-lg transition ' + (cat === 'All' ? 'ring-4 ring-gold/25' : 'opacity-80')}>🍽️</span>
+            <span className={'h-[3px] w-12 rounded-full ' + (cat === 'All' ? 'bg-gold' : 'bg-transparent')} />
+            <span className="-mt-1 text-[12px] font-extrabold text-gold-dark">All</span>
+          </button>
+          <div className="min-w-0 flex-1">
+            <small className="block text-[12px] font-extrabold uppercase tracking-[.14em] text-gold">Made with love</small>
+            <h2 className="font-display text-[32px] font-black leading-tight text-ink">Popular Menu</h2>
+          </div>
+        </div>
+        {cats.length > 1 && <div className="-mx-4 mt-3 flex gap-3.5 overflow-x-auto px-4 pb-1">{cats.filter(c => c !== 'All').map(c => (
           <button key={c} onClick={() => setCat(c)} className="flex flex-none flex-col items-center gap-1.5">
-            <span className={'grid h-[58px] w-[58px] place-items-center rounded-full text-[27px] shadow-md transition ' + (cat === c ? 'bg-gold ring-4 ring-gold/25' : 'bg-white')}>{c === 'All' ? '🍽️' : EMOJI[c] ?? '🍴'}</span>
-            <span className={'text-[11.5px] font-bold ' + (cat === c ? 'text-gold' : 'text-[#6b4a33]')}>{c}</span>
-          </button>))}</div>
+            <span className={'grid h-[52px] w-[52px] place-items-center rounded-full text-[24px] shadow-md transition ' + (cat === c ? 'bg-gold ring-4 ring-gold/25' : 'bg-white')}>{EMOJI[c] ?? '🍴'}</span>
+            <span className={'text-[12px] font-extrabold ' + (cat === c ? 'text-gold-dark' : 'text-[#6b4a33]')}>{c}</span>
+          </button>))}</div>}
 
-        <div className="sect" ref={menuTop}><div><small>Made with love</small><h2>Popular Menu</h2></div></div>
-        {!list.length && <p className="py-10 text-center text-[14px] text-[color:var(--muted)]">{snap.menu.length ? 'No dishes match your search.' : 'No dishes available yet — please check back soon.'}</p>}
+        {!list.length && <p className="py-10 text-center text-[14px] font-semibold text-[color:var(--muted)]">{snap.menu.length ? 'No dishes match your search.' : 'No dishes available yet — please check back soon.'}</p>}
         <div className="grid grid-cols-2 gap-3">
           {list.map(m => (
             <article key={m.id} className={'card overflow-hidden !p-0 ' + (m.available ? '' : 'opacity-55')}>
