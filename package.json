@@ -1,0 +1,41 @@
+{
+  "name": "eatmate-bollima",
+  "private": true,
+  "version": "1.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --mode client",
+    "dev:client": "vite --host 0.0.0.0 --mode client",
+    "dev:admin": "vite --host 0.0.0.0 --port 5174 --mode admin",
+    "typecheck": "tsc --noEmit",
+    "build:client": "tsc --noEmit && vite build --mode client",
+    "build:admin": "tsc --noEmit && vite build --mode admin",
+    "android:client": "npm run build:client && node scripts/use-capacitor-config.mjs client && cap sync android",
+    "android:admin": "npm run build:admin && node scripts/use-capacitor-config.mjs admin && cap sync android",
+    "android:add:client": "node scripts/use-capacitor-config.mjs client && cap add android",
+    "android:add:admin": "node scripts/use-capacitor-config.mjs admin && cap add android",
+    "android:open": "cap open android",
+    "apply-icons": "node scripts/apply-android-icons.mjs && node scripts/patch-android-native.mjs",
+    "capacitor:sync:after": "node scripts/apply-android-icons.mjs && node scripts/patch-android-native.mjs",
+    "capacitor:add:after": "node scripts/apply-android-icons.mjs && node scripts/patch-android-native.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@supabase/supabase-js": "^2.57.0",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.5.1",
+    "tailwindcss": "^3.4.17",
+    "typescript": "~5.6.2",
+    "vite": "^6.0.7"
+  }
+}

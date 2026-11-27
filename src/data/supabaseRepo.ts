@@ -1,0 +1,161 @@
+import type { SupabaseClient, User } from '@supabase/supabase-js';
+import { NeedsEmailConfirm, type Bucket, DayInfo, Expense, Ingredient, MenuItem, Message, Order, OrderItem, Profile, RecipeLine, Repo, Settings, Snapshot } from '../types';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const num = (v: any) => Number(v ?? 0);
+const mapProfile = (r: any, email = ''): Profile => ({ id: r.id, role: r.role, email, fullName: r.full_name, mobile: r.mobile, location: r.location, address: r.address, avatarPath: r.avatar_path });
+const mapMenu = (r: any): MenuItem => ({ id: r.id, name: r.name, description: r.description, category: r.category, price: num(r.price), imagePath: r.image_path, available: r.available, sortOrder: r.sort_order });
+const mapOrder = (r: any): Order => ({
+  id: r.id, code: r.code, customerId: r.customer_id, customerName: r.customer_name, mobile: r.mobile, address: r.address,
+  scheduledDate: r.scheduled_date, scheduledTime: r.scheduled_time, proposedDate: r.proposed_date, proposedTime: r.proposed_time,
+  status: r.status, scheduleStatus: r.schedule_status, paymentMethod: r.payment_method, paymentStatus: r.payment_status,
+  paymentProofPath: r.payment_proof_path, subtotal: num(r.subtotal), deliveryFee: num(r.delivery_fee), total: num(r.total), cogs: num(r.order_costs?.cogs),
+  note: r.note, createdAt: r.created_at,
+  items: ((r.order_items ?? []) as any[]).map((i): OrderItem => ({ menuItemId: i.menu_item_id, name: i.name, qty: i.qty, unitPrice: num(i.unit_price), unitCost: num(i.order_item_costs?.unit_cost) })),
+});
+const mapSettings = (r: any): Settings => ({
+  businessName: r.business_name, gcashNumber: r.gcash_number, defaultCapacity: r.default_capacity, deliveryFee: num(r.delivery_fee),
+  targetMarginPct: num(r.target_margin_pct ?? 60), maxUploadMb: r.max_upload_mb,
+});
+const ORDER_SELECT = '*, order_items(*, order_item_costs(unit_cost)), order_costs(cogs)';   // cost tables are admin-only (RLS): customers get null
+const ok = (res: { data: any; error: { message: string } | null }): any => { if (res.error) throw new Error(res.error.message); return res.data; };
+
+export function createSupabaseRepo(sb: SupabaseClient): Repo {
+  const profileOf = async (user: User | null): Promise<Profile | null> => {
+    if (!user) return null;
+    const row = ok(await sb.from('profiles').select('*').eq('id', user.id).maybeSingle());
+    return row ? mapProfile(row, user.email ?? '') : null;
+  };
+  const rpc = async (fn: string, args: Record<string, unknown>) => ok(await sb.rpc(fn, args));
+
+  return {
+    mode: 'supabase',
+    async getProfile() { const { data } = await sb.auth.getSession(); return profileOf(data.session?.user ?? null); },
+    async signUp(email, password, p) {
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: p.fullName, mobile: p.mobile, location: p.location, address: p.address } } });
+      if (error) throw error;
+      if (!data.session) throw new NeedsEmailConfirm(email);
+      const prof = await profileOf(data.user);
+      if (!prof) throw new Error('Profile was not created. Ask the store to check the database trigger.');
+      return prof;
+    },
+    async signIn(email, password) {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      const prof = await profileOf(data.user);
+      if (!prof) throw new Error('No profile found for this account.');
+      return prof;
+    },
+    async signOut() { await sb.auth.signOut(); },
+    async claimAdmin(code) {
+      await rpc('claim_admin', { p_code: code });
+      const { data } = await sb.auth.getSession(); const prof = await profileOf(data.session?.user ?? null);
+      if (!prof || prof.role !== 'admin') throw new Error('Could not activate admin access.');
+      return prof;
+    },
+    async adminCode() { return ok(await sb.from('app_settings').select('admin_invite_code').eq('id', 1).single()).admin_invite_code as string; },
+    async regenerateAdminCode() { return (await rpc('regenerate_admin_code', {})) as string; },
+    async updateProfile(patch) {
+      const { data: s } = await sb.auth.getSession(); const user = s.session?.user; if (!user) throw new Error('Not signed in');
+      const row: Record<string, unknown> = {};
+      if (patch.fullName !== undefined) row.full_name = patch.fullName;
+      if (patch.mobile !== undefined) row.mobile = patch.mobile;
+      if (patch.location !== undefined) row.location = patch.location;
+      if (patch.address !== undefined) row.address = patch.address;
+      if (patch.avatarPath !== undefined) row.avatar_path = patch.avatarPath;
+      ok(await sb.from('profiles').update(row).eq('id', user.id));
+      return (await profileOf(user))!;
+    },
+    async load(profile): Promise<Snapshot> {
+      const admin = profile.role === 'admin';
+      const [menu, orders, messages, settings] = await Promise.all([
+        sb.from('menu_items').select('*').order('sort_order').order('name'),
+        sb.from('orders').select(ORDER_SELECT).order('created_at', { ascending: false }).limit(admin ? 1000 : 100),
+        sb.from('messages').select('*').order('created_at').limit(500),
+        admin ? sb.from('app_settings').select('*').eq('id', 1).single() : sb.from('public_settings').select('*').single(),
+      ]);
+      const snap: Snapshot = {
+        menu: ok(menu).map(mapMenu), orders: ok(orders).map(mapOrder),
+        messages: ok(messages).map((m: any): Message => ({ id: m.id, customerId: m.customer_id, orderId: m.order_id, senderRole: m.sender_role, body: m.body, createdAt: m.created_at })),
+        settings: mapSettings(ok(settings)), ingredients: [], recipes: [], expenses: [], customers: [],
+      };
+      if (admin) {
+        const [ing, rec, exp, cust] = await Promise.all([
+          sb.from('ingredients').select('*').order('name'), sb.from('recipe_lines').select('*'),
+          sb.from('expenses').select('*').order('spent_on', { ascending: false }).limit(1000),
+          sb.from('profiles').select('*').eq('role', 'client').order('full_name'),
+        ]);
+        snap.ingredients = ok(ing).map((i: any): Ingredient => ({ id: i.id, name: i.name, unit: i.unit, unitCost: num(i.unit_cost) }));
+        snap.recipes = ok(rec).map((r: any): RecipeLine => ({ menuItemId: r.menu_item_id, ingredientId: r.ingredient_id, qty: num(r.qty) }));
+        snap.expenses = ok(exp).map((e: any): Expense => ({ id: e.id, spentOn: e.spent_on, label: e.label, category: e.category, amount: num(e.amount) }));
+        snap.customers = ok(cust).map((c: any) => mapProfile(c));
+      }
+      return snap;
+    },
+    async availability(from, to) {
+      const rows = (await rpc('get_availability', { p_from: from, p_to: to })) as any[];
+      return rows.map((r): DayInfo => ({ day: r.day, capacity: r.capacity, booked: r.booked, closed: r.closed }));
+    },
+    async placeOrder(d) {
+      const row = await rpc('place_order', { p_key: d.key, p_date: d.date, p_time: d.time, p_method: d.method, p_note: d.note, p_items: d.items, p_proof: d.proofPath ?? null });
+      const full = ok(await sb.from('orders').select(ORDER_SELECT).eq('id', (row as any).id).single());
+      return mapOrder(full);
+    },
+    async setOrderStatus(id, s) { ok(await sb.from('orders').update({ status: s }).eq('id', id)); },
+    async setPaymentStatus(id, s) { ok(await sb.from('orders').update({ payment_status: s }).eq('id', id)); },
+    async attachProof(id, path) { await rpc('attach_payment_proof', { p_order: id, p_path: path }); },
+    async proposeReschedule(id, date, time) { await rpc('propose_reschedule', { p_order: id, p_date: date, p_time: time }); },
+    async respondReschedule(id, accept) { await rpc('respond_reschedule', { p_order: id, p_accept: accept }); },
+    async confirmSchedule(id) { await rpc('confirm_schedule', { p_order: id }); },
+    async cancelOrder(id) { await rpc('cancel_order', { p_order: id }); },
+    async saveMenuItem(m) {
+      const row = { name: m.name, description: m.description, category: m.category, price: m.price, image_path: m.imagePath, available: m.available };
+      ok(m.id ? await sb.from('menu_items').update(row).eq('id', m.id) : await sb.from('menu_items').insert(row));
+    },
+    async saveIngredient(i) {
+      const row = { name: i.name, unit: i.unit, unit_cost: i.unitCost };
+      ok(i.id ? await sb.from('ingredients').update(row).eq('id', i.id) : await sb.from('ingredients').insert(row));
+    },
+    async deleteIngredient(id) { ok(await sb.from('ingredients').delete().eq('id', id)); },
+    async saveRecipe(menuItemId, lines) {
+      ok(await sb.from('recipe_lines').delete().eq('menu_item_id', menuItemId));
+      if (lines.length) ok(await sb.from('recipe_lines').insert(lines.map(l => ({ menu_item_id: menuItemId, ingredient_id: l.ingredientId, qty: l.qty }))));
+    },
+    async addExpense(e) { ok(await sb.from('expenses').insert({ spent_on: e.spentOn, label: e.label, category: e.category, amount: e.amount })); },
+    async deleteExpense(id) { ok(await sb.from('expenses').delete().eq('id', id)); },
+    async setDay(day, capacity, closed) { ok(await sb.from('day_schedule').upsert({ day, capacity, closed })); },
+    async sendMessage(customerId, orderId, body) {
+      const { data: s } = await sb.auth.getSession(); const me = await profileOf(s.session?.user ?? null);
+      ok(await sb.from('messages').insert({ customer_id: customerId, order_id: orderId, body, sender_role: me?.role === 'admin' ? 'admin' : 'client' }));
+    },
+    async saveSettings(s) {
+      ok(await sb.from('app_settings').update({ business_name: s.businessName, gcash_number: s.gcashNumber, default_capacity: s.defaultCapacity, delivery_fee: s.deliveryFee, target_margin_pct: s.targetMarginPct }).eq('id', 1));
+      await rpc('set_upload_limit_mb', { p_mb: s.maxUploadMb });   // also updates the real bucket size limit
+    },
+    async uploadMedia(bucket: Bucket, path, blob) {
+      const { error } = await sb.storage.from(bucket).upload(path, blob, { contentType: blob.type || 'image/webp', cacheControl: '31536000', upsert: false });
+      if (error && !/already exists|Duplicate/i.test(error.message)) throw error;   // re-sending the same file is fine
+    },
+    async mediaUrl(bucket: Bucket, path) {
+      if (bucket === 'menu-images') return sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+      const { data, error } = await sb.storage.from(bucket).createSignedUrl(path, 3600);
+      return error ? null : data.signedUrl;
+    },
+    async latestRelease(app) {
+      const { data, error } = await sb.from('app_releases').select('*').eq('app', app).maybeSingle();
+      if (error || !data) return null;
+      return { app, latestVersion: data.latest_version, minVersion: data.min_version, apkUrl: data.apk_url, notes: data.notes, forceUpdate: data.force_update };
+    },
+    async publishRelease(r) {
+      ok(await sb.from('app_releases').upsert({ app: r.app, latest_version: r.latestVersion, min_version: r.minVersion, apk_url: r.apkUrl, notes: r.notes, force_update: r.forceUpdate, published_at: new Date().toISOString() }));
+    },
+    subscribe(cb) {
+      let t: ReturnType<typeof setTimeout> | undefined;
+      const fire = () => { clearTimeout(t); t = setTimeout(cb, 400); };
+      const ch = sb.channel('eatmate-live-' + Math.random().toString(36).slice(2));
+      for (const table of ['orders', 'messages', 'menu_items', 'day_schedule']) ch.on('postgres_changes', { event: '*', schema: 'public', table }, fire);
+      ch.subscribe();
+      return () => { clearTimeout(t); void sb.removeChannel(ch); };
+    },
+  };
+}
