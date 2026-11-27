@@ -1,0 +1,13 @@
+/* White bottom bar, orange line above the active tab. Remove the old nav CSS first. */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:space-around;
+  background:#fff;border-radius:24px 24px 0 0;padding:10px 4px calc(10px + env(safe-area-inset-bottom));
+  box-shadow:0 -6px 20px rgba(60,30,10,.08)}
+.bnav-item{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;
+  border:0;background:none;color:#8f7a6c;font:600 12px/1 inherit;font-family:inherit;padding-top:8px;cursor:pointer}
+.bnav-item svg{width:24px;height:24px}
+.bnav-item.on{color:#f26a1b}
+.bnav-item.on::before{content:"";position:absolute;top:-10px;left:50%;width:30px;height:4px;margin-left:-15px;border-radius:4px;background:#f26a1b}
+.bnav-badge{position:absolute;top:2px;left:calc(50% + 8px);min-width:16px;height:16px;border-radius:8px;background:#e5303a;color:#fff;
+  font:700 10px/16px inherit;font-family:inherit;font-style:normal;text-align:center;padding:0 4px}
+/* keep page content from hiding behind the bar */
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
