@@ -64,8 +64,8 @@ export function SettingsPage({ nav }: { nav: Nav }) {
         <div className="card mt-4">
           <b className="font-display text-[17px]">Home banner</b>
           <p className="mt-1 text-[12.5px] text-[color:var(--muted)]">The big picture at the top of the customer app. Use a wide, bright photo of your food.</p>
-          <div className="mt-3 overflow-hidden rounded-2xl"><StoredImage bucket="menu-images" path={bn.path} className="h-32 w-full" alt="Banner preview" /></div>
-          <div className="mt-3"><ImagePicker bucket="menu-images" value={bn.path} onChange={p => setBn({ ...bn, path: p })} label="Choose banner photo" /></div>
+          <div className="mt-3 overflow-hidden rounded-2xl"><StoredImage bucket="menu-images" path={bn.path} className="w-full" style={{ aspectRatio: "2 / 1" }} alt="Banner preview" /></div>
+          <div className="mt-3"><ImagePicker bucket="menu-images" value={bn.path} onChange={p => setBn({ ...bn, path: p })} label="Choose banner photo" aspect={2} /></div>
           <Field label="Headline"><input className="input" maxLength={60} value={bn.title} onChange={e => setBn({ ...bn, title: e.target.value })} /></Field>
           <Field label="Second line"><input className="input" maxLength={60} value={bn.subtitle} onChange={e => setBn({ ...bn, subtitle: e.target.value })} /></Field>
           <button className="btn btn-sm mt-4" disabled={bnBusy} onClick={async () => {

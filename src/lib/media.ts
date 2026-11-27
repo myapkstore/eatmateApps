@@ -19,7 +19,26 @@ export class UploadLimitError extends Error {}
 export interface Prepared { blob: Blob; ext: 'webp' | 'jpg' }
 
 /** Validates + compresses a picked photo so it fits `maxMb`. Throws a user-friendly message if it can't. */
-export async function prepareImage(file: File, maxMb: number, maxDim = 1280): Promise<Prepared> {
+export interface PrepareOpts { maxDim?: number; /** Output a fixed width:height frame (e.g. 2 for a 2:1 banner). The whole photo is fitted inside it; spare space is filled with a blurred copy so nothing is cropped. */ aspect?: number }
+
+/** Draws `bmp` fitted (not cropped) inside a w×h canvas, over a soft blurred copy of itself. */
+function drawFitted(bmp: ImageBitmap, w: number, h: number): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d')!;
+  // blurred background: draw tiny (cover), then scale up
+  const tiny = document.createElement('canvas'); tiny.width = 32; tiny.height = Math.max(1, Math.round(32 * h / w));
+  const cs = Math.max(tiny.width / bmp.width, tiny.height / bmp.height);
+  tiny.getContext('2d')!.drawImage(bmp, (tiny.width - bmp.width * cs) / 2, (tiny.height - bmp.height * cs) / 2, bmp.width * cs, bmp.height * cs);
+  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(tiny, 0, 0, w, h);
+  ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(0, 0, w, h);
+  const fs = Math.min(w / bmp.width, h / bmp.height);
+  const dw = bmp.width * fs, dh = bmp.height * fs;
+  ctx.drawImage(bmp, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  return c;
+}
+
+export async function prepareImage(file: File, maxMb: number, opts: number | PrepareOpts = {}): Promise<Prepared> {
+  const { maxDim = 1280, aspect } = typeof opts === 'number' ? { maxDim: opts } : opts;
   if (!ALLOWED.includes(file.type)) throw new UploadLimitError('Please choose a JPG, PNG or WebP photo.');
   if (file.size > RAW_PICK_LIMIT_MB * 1024 * 1024) throw new UploadLimitError(`That photo is over ${RAW_PICK_LIMIT_MB} MB. Choose a smaller one.`);
   const bmp = await createImageBitmap(file).catch(() => null);
@@ -27,10 +46,16 @@ export async function prepareImage(file: File, maxMb: number, maxDim = 1280): Pr
   const limit = maxMb * 1024 * 1024;
   let dim = maxDim;
   for (let round = 0; round < 6; round++) {
-    const scale = Math.min(1, dim / Math.max(bmp.width, bmp.height));
-    const c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(bmp.width * scale)); c.height = Math.max(1, Math.round(bmp.height * scale));
-    c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+    let c: HTMLCanvasElement;
+    if (aspect) {
+      const w = Math.min(dim, Math.max(bmp.width, Math.round(bmp.height * aspect))); // never upscale past the source
+      c = drawFitted(bmp, Math.max(1, Math.round(w)), Math.max(1, Math.round(w / aspect)));
+    } else {
+      const scale = Math.min(1, dim / Math.max(bmp.width, bmp.height));
+      c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(bmp.width * scale)); c.height = Math.max(1, Math.round(bmp.height * scale));
+      c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+    }
     for (const q of [0.85, 0.72, 0.6, 0.5]) {
       const blob: Blob | null = await new Promise(r => c.toBlob(r, 'image/webp', q));
       if (blob && blob.size <= limit) { bmp.close?.(); return { blob, ext: blob.type === 'image/webp' ? 'webp' : 'jpg' }; }

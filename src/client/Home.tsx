@@ -24,7 +24,7 @@ export function Home({ cart, setCart, openCart, openOrder }: { cart: Cart; setCa
     <>
       <TopBar title="EatMate Bollima" left={<Logo size={36} />} right={<button className="iconbtn" aria-label="Notifications"><Bell size={18} /></button>} />
       <div className="scroll">
-        <div className="relative overflow-hidden rounded-[28px] p-5 text-white" style={{ background: 'linear-gradient(135deg,#FF9A3C,#F0560E)', boxShadow: '0 12px 28px rgba(240,86,14,.35)', minHeight: 170 }}>
+        <div className="relative overflow-hidden rounded-[28px] p-5 text-white" style={{ background: 'linear-gradient(135deg,#FF9A3C,#F0560E)', boxShadow: '0 12px 28px rgba(240,86,14,.35)', aspectRatio: snap.settings.bannerPath ? '2 / 1' : undefined, minHeight: 170 }}>
           {snap.settings.bannerPath && <><StoredImage bucket="menu-images" path={snap.settings.bannerPath} className="absolute inset-0 h-full w-full" alt="" /><div className="absolute inset-0" style={{ background: 'linear-gradient(90deg,rgba(43,20,8,.78) 0%,rgba(43,20,8,.35) 60%,rgba(43,20,8,.1) 100%)' }} /></>}
           <div className="relative">
             <small className="text-[10px] font-bold tracking-[.2em] text-white/85">HELLO, {(profile?.fullName.split(' ')[0] ?? '').toUpperCase()}</small>
