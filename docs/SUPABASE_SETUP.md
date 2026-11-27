@@ -31,6 +31,9 @@ where id = (select id from auth.users where email = 'you@example.com');
 Customers cannot do this themselves: a database trigger blocks role changes from the API.
 (Use a different email for your own customer testing.)
 
+### Home banner
+Run `supabase/migrations/0007_banner.sql` once. Then **Admin → More → Settings → Home banner** lets you pick a photo and edit the two text lines; customers see it at the top of the Home screen. The photo is stored in Supabase Storage (public `menu-images` bucket) and only its filename is saved in the database.
+
 ### More admins later (no SQL needed)
 Run `supabase/migrations/0006_admin_registration.sql` once. Then **Admin app → More → Settings → Admin access** shows a one-time **admin code**. A new person installs the Admin app, taps **New admin? Register with an admin code**, fills the form and enters the code. The code changes automatically after each use (or tap **New code**). Without the code nobody can become an admin.
 

@@ -23,7 +23,7 @@ export interface Order {
 }
 export interface DayInfo { day: string; capacity: number; booked: number; closed: boolean }
 export interface Message { id: string; customerId: string; orderId: string | null; senderRole: Role; body: string; createdAt: string }
-export interface Settings { businessName: string; gcashNumber: string; defaultCapacity: number; deliveryFee: number; targetMarginPct: number; maxUploadMb: number }
+export interface Settings { businessName: string; gcashNumber: string; defaultCapacity: number; deliveryFee: number; targetMarginPct: number; maxUploadMb: number; bannerPath: string | null; bannerTitle: string; bannerSubtitle: string }
 export interface Snapshot {
   menu: MenuItem[]; ingredients: Ingredient[]; recipes: RecipeLine[]; expenses: Expense[];
   orders: Order[]; customers: Profile[]; messages: Message[]; settings: Settings;
@@ -61,6 +61,7 @@ export interface Repo {
   setDay(day: string, capacity: number, closed: boolean): Promise<void>;
   sendMessage(customerId: string, orderId: string | null, body: string): Promise<void>;
   saveSettings(s: Settings): Promise<void>;
+  saveBanner(b: { path: string | null; title: string; subtitle: string }): Promise<void>;
   uploadMedia(bucket: Bucket, path: string, blob: Blob): Promise<void>;
   mediaUrl(bucket: Bucket, path: string): Promise<string | null>;
   subscribe(cb: () => void): () => void;

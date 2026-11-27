@@ -7,7 +7,7 @@ import { errMsg } from '../lib/format';
 import { FALLBACK_UPLOAD_MB } from '../env';
 import { STATUS_LABEL } from '../ui/Anim';
 
-const EMPTY: Snapshot = { menu: [], ingredients: [], recipes: [], expenses: [], orders: [], customers: [], messages: [], settings: { businessName: 'EatMate Bollima', gcashNumber: '', defaultCapacity: 5, deliveryFee: 30, targetMarginPct: 60, maxUploadMb: FALLBACK_UPLOAD_MB } };
+const EMPTY: Snapshot = { menu: [], ingredients: [], recipes: [], expenses: [], orders: [], customers: [], messages: [], settings: { businessName: 'EatMate Bollima', gcashNumber: '', defaultCapacity: 5, deliveryFee: 30, targetMarginPct: 60, maxUploadMb: FALLBACK_UPLOAD_MB, bannerPath: null, bannerTitle: 'Delicious Food Delivered to You!', bannerSubtitle: 'Good Food. Good Mood.' } };
 export interface Toast { id: number; text: string; kind: 'ok' | 'err' | 'info' }
 interface Draft { draft: OrderDraft; at: number; total: number; summary: string; customerId: string }
 

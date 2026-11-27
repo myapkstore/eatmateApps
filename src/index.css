@@ -12,19 +12,20 @@ body { background:#1a0d05; color:#2B1408; font-family:'DM Sans',system-ui,Roboto
 
 @layer components {
   .shell { @apply relative mx-auto flex h-full w-full max-w-[480px] flex-col overflow-hidden bg-[color:var(--paper)]; box-shadow:0 0 0 1px #3a1d0c, 0 0 80px rgba(242,107,29,.25); }
-  .topbar { @apply flex flex-none items-center gap-3 px-4 pb-4 text-white; padding-top:calc(env(safe-area-inset-top) + .75rem); background:linear-gradient(135deg,var(--o1),var(--o2)); border-radius:0 0 26px 26px; box-shadow:0 8px 22px rgba(240,86,14,.28); position:relative; z-index:5; }
-  .topbar h1 { @apply flex-1 truncate text-center font-display text-[18px] font-bold text-white; }
-  .iconbtn { @apply relative grid h-9 w-9 flex-none place-items-center rounded-full border border-white/30 bg-white/20 text-white active:scale-95; }
+  .topbar { @apply relative z-[5] flex flex-none items-center gap-3 bg-white px-4 pb-3 text-ink; padding-top:calc(env(safe-area-inset-top) + .6rem); border-bottom:1px solid var(--line); box-shadow:0 6px 18px rgba(160,70,10,.08); }
+  .topbar::after { content:''; position:absolute; left:16px; bottom:-1px; width:56px; height:3px; border-radius:3px; background:linear-gradient(90deg,var(--o1),var(--o2)); }
+  .topbar h1 { @apply flex-1 truncate text-left font-display text-[21px] font-bold leading-tight text-ink; }
+  .iconbtn { @apply relative grid h-9 w-9 flex-none place-items-center rounded-full border bg-[#FFF1E0] text-gold active:scale-95; border-color:#FBDDBB; }
   .scroll { @apply flex-1 overflow-y-auto px-4 pb-32 pt-5; -webkit-overflow-scrolling:touch; }
   .card { @apply rounded-[20px] border bg-white p-4 shadow-[0_4px_16px_rgba(160,70,10,.09)]; border-color:var(--line); }
   .card-dark { @apply rounded-[20px] bg-ink-2 p-4 text-white; background:linear-gradient(135deg,#4a2812,#2b1408); }
-  .btn { @apply inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-[15px] font-bold text-white transition active:scale-[.98] disabled:opacity-50; background:linear-gradient(135deg,var(--o1),var(--o2)); box-shadow:0 8px 18px rgba(240,86,14,.35); }
+  .btn { @apply inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[14px] font-bold text-white transition active:scale-[.98] disabled:opacity-50; background:linear-gradient(135deg,var(--o1),var(--o2)); box-shadow:0 8px 18px rgba(240,86,14,.35); }
   .btn-dark { @apply btn shadow-none; background:#2B1408; color:#fff; }
   .btn-line { @apply btn shadow-none; background:#fff; border:1.5px solid var(--gold); color:var(--gold); }
   .btn-white { @apply btn shadow-none; background:#fff; color:#E4500A; }
   .btn-ghost { @apply btn shadow-none; background:rgba(255,255,255,.14); border:1.5px solid rgba(255,255,255,.7); color:#fff; }
   .btn-danger { @apply btn shadow-none; background:#fde8e6; color:#b42318; }
-  .btn-sm { @apply w-auto px-4 py-2 text-[13px]; }
+  .btn-sm { @apply w-auto whitespace-nowrap px-4 py-2 text-[13px]; }
   .btn-compact { @apply !py-2.5 !text-[14px]; max-width:300px; margin-left:auto; margin-right:auto; }
   .input { @apply w-full rounded-2xl border bg-white px-3.5 py-3 text-[15px] outline-none focus:border-gold focus:ring-2 focus:ring-gold/25; border-color:#EBD5BA; }
   .label { @apply mb-1 mt-3 block text-[12px] font-bold uppercase tracking-wider text-[color:var(--muted)]; }
@@ -53,7 +54,7 @@ body { background:#1a0d05; color:#2B1408; font-family:'DM Sans',system-ui,Roboto
   .toast.ok { background:#14532d; border-color:#2f9e5a; } .toast.err { background:#7f1d1d; border-color:#d9483b; }
   .bar { @apply h-2.5 overflow-hidden rounded-full bg-black/10; } .bar > i { @apply block h-full rounded-full; background:linear-gradient(90deg,#FF8A2A,#F0560E); }
   .stage { @apply relative overflow-hidden rounded-[26px] text-center; background:radial-gradient(120% 90% at 50% 0%,#6b2d0a 0%,#24110a 70%); box-shadow:0 10px 26px rgba(120,45,5,.35); }
-  .admin .topbar { background:linear-gradient(135deg,#4a2812,#24110a); box-shadow:0 8px 22px rgba(36,17,10,.35); } .admin .topbar h1 { color:#FFB36B; } .admin .iconbtn { border-color:rgba(255,179,107,.4); color:#FFB36B; background:rgba(255,255,255,.08); }
+  .admin .topbar h1::after { content:'ADMIN'; margin-left:8px; padding:3px 8px; border-radius:99px; background:#2B1408; color:#FFB36B; font:800 9px 'DM Sans',sans-serif; letter-spacing:.14em; vertical-align:middle; }
 }
 
 /* ---------- animations ---------- */

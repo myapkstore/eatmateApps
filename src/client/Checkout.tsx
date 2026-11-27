@@ -43,7 +43,7 @@ export function Checkout({ cart, setCart, onClose, onPlaced }: { cart: Cart; set
   return (
     <div className="absolute inset-0 z-30 flex flex-col bg-[color:var(--paper)]">
       <TopBar title={titles[step]} onBack={() => (step ? setStep(step - 1) : onClose())} />
-      <div className="flex gap-1.5 bg-ink px-4 pb-3">{[0, 1, 2].map(i => <i key={i} className={'h-1 flex-1 rounded ' + (i <= step ? 'bg-gold' : 'bg-white/20')} />)}</div>
+      <div className="flex gap-1.5 bg-white px-4 pb-3 pt-2.5">{[0, 1, 2].map(i => <i key={i} className={'h-1.5 flex-1 rounded-full ' + (i <= step ? 'bg-gold' : 'bg-black/10')} />)}</div>
       <div className="scroll !pb-40">
         {step === 0 && <>
           {!lines.length && <p className="py-16 text-center text-[color:var(--muted)]">Your cart is empty.</p>}

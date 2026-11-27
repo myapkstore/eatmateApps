@@ -28,8 +28,8 @@ export function SchedulePage({ nav }: { nav: Nav }) {
           <div className="bar mt-2"><i style={{ width: pctFull + '%', background: pctFull >= 100 ? '#d9483b' : undefined }} /></div>
           <div className="mt-4 flex items-center justify-between"><span className="text-[14px] font-semibold">Maximum orders this day</span><Stepper value={cap} onChange={setCap} max={99} /></div>
           {cap < booked && <p className="mt-2 text-[12px] font-semibold text-amber-700">Already {booked} booked — existing orders keep their slot, but no new ones can be added.</p>}
-          <div className="mt-4 grid grid-cols-2 gap-2"><button className="btn" onClick={() => run(() => repo.setDay(sel, cap, closed), 'Limit saved ✓')}>Set Limit</button>
-            <button className="btn-dark" onClick={() => run(() => repo.setDay(sel, cap, !closed), closed ? 'Date re-opened' : 'Date closed')}>{closed ? <><Unlock size={16} /> Open Date</> : <><Lock size={16} /> Close Date</>}</button></div>
+          <div className="mt-4 flex flex-wrap gap-2"><button className="btn btn-sm" onClick={() => run(() => repo.setDay(sel, cap, closed), 'Limit saved ✓')}>Set Limit</button>
+            <button className="btn-dark btn-sm" onClick={() => run(() => repo.setDay(sel, cap, !closed), closed ? 'Date re-opened' : 'Date closed')}>{closed ? <><Unlock size={16} /> Open Date</> : <><Lock size={16} /> Close Date</>}</button></div>
         </div>
 
         {dayOrders.length > 0 && <><div className="sect"><div><small>On this date</small><h2>Orders ({dayOrders.length})</h2></div></div>

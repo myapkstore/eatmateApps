@@ -46,6 +46,7 @@ export function AuthScreen({ mode, onSwitch, onBack }: { mode: 'register' | 'log
   const blank = { fullName: '', mobile: '', location: '', address: '', email: '', password: '' };
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   const reg = mode === 'register';
+  useEffect(() => { setF(blank); setErr(''); setShow(false); }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps  -- never carry Login typing into Register (or back)
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr('');

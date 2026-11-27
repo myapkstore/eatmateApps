@@ -24,12 +24,15 @@ export function Home({ cart, setCart, openCart, openOrder }: { cart: Cart; setCa
     <>
       <TopBar title="EatMate Bollima" left={<Logo size={36} />} right={<button className="iconbtn" aria-label="Notifications"><Bell size={18} /></button>} />
       <div className="scroll">
-        <div className="relative overflow-hidden rounded-[28px] p-5 text-white" style={{ background: 'linear-gradient(135deg,#FF9A3C,#F0560E)', boxShadow: '0 12px 28px rgba(240,86,14,.35)' }}>
-          <small className="text-[10px] font-bold tracking-[.2em] text-white/80">HELLO, {(profile?.fullName.split(' ')[0] ?? '').toUpperCase()}</small>
-          <h2 className="mt-1 max-w-[200px] font-display text-[25px] font-bold leading-tight">Delicious Food Delivered to You!</h2>
-          <p className="mt-1 text-[12.5px] font-semibold text-white/90">Good Food. Good Mood.</p>
-          <button className="btn-white btn-sm mt-3" onClick={() => menuTop.current?.scrollIntoView({ behavior: 'smooth' })}>Order Now →</button>
-          <span className="absolute -bottom-3 -right-2 text-[96px] drop-shadow-xl">🍔</span><span className="absolute right-[88px] top-3 text-[38px]">🍗</span>
+        <div className="relative overflow-hidden rounded-[28px] p-5 text-white" style={{ background: 'linear-gradient(135deg,#FF9A3C,#F0560E)', boxShadow: '0 12px 28px rgba(240,86,14,.35)', minHeight: 170 }}>
+          {snap.settings.bannerPath && <><StoredImage bucket="menu-images" path={snap.settings.bannerPath} className="absolute inset-0 h-full w-full" alt="" /><div className="absolute inset-0" style={{ background: 'linear-gradient(90deg,rgba(43,20,8,.78) 0%,rgba(43,20,8,.35) 60%,rgba(43,20,8,.1) 100%)' }} /></>}
+          <div className="relative">
+            <small className="text-[10px] font-bold tracking-[.2em] text-white/85">HELLO, {(profile?.fullName.split(' ')[0] ?? '').toUpperCase()}</small>
+            <h2 className="mt-1 max-w-[230px] font-display text-[25px] font-bold leading-tight">{snap.settings.bannerTitle}</h2>
+            <p className="mt-1 max-w-[230px] text-[12.5px] font-semibold text-white/90">{snap.settings.bannerSubtitle}</p>
+            <button className="btn-white btn-sm mt-3" onClick={() => menuTop.current?.scrollIntoView({ behavior: 'smooth' })}>Order Now →</button>
+          </div>
+          {!snap.settings.bannerPath && <><span className="absolute -bottom-3 -right-2 text-[96px] drop-shadow-xl">🍔</span><span className="absolute right-[88px] top-3 text-[38px]">🍗</span></>}
         </div>
 
         {live && <button className="mt-4 block w-full text-left" onClick={() => openOrder(live)}><div className="mb-1 text-[11px] font-bold uppercase tracking-widest text-gold-dark">Your order · tap to track</div><StatusStage status={live.status} compact /></button>}
@@ -42,7 +45,7 @@ export function Home({ cart, setCart, openCart, openOrder }: { cart: Cart; setCa
           </button>))}</div>
 
         <div className="sect" ref={menuTop}><div><small>Made with love</small><h2>Popular Menu</h2></div></div>
-        {!list.length && <p className="py-10 text-center text-[14px] text-[color:var(--muted)]">{snap.menu.length ? 'No dishes match your search.' : 'Menu is loading…'}</p>}
+        {!list.length && <p className="py-10 text-center text-[14px] text-[color:var(--muted)]">{snap.menu.length ? 'No dishes match your search.' : 'No dishes available yet — please check back soon.'}</p>}
         <div className="grid grid-cols-2 gap-3">
           {list.map(m => (
             <article key={m.id} className={'card overflow-hidden !p-0 ' + (m.available ? '' : 'opacity-55')}>

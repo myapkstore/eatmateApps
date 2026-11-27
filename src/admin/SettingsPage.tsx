@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { CloudUpload, Database, Trash2, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { useApp } from '../data/store';
-import { cacheStats, clearMediaCache, flushUploads, mb } from '../lib/media';
+import { cacheStats, clearMediaCache, commitMedia, flushUploads, mb } from '../lib/media';
 import { APP_VERSION } from '../env';
 import { isVersion } from '../lib/version';
 import type { Release } from '../types';
-import { Field, TopBar } from '../ui/kit';
+import { Field, ImagePicker, StoredImage, TopBar } from '../ui/kit';
 import type { Nav } from './AdminApp';
 
 function PublishUpdate() {
@@ -33,7 +33,7 @@ function PublishUpdate() {
 }
 
 export function SettingsPage({ nav }: { nav: Nav }) {
-  const { snap, repo, run, signOut, toast, online } = useApp(); const [code, setCode] = useState(''); const [showCode, setShowCode] = useState(false);
+  const { snap, repo, run, signOut, toast, online, refresh } = useApp(); const [bn, setBn] = useState({ path: snap.settings.bannerPath, title: snap.settings.bannerTitle, subtitle: snap.settings.bannerSubtitle }); const [bnBusy, setBnBusy] = useState(false); const [code, setCode] = useState(''); const [showCode, setShowCode] = useState(false);
   useEffect(() => { void repo.adminCode().then(setCode).catch(() => setCode('')); }, [repo]); const [s, setS] = useState(snap.settings); const [cache, setCache] = useState({ files: 0, bytes: 0, pending: 0 });
   useEffect(() => { void cacheStats().then(setCache); }, []);
   const n = (k: keyof typeof s) => (e: React.ChangeEvent<HTMLInputElement>) => setS({ ...s, [k]: Number(e.target.value) });
@@ -60,6 +60,19 @@ export function SettingsPage({ nav }: { nav: Nav }) {
           <div className="row"><Database size={20} className="text-gold-dark" /><div className="flex-1"><b>Sync & storage</b><p className="text-[12.5px] text-[color:var(--muted)]">{repo.mode === 'supabase' ? 'Connected to Supabase' : 'Demo mode — Supabase not configured'} · {online ? 'online' : 'offline'}<br />{cache.files} photos cached on this phone ({mb(cache.bytes)}) · {cache.pending} waiting to upload</p></div></div>
           <div className="mt-3 flex gap-2"><button className="btn-line btn-sm" onClick={async () => { const n2 = await flushUploads(repo); setCache(await cacheStats()); toast(n2 ? `${n2} photo(s) uploaded` : 'Nothing waiting to upload', 'ok'); }}><CloudUpload size={15} /> Sync now</button>
             <button className="btn-line btn-sm" onClick={async () => { await clearMediaCache(); setCache(await cacheStats()); toast('Phone photo cache cleared', 'ok'); }}><Trash2 size={15} /> Clear cache</button></div>
+        </div>
+        <div className="card mt-4">
+          <b className="font-display text-[17px]">Home banner</b>
+          <p className="mt-1 text-[12.5px] text-[color:var(--muted)]">The big picture at the top of the customer app. Use a wide, bright photo of your food.</p>
+          <div className="mt-3 overflow-hidden rounded-2xl"><StoredImage bucket="menu-images" path={bn.path} className="h-32 w-full" alt="Banner preview" /></div>
+          <div className="mt-3"><ImagePicker bucket="menu-images" value={bn.path} onChange={p => setBn({ ...bn, path: p })} label="Choose banner photo" /></div>
+          <Field label="Headline"><input className="input" maxLength={60} value={bn.title} onChange={e => setBn({ ...bn, title: e.target.value })} /></Field>
+          <Field label="Second line"><input className="input" maxLength={60} value={bn.subtitle} onChange={e => setBn({ ...bn, subtitle: e.target.value })} /></Field>
+          <button className="btn btn-sm mt-4" disabled={bnBusy} onClick={async () => {
+            setBnBusy(true);
+            try { if (bn.path && bn.path !== snap.settings.bannerPath) await commitMedia(repo, 'menu-images', bn.path); await repo.saveBanner(bn); await refresh(); toast('Banner saved ✓', 'ok'); }
+            catch (e) { toast(e instanceof Error ? e.message : 'Could not save banner', 'err'); } finally { setBnBusy(false); }
+          }}>Save banner</button>
         </div>
         <div className="card mt-4">
           <div className="row"><ShieldCheck size={20} className="text-gold-dark" /><div className="flex-1"><b>Admin access</b><p className="text-[12.5px] text-[color:var(--muted)]">Give this code to someone you trust. They register in the Admin app and enter it. It changes automatically after each use.</p></div></div>
