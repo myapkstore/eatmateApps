@@ -1,9 +1,0 @@
-/* Smaller Set Limit / Close Date buttons.
-   Replace the two class names with the classes your buttons already use. */
-.btn-set-limit,.btn-close-date{
-  height:44px;padding:0 18px;font-size:14px;font-weight:700;border-radius:999px;
-  white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.btn-close-date svg{width:16px;height:16px}
-.btn-set-limit{box-shadow:0 6px 14px rgba(242,106,27,.28)}
-/* put them side by side, not stretched */
-.schedule-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
