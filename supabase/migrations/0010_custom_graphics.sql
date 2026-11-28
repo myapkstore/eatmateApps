@@ -8,3 +8,6 @@ create or replace view public.public_settings with (security_invoker = false) as
          delivered_banner_path, chef_path
   from public.app_settings where id = 1;
 grant select on public.public_settings to authenticated;
+
+-- make the API see the new columns right away
+notify pgrst, 'reload schema';

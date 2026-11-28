@@ -35,7 +35,7 @@ function seed(): DB {
       id: 'o-' + k + '-' + j, code: `EMB${addDays(t, -k).replaceAll('-', '')}-${String(j + 1).padStart(3, '0')}`, customerId: customer.id, customerName: customer.fullName, mobile: customer.mobile, address: customer.address,
       scheduledDate: addDays(t, -k), scheduledTime: '10:00 AM', proposedDate: null, proposedTime: null, status: k === 0 && j === 0 ? 'preparing' : k === 0 ? 'pending' : 'delivered',
       scheduleStatus: k === 0 && j > 0 ? 'requested' : 'confirmed', paymentMethod: (['gcash', 'cash', 'cod'] as const)[(n + j) % 3], paymentStatus: k === 0 ? 'unpaid' : 'paid', paymentProofPath: null,
-      subtotal: sub, deliveryFee: 30, total: sub + 30, cogs: c * qty, note: '', createdAt: new Date(Date.now() - k * 864e5).toISOString(), deliveredAt: k === 0 ? null : new Date(Date.now() - k * 864e5 + 36e5).toISOString(),
+      subtotal: sub, deliveryFee: 30, total: sub + 30, cogs: c * qty, note: '', createdAt: new Date(Date.now() - k * 864e5).toISOString(), cashReceived: null, changeGiven: null, deliveredAt: k === 0 ? null : new Date(Date.now() - k * 864e5 + 36e5).toISOString(),
       items: [{ menuItemId: mm.id, name: mm.name, qty, unitPrice: mm.price, unitCost: c }],
     });
   }
@@ -109,11 +109,12 @@ export function createDemoRepo(): Repo {
       const o: Order = {
         id: 'k-' + dr.key, code: `${prefix}-${String(d.snap.orders.filter(x => x.code.startsWith(prefix)).length + 1).padStart(3, '0')}`, customerId: u.profile.id, customerName: u.profile.fullName, mobile: u.profile.mobile, address: u.profile.address,
         scheduledDate: dr.date, scheduledTime: dr.time, proposedDate: null, proposedTime: null, status: 'pending', scheduleStatus: sched, paymentMethod: dr.method, paymentStatus: dr.proofPath ? 'pending_verification' : 'unpaid', paymentProofPath: dr.proofPath ?? null,
-        subtotal: sub, deliveryFee: d.snap.settings.deliveryFee, total: sub + d.snap.settings.deliveryFee, cogs: items.reduce((a, i) => a + i.qty * i.unitCost, 0), note: dr.note, createdAt: new Date().toISOString(), deliveredAt: null, items,
+        subtotal: sub, deliveryFee: d.snap.settings.deliveryFee, total: sub + d.snap.settings.deliveryFee, cogs: items.reduce((a, i) => a + i.qty * i.unitCost, 0), note: dr.note, createdAt: new Date().toISOString(), deliveredAt: null, cashReceived: null, changeGiven: null, items,
       };
       d.snap.orders.unshift(o); await save(); return o;
     },
     async setOrderStatus(id, s: OrderStatus) { const d = await get(); const o = find(d, id); o.status = s; o.deliveredAt = s === 'delivered' ? (o.deliveredAt ?? new Date().toISOString()) : null; await save(); },
+    async collectPayment(id, p) { const d = await get(); const o = find(d, id); o.paymentMethod = p.method; o.paymentStatus = 'paid'; o.cashReceived = p.method === 'cash' ? p.received : null; o.changeGiven = p.method === 'cash' ? p.change : null; await save(); },
     async setPaymentStatus(id, s) { const d = await get(); find(d, id).paymentStatus = s; await save(); },
     async attachProof(id, path) { const d = await get(); const o = find(d, id); o.paymentProofPath = path; o.paymentStatus = 'pending_verification'; await save(); },
     async proposeReschedule(id, date, time) { const d = await get(); const o = find(d, id); o.proposedDate = date; o.proposedTime = time; o.scheduleStatus = 'for_negotiation'; await save(); },

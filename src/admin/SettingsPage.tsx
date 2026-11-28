@@ -78,7 +78,7 @@ export function SettingsPage({ nav }: { nav: Nav }) {
         <div className="card mt-4">
           <b className="font-display text-[17px]">App graphics</b>
           <p className="mt-1 text-[12.5px] text-[color:var(--muted)]">Tap the pencil to replace the built-in artwork with your own picture. Remove it to go back to the default.</p>
-          {([['delivered', 'Delivered banner', 'Shown when an order is delivered. Wide picture (about 2:1). Leave the stars out — the app adds them for you on the admin side.', 'deliveredBannerPath'], ['chef', 'Chef character', 'Transparent PNG/WebP works best. Used on the welcome card, dashboard and Delivered banner.', 'chefPath']] as const).map(([k, title, hint, key]) => (
+          {([['delivered', 'Delivered banner', 'Shown when an order is delivered. Wide picture (about 2:1). Put the caption in the picture; no stars needed.', 'deliveredBannerPath'], ['chef', 'Chef character', 'Transparent PNG/WebP works best. Used on the welcome card, dashboard and Delivered banner.', 'chefPath']] as const).map(([k, title, hint, key]) => (
             <div key={k} className="mt-4 border-t pt-3" style={{ borderColor: 'var(--line)' }}>
               <div className="flex items-center justify-between"><b className="text-[14px]">{title}</b><button type="button" aria-label={`Edit ${title}`} className="iconbtn !h-9 !w-9" onClick={() => setGxEdit(gxEdit === k ? null : k)}><Pencil size={16} /></button></div>
               <div className="mt-2 grid min-h-[90px] place-items-center overflow-hidden rounded-xl bg-[repeating-conic-gradient(#f3e6d4_0%_25%,#fff_0%_50%)] [background-size:16px_16px]">

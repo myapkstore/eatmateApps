@@ -10,7 +10,7 @@ const mapOrder = (r: any): Order => ({
   scheduledDate: r.scheduled_date, scheduledTime: r.scheduled_time, proposedDate: r.proposed_date, proposedTime: r.proposed_time,
   status: r.status, scheduleStatus: r.schedule_status, paymentMethod: r.payment_method, paymentStatus: r.payment_status,
   paymentProofPath: r.payment_proof_path, subtotal: num(r.subtotal), deliveryFee: num(r.delivery_fee), total: num(r.total), cogs: num(r.order_costs?.cogs),
-  note: r.note, createdAt: r.created_at, deliveredAt: r.delivered_at ?? null,
+  note: r.note, createdAt: r.created_at, deliveredAt: r.delivered_at ?? null, cashReceived: r.cash_received == null ? null : num(r.cash_received), changeGiven: r.change_given == null ? null : num(r.change_given),
   items: ((r.order_items ?? []) as any[]).map((i): OrderItem => ({ menuItemId: i.menu_item_id, name: i.name, qty: i.qty, unitPrice: num(i.unit_price), unitCost: num(i.order_item_costs?.unit_cost) })),
 });
 const mapSettings = (r: any): Settings => ({
@@ -106,6 +106,7 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
       return mapOrder(full);
     },
     async setOrderStatus(id, s) { ok(await sb.from('orders').update({ status: s }).eq('id', id)); },
+    async collectPayment(id, p) { ok(await sb.from('orders').update({ payment_method: p.method, payment_status: 'paid', cash_received: p.method === 'cash' ? p.received : null, change_given: p.method === 'cash' ? p.change : null }).eq('id', id)); },
     async setPaymentStatus(id, s) { ok(await sb.from('orders').update({ payment_status: s }).eq('id', id)); },
     async attachProof(id, path) { await rpc('attach_payment_proof', { p_order: id, p_path: path }); },
     async proposeReschedule(id, date, time) { await rpc('propose_reschedule', { p_order: id, p_date: date, p_time: time }); },

@@ -1,5 +1,5 @@
 -- EatMate Bollima: ALL-IN-ONE setup. Paste this whole file into Supabase > SQL Editor > New query > Run (once).
--- It is migrations 0001..0010 joined in order. Optional sample menu: run supabase/seed.sql afterwards.
+-- It is migrations 0001..0011 joined in order. Optional sample menu: run supabase/seed.sql afterwards.
 
 -- ===== 0001_schema.sql =====
 -- EatMate Bollima — core schema (PostgreSQL / Supabase)
@@ -660,3 +660,13 @@ create or replace view public.public_settings with (security_invoker = false) as
          delivered_banner_path, chef_path
   from public.app_settings where id = 1;
 grant select on public.public_settings to authenticated;
+
+-- make the API see the new columns right away
+notify pgrst, 'reload schema';
+
+-- ===== 0011_cash_collection.sql =====
+-- Record how an order was really paid when it is delivered (cash received + change given).
+alter table public.orders
+  add column if not exists cash_received numeric(10,2),
+  add column if not exists change_given  numeric(10,2);
+notify pgrst, 'reload schema';

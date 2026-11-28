@@ -20,7 +20,7 @@ export interface Order {
   scheduledDate: string; scheduledTime: string; proposedDate: string | null; proposedTime: string | null;
   status: OrderStatus; scheduleStatus: ScheduleStatus; paymentMethod: PayMethod; paymentStatus: PayStatus;
   paymentProofPath: string | null; subtotal: number; deliveryFee: number; total: number; cogs: number;
-  note: string; createdAt: string; deliveredAt: string | null; items: OrderItem[]; pendingSync?: boolean;
+  note: string; createdAt: string; deliveredAt: string | null; cashReceived: number | null; changeGiven: number | null; items: OrderItem[]; pendingSync?: boolean;
 }
 /** Customer rating of a delivered order (one per order). */
 export interface Feedback { orderId: string; customerId: string; customerName: string; rating: number; satisfaction: Satisfaction; comment: string; createdAt: string }
@@ -50,6 +50,8 @@ export interface Repo {
   placeOrder(d: OrderDraft): Promise<Order>;
   setOrderStatus(id: string, s: OrderStatus): Promise<void>;
   setPaymentStatus(id: string, s: PayStatus): Promise<void>;
+  /** Admin collects payment at the door: how it was really paid, cash received and change given. Marks the order paid. */
+  collectPayment(id: string, p: { method: 'cash' | 'gcash'; received: number; change: number }): Promise<void>;
   attachProof(id: string, path: string): Promise<void>;
   proposeReschedule(id: string, date: string, time: string): Promise<void>;
   respondReschedule(id: string, accept: boolean): Promise<void>;

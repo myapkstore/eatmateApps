@@ -121,9 +121,8 @@ export function DeliveredBanner({ rating, showStars = false }: { rating?: number
   const { snap } = useApp();
   // owner-made artwork from Settings replaces the built-in card
   if (snap.settings.deliveredBannerPath) return (
-    <div className="overflow-hidden rounded-[24px] bg-ink-3 shadow-lg">
+    <div className="overflow-hidden rounded-[24px]">
       <StoredImage bucket="menu-images" path={snap.settings.deliveredBannerPath} className="block h-auto w-full" alt="Delivered" />
-      {showStars && <div className="flex justify-center bg-ink py-1.5"><Stars value={rating ?? 0} size={20} /></div>}
     </div>
   );
   return (

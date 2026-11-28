@@ -4,7 +4,7 @@ import { useApp } from '../data/store';
 import { marginOf } from '../lib/costing';
 import { addDays, clock, longDate, peso, prettyDate, todayISO, iso } from '../lib/format';
 import { AdminHeader, DeliveredBanner, SAT, Stars, ratingWord } from '../ui/blocks';
-import { Calendar, Empty, Pill, Sheet, StoredImage, Tag, TimeChips, TopBar } from '../ui/kit';
+import { Calendar, Empty, Field, Pill, Sheet, StoredImage, Tag, TimeChips, TopBar } from '../ui/kit';
 import { OrderTracker, STATUS_FLOW, STATUS_LABEL, StatusStage } from '../ui/Anim';
 import type { DayInfo, Order, OrderStatus, PayStatus } from '../types';
 import type { Nav } from './AdminApp';
@@ -61,8 +61,39 @@ function Propose({ o, onClose }: { o: Order; onClose: () => void }) {
   );
 }
 
+/** Shown when tapping "Mark delivered" on an unpaid order: choose Cash or GCash, work out the total and the change. */
+function CollectSheet({ o, onClose, onDone }: { o: Order; onClose: () => void; onDone: (p: { method: 'cash' | 'gcash'; received: number; change: number }) => Promise<void> }) {
+  const [method, setMethod] = useState<'cash' | 'gcash'>(o.paymentMethod === 'gcash' ? 'gcash' : 'cash');
+  const [rx, setRx] = useState(''); const [sure, setSure] = useState(false); const [busy, setBusy] = useState(false);
+  const received = Number(rx) || 0; const change = Math.round(Math.max(0, received - o.total) * 100) / 100;
+  const quick = [...new Set([o.total, ...[50, 100, 200, 500, 1000].map(n => Math.ceil(o.total / n) * n)])].filter(n => n >= o.total).slice(0, 4);
+  const ok = method === 'gcash' ? sure : received >= o.total;
+  return (
+    <Sheet title="Collect payment" onClose={onClose}>
+      <div className="rounded-2xl bg-black/[.04] p-3 text-[14px]">
+        {o.items.map((i, k) => <div key={k} className="flex justify-between py-0.5"><span>{i.name} × {i.qty}</span><span>{peso(i.unitPrice * i.qty)}</span></div>)}
+        <div className="mt-1 flex justify-between border-t pt-1.5" style={{ borderColor: 'var(--line)' }}><span>Items amount</span><b>{peso(o.subtotal)}</b></div>
+        <div className="flex justify-between"><span>Delivery fee</span><b>{peso(o.deliveryFee)}</b></div>
+        <div className="mt-1 flex items-center justify-between border-t pt-2 text-[17px]" style={{ borderColor: 'var(--line)' }}><b>Total to collect</b><b className="text-gold-dark">{peso(o.total)}</b></div>
+      </div>
+      <p className="label">Customer paid by</p>
+      <div className="grid grid-cols-2 gap-2">{(['cash', 'gcash'] as const).map(m => <button key={m} onClick={() => { setMethod(m); setSure(false); }} className={'rounded-2xl border py-3 text-[15px] font-extrabold ' + (method === m ? 'border-gold bg-gold/10 text-gold-dark ring-2 ring-gold/30' : 'bg-white')}>{m === 'cash' ? '💵 Cash' : '📱 GCash'}</button>)}</div>
+      {method === 'cash' ? (<>
+        <Field label="Cash received (₱)"><input className="input !text-[20px] font-bold" type="number" inputMode="decimal" min="0" autoFocus value={rx} onChange={e => setRx(e.target.value)} placeholder={String(o.total)} /></Field>
+        <div className="mt-2 flex flex-wrap gap-2">{quick.map((n, i) => <button key={n} className="chip" onClick={() => setRx(String(n))}>{i === 0 ? 'Exact' : peso(n)}</button>)}</div>
+        <div className={'mt-3 flex items-center justify-between rounded-2xl p-3 ' + (received && received < o.total ? 'bg-red-50 text-red-800' : 'bg-green-50 text-green-800')}>
+          <b>{received && received < o.total ? 'Short by' : 'Change to give'}</b><b className="text-[24px]">{peso(received && received < o.total ? o.total - received : change)}</b>
+        </div>
+      </>) : (
+        <label className="mt-3 flex items-start gap-3 rounded-2xl border bg-white p-3 text-[14px]"><input type="checkbox" className="mt-1 h-5 w-5 accent-[#F0560E]" checked={sure} onChange={e => setSure(e.target.checked)} /><span>I received <b>{peso(o.total)}</b> in my GCash{o.paymentProofPath ? ' (customer sent a screenshot)' : ''}.</span></label>
+      )}
+      <button className="btn mt-4" disabled={!ok || busy} onClick={async () => { setBusy(true); await onDone({ method, received: method === 'cash' ? received : o.total, change: method === 'cash' ? change : 0 }); setBusy(false); }}>Confirm payment & mark delivered</button>
+    </Sheet>
+  );
+}
+
 export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
-  const { snap, repo, run, toast } = useApp(); const [propose, setPropose] = useState(false);
+  const { snap, repo, run, toast } = useApp(); const [propose, setPropose] = useState(false); const [collect, setCollect] = useState(false);
   const o = snap.orders.find(x => x.id === id); const back = () => nav.go({ orderId: null });
   if (!o) return <><TopBar title="Order" onBack={back} /><div className="scroll"><Empty icon={<Check size={36} />} text="Order not found." /></div></>;
   const idx = STATUS_FLOW.indexOf(o.status); const next = STATUS_FLOW[idx + 1] as OrderStatus | undefined; const prev = STATUS_FLOW[idx - 1] as OrderStatus | undefined; const closed = o.status === 'delivered' || o.status === 'cancelled';
@@ -73,18 +104,19 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
 
   async function advance() {
     if (!next) return;
+    if (next === 'delivered' && o!.paymentStatus !== 'paid') { setCollect(true); return; }   // collect payment first (cash + change, or GCash)
     await run(async () => {
       if (o!.status === 'pending' && o!.scheduleStatus === 'requested') await repo.confirmSchedule(o!.id);   // accepting confirms the held slot (server re-checks capacity)
-      if (next === 'delivered' && o!.paymentMethod !== 'gcash' && o!.paymentStatus === 'unpaid') await repo.setPaymentStatus(o!.id, 'paid');
       await repo.setOrderStatus(o!.id, next);
     }, `${STATUS_LABEL[next]} ✓`);
   }
+  async function deliverWith(p: { method: 'cash' | 'gcash'; received: number; change: number }) { await run(async () => { await repo.collectPayment(o!.id, p); await repo.setOrderStatus(o!.id, 'delivered'); }, 'Delivered & paid ✓'); setCollect(false); }
   const call = o.mobile.replace(/[^\d+]/g, ''); const fb = snap.feedback.find(f => f.orderId === o.id);
   return (
     <>
       <TopBar title={`Order #${o.code.slice(-12)}`} onBack={back} right={<Pill status={o.status} />} />
       <div className="scroll">
-        {o.status === 'delivered' ? <DeliveredBanner rating={fb?.rating} showStars /> : <StatusStage status={o.status} />}
+        {o.status === 'delivered' ? <DeliveredBanner /> : <StatusStage status={o.status} />}
         {o.status !== 'cancelled' && <div className="mt-3"><OrderTracker status={o.status} /></div>}
 
         {!closed && next && <button className="btn mt-3" disabled={blocked} onClick={advance}>{verb[next]} <ChevronRight size={18} /></button>}
@@ -115,7 +147,7 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
               </div>
               {fb.comment && <p className="mt-2 rounded-xl bg-[#FFEBD2] p-2.5 text-[13px] italic">“{fb.comment}”</p>}
               <small className="mt-1 block text-right text-[11px] text-[color:var(--muted)]">{prettyDate(fb.createdAt.slice(0, 10))} · {clock(fb.createdAt)}</small>
-            </>) : <p className="mt-1 text-[13px] text-[color:var(--muted)]">The customer has not rated this order yet.</p>}
+            </>) : <div className="mt-2 text-center"><div className="flex justify-center"><Stars value={0} size={24} /></div><p className="mt-1 text-[13px] text-[color:var(--muted)]">The customer has not rated this order yet.</p></div>}
           </div>)}
 
         <div className="card mt-3"><div className="flex items-center justify-between"><b>Schedule</b><Tag tone={o.scheduleStatus === 'confirmed' ? 'green' : o.scheduleStatus === 'requested' ? 'gold' : 'red'}>{o.scheduleStatus.replace('_', ' ')}</Tag></div>
@@ -125,6 +157,7 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
           {!closed && o.scheduleStatus === 'confirmed' && <button className="btn-line btn-sm mt-3" onClick={() => setPropose(true)}><CalendarClock size={15} /> Reschedule</button>}</div>
 
         <div className="card mt-3"><div className="flex items-center justify-between"><b>Payment · {o.paymentMethod === 'cod' ? 'COD' : o.paymentMethod === 'gcash' ? 'GCash' : 'Cash'}</b><Tag tone={pt}>{ptxt}</Tag></div>
+          {o.cashReceived != null && <div className="mt-2 grid grid-cols-2 gap-2 text-[13px]"><div className="rounded-xl bg-black/[.04] p-2">Cash received<b className="block text-[16px]">{peso(o.cashReceived)}</b></div><div className="rounded-xl bg-green-50 p-2 text-green-800">Change given<b className="block text-[16px]">{peso(o.changeGiven ?? 0)}</b></div></div>}
           {o.paymentProofPath && <div className="mt-3"><small className="text-[11px] font-bold uppercase text-[color:var(--muted)]">GCash screenshot from customer</small><StoredImage bucket="user-uploads" path={o.paymentProofPath} className="mt-1 max-h-72 w-full rounded-xl bg-black/5" alt="Payment proof" /></div>}
           {o.paymentMethod === 'gcash' && !o.paymentProofPath && o.paymentStatus === 'unpaid' && <p className="mt-2 text-[12.5px] text-[color:var(--muted)]">No screenshot yet. Check your GCash app before marking paid.</p>}
           <div className="mt-3 flex flex-wrap gap-2">{o.paymentStatus !== 'paid' && <button className="btn btn-sm" onClick={() => { if (o.paymentMethod !== 'gcash' || confirm(`Confirm you received ${peso(o.total)} in GCash?`)) void run(() => repo.setPaymentStatus(o.id, 'paid'), 'Marked as paid ✓'); }}>{o.paymentMethod === 'gcash' ? 'Payment verified' : 'Mark paid'}</button>}
@@ -137,6 +170,7 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
           {o.note && <p className="mt-3 rounded-xl bg-black/5 p-2.5 text-[13px]">📝 {o.note}</p>}</div>
       </div>
       {propose && <Propose o={o} onClose={() => setPropose(false)} />}
+      {collect && <CollectSheet o={o} onClose={() => setCollect(false)} onDone={deliverWith} />}
     </>
   );
 }
