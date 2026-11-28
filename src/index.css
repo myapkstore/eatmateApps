@@ -70,6 +70,20 @@ body { background:radial-gradient(ellipse at top,#9C5A27 0%,#6B3A18 45%,#4A260F 
 .order-card:active{transform:scale(.99)}
 .order-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:13px 14px 8px;}
 .order-card-body{padding:0 14px 13px;}
+
+.order-list-card{display:flex;align-items:stretch;gap:11px;padding:12px 12px 10px;}
+.order-list-photo{width:88px;min-width:88px;height:112px;border-radius:15px;border:1px solid #E9CBA9;background:#FFF1DF;object-fit:cover;}
+.order-list-content{display:flex;flex:1;flex-direction:column;gap:6px;min-width:0;}
+.order-code{font-size:11px;font-weight:900;letter-spacing:.035em;color:#A17A5B;line-height:1.25;overflow-wrap:anywhere;}
+.order-customer{margin-top:1px;font-size:16px;font-weight:900;line-height:1.2;color:#4B260F;}
+.order-info-line{display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.32;color:#69452B;min-width:0;}
+.order-info-line svg{margin-top:1px;color:#77451F;}
+.order-items-line span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.order-list-meta{display:flex;align-items:center;gap:6px;margin-top:2px;}
+.order-total{margin-left:auto;font-size:17px;font-weight:900;line-height:1.15;color:#9A4B10;white-space:nowrap;}
+.order-list-actions{display:flex;gap:8px;padding:0 12px 12px 12px;}
+.order-list-button{flex:1;min-width:0;justify-content:center;gap:5px;white-space:nowrap;font-size:12px!important;padding-inline:8px!important;}
+@media(max-width:370px){.order-list-photo{width:72px;min-width:72px;height:98px}.order-list-card{gap:8px;padding:10px}.order-customer{font-size:14px}.order-info-line{font-size:10.5px}.order-list-button{font-size:11px!important}}
 .client-welcome{background:linear-gradient(135deg,#FFF1D7,#FFE3B4);border:1px solid #F0C98D;box-shadow:0 6px 15px rgba(135,72,20,.08);border-radius:23px;}
 .menu-item-card{border:1px solid #F1D8BC;background:#FFFCF8;border-radius:20px;overflow:hidden;box-shadow:0 5px 12px rgba(126,62,18,.07);}
 .menu-item-card:active{transform:scale(.985)}

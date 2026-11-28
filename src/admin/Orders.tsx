@@ -35,17 +35,30 @@ export function OrderQueue({ nav }: { nav: Nav }) {
         <div className="order-filter-grid mt-3">{FILTERS.map(x => <button key={x.id} className={'order-filter-card' + (f === x.id ? ' on' : '')} onClick={() => setF(x.id)}><span className="truncate">{x.label}</span><span className="count">{snap.orders.filter(x.test).length}</span></button>)}</div>
         {!list.length && <Empty icon={<Check size={36} />} text="No orders here." />}
         <div className="mt-3 space-y-3">{list.map(o => {
-          const [pt, ptxt] = PAYTONE[o.paymentStatus];
+          const firstItem = o.items[0];
+          const menuPhoto = firstItem ? snap.menu.find(m => m.id === firstItem.menuItemId) : undefined;
+          const statusAction = o.status === 'pending' ? 'Accept Order' : ['delivered', 'cancelled'].includes(o.status) ? 'View Details' : 'Update Status';
           return (
-            <button key={o.id} onClick={() => nav.go({ orderId: o.id })} className="order-card relative block w-full text-left">
+            <article key={o.id} className="order-card relative overflow-hidden">
               {o.status === 'preparing' && <span className="absolute inset-x-0 top-0 h-1 stripe" />}
-              <div className="order-card-head"><div className="min-w-0"><small className="text-[11px] font-extrabold tracking-wide text-[#A17A5B]">ORDER #{o.code}</small><b className="mt-0.5 block truncate text-[16px]">{o.customerName}</b></div><Pill status={o.status} /></div>
-              <div className="order-card-body"><p className="text-[13px] leading-snug text-[#745138]">{o.items.map(i => `${i.name} ×${i.qty}`).join(', ')}</p>
-                <div className="mt-2 grid grid-cols-2 gap-2 text-[12px]"><span className="rounded-xl bg-[#FFF1DF] px-2.5 py-2 font-semibold text-[#754522]">📅 {prettyDate(o.scheduledDate)}</span><span className="rounded-xl bg-[#FFF1DF] px-2.5 py-2 font-semibold text-[#754522]">🕒 {o.scheduledTime}</span></div>
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">{o.scheduleStatus === 'for_negotiation' && <Tag tone="red">For negotiation</Tag>}{o.scheduleStatus === 'requested' && <Tag tone="gold">Schedule requested</Tag>}<Tag tone={pt}>{ptxt}</Tag><b className="ml-auto text-[17px] text-[#9A4B10]">{peso(o.total)}</b></div>
-                <div className="mt-2 flex items-center justify-end gap-1 text-[11px] font-extrabold text-[#B75A13]">View order details <ChevronRight size={14}/></div>
+              <div className="order-list-card">
+                <StoredImage bucket="menu-images" path={menuPhoto?.imagePath ?? null} category={menuPhoto?.category} className="order-list-photo" alt={firstItem?.name ?? 'Food order'} />
+                <div className="order-list-content min-w-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <small className="order-code">ORDER #{o.code}</small>
+                    <Pill status={o.status} />
+                  </div>
+                  <b className="order-customer block truncate">{o.customerName}</b>
+                  <a href={`tel:${o.mobile.replace(/[^\d+]/g, '')}`} onClick={e => e.stopPropagation()} className="order-info-line"><Phone size={14} className="flex-none" />{o.mobile || 'No mobile number'}</a>
+                  <div className="order-info-line"><CalendarClock size={14} className="flex-none" />{prettyDate(o.scheduledDate)} · {o.scheduledTime}</div>
+                  <div className="order-info-line order-items-line"><ClipboardList size={14} className="flex-none" /><span>{o.items.map(i => `${i.name} ×${i.qty}`).join(', ')}</span></div>
+                </div>
               </div>
-            </button>);
+              <div className="order-list-actions">
+                <button className="btn-line btn-sm order-list-button" onClick={() => nav.go({ orderId: o.id })}><Search size={15} /> View Details</button>
+                <button className="btn btn-sm order-list-button" onClick={() => nav.go({ orderId: o.id })}>{statusAction}<ChevronRight size={15}/></button>
+              </div>
+            </article>);
         })}</div>
       </div>
     </>
