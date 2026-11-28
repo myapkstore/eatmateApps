@@ -63,32 +63,35 @@ export function Home({ cart, setCart, openCart, openOrder, openChat }: { cart: C
 
         {live && <button className="mt-4 block w-full text-left" onClick={() => openOrder(live)}><div className="mb-1 text-[11px] font-bold uppercase tracking-widest text-gold-dark">Your order · tap to track</div><StatusStage status={live.status} compact /></button>}
 
-        <div className="relative mt-4"><Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/40" /><input className="input !pl-10" placeholder="Search menu…" value={q} onChange={e => setQ(e.target.value)} /></div>
-        <div className="mt-5 flex items-center gap-3" ref={menuTop}>
-          <span className="grid h-[58px] w-[58px] flex-none place-items-center rounded-full bg-gold text-[28px] shadow-lg">🍽️</span>
+        <div className="relative mt-4"><Search size={17} className="absolute inset-y-0 left-3.5 my-auto text-black/40" /><input className="input !pl-10" placeholder="Search menu…" value={q} onChange={e => setQ(e.target.value)} /></div>
+        <div className="mt-5 flex items-center gap-3.5" ref={menuTop}>
+          <span className="grid h-[78px] w-[78px] flex-none place-items-center rounded-full shadow-xl" style={{ background: 'radial-gradient(circle at 30% 25%,#FF9A3C,#F0560E 75%)' }}>
+            <svg viewBox="0 0 48 48" className="h-[46px] w-[46px]" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="10" fill="rgba(255,255,255,.18)" /><circle cx="24" cy="24" r="6" /><path d="M8 8v9a3 3 0 0 0 3 3v20M14 8v12M11 8v12" /><path d="M40 8c-4 2-6 7-6 12 0 3 2 4 4 4h2v16" /></svg>
+          </span>
           <div className="min-w-0 flex-1">
-            <small className="block text-[11.5px] font-extrabold uppercase tracking-[.14em] text-gold">Made with love</small>
-            <h2 className="font-display text-[28px] font-black leading-tight text-ink">Popular Menu</h2>
-            <svg viewBox="0 0 160 8" className="-mt-0.5 h-2 w-[150px]" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5 Q40 1 80 4 T158 3" fill="none" stroke="#F0560E" strokeWidth="3" strokeLinecap="round" /></svg>
+            <div className="flex items-center justify-between"><small className="text-[12px] font-extrabold uppercase tracking-[.1em] text-gold">Made with love</small>
+              <svg viewBox="0 0 40 30" className="h-7 w-9 flex-none" aria-hidden="true"><path d="M12 26s-9-5.5-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.500-9 12-9 12z" fill="#FF8A2A" /><path d="M27 22s-6.500-4-6.500-8.500a3.600 3.600 0 0 1 6.500-2.200 3.600 3.600 0 0 1 6.500 2.200C33.500 18 27 22 27 22z" fill="#F0560E" opacity=".85" /></svg></div>
+            <h2 className="font-display text-[34px] font-black leading-[1.05] text-ink">Popular Menu</h2>
+            <svg viewBox="0 0 220 10" className="-mt-0.5 h-2.5 w-[88%]" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7 Q55 1 110 5 T218 3" fill="none" stroke="#F0560E" strokeWidth="3.4" strokeLinecap="round" /></svg>
           </div>
         </div>
-        <div className="-mx-4 mt-3 flex gap-2.5 overflow-x-auto px-4 pb-1">
+        <div className="-mx-4 mt-4 flex gap-2.5 overflow-x-auto px-4 pb-1.5">
           {cats.map(c => (
-            <button key={c} onClick={() => setCat(c)} className={'flex flex-none items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-extrabold shadow-sm transition ' + (cat === c ? 'border-gold bg-gold text-white' : 'border-black/5 bg-white text-ink')}>
-              {c === 'All' ? <LayoutGrid size={15} /> : <span className="text-[16px] leading-none">{EMOJI[c] ?? '🍴'}</span>}{c}
+            <button key={c} onClick={() => setCat(c)} className={'flex flex-none items-center gap-2 rounded-full border px-4 py-2.5 text-[15px] font-extrabold shadow-md transition active:scale-95 ' + (cat === c ? 'border-transparent text-white' : 'border-[#F1DFC6] bg-white text-ink')} style={cat === c ? { background: 'linear-gradient(180deg,#FF8A2A,#F0560E)' } : undefined}>
+              {c === 'All' ? <LayoutGrid size={19} strokeWidth={2.6} /> : <span className="text-[21px] leading-none">{EMOJI[c] ?? '🍴'}</span>}{c}
             </button>))}
         </div>
 
         {!list.length && <p className="py-10 text-center text-[14px] font-semibold text-[color:var(--muted)]">{snap.menu.length ? 'No dishes match your search.' : 'No dishes available yet — please check back soon.'}</p>}
-        <div className="mt-3 flex flex-col gap-3">
+        <div className="mt-3 flex flex-col gap-3.5">
           {list.map(m => { const r = ratingOf(m.id); return (
-            <article key={m.id} className={'card flex gap-3 overflow-hidden !p-2.5 ' + (m.available ? '' : 'opacity-55')}>
-              <button className="flex-none" onClick={() => setView(m)} aria-label={`View ${m.name}`}><StoredImage bucket="menu-images" path={m.imagePath} category={m.category} className="h-[104px] w-[104px] rounded-2xl" alt={m.name} /></button>
-              <div className="flex min-w-0 flex-1 flex-col">
-                <button className="text-left" onClick={() => setView(m)}><b className="line-clamp-1 font-display text-[17px] leading-tight">{m.name}</b><p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-[color:var(--muted)]">{m.description}</p></button>
-                {r && <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-[#FFF1D6] px-2 py-0.5 text-[11.5px] font-bold"><Star size={12} className="fill-[#FFB21A] text-[#F29A0E]" />{r.avg.toFixed(1)} <span className="font-medium text-[color:var(--muted)]">({r.n} review{r.n > 1 ? 's' : ''})</span></span>}
-                <div className="mt-auto flex items-center justify-between pt-1.5"><b className="text-[18px]">{peso(m.price)}</b>
-                  <button disabled={!m.available} className="inline-flex items-center gap-1 rounded-full bg-gold px-3.5 py-1.5 text-[13px] font-bold text-white shadow-md disabled:bg-black/15 disabled:shadow-none" onClick={() => add(m)}>{m.available ? <><ShoppingCart size={13} /> Add</> : 'Sold out'}</button></div>
+            <article key={m.id} className={'flex gap-3 overflow-hidden rounded-[24px] border bg-white p-2.5 ' + (m.available ? '' : 'opacity-55')} style={{ borderColor: '#F1DFC6', boxShadow: '0 8px 20px rgba(150,90,20,.12)' }}>
+              <button className="flex-none self-stretch" onClick={() => setView(m)} aria-label={`View ${m.name}`}><StoredImage bucket="menu-images" path={m.imagePath} category={m.category} className="h-full min-h-[142px] w-[132px] rounded-[18px]" alt={m.name} /></button>
+              <div className="flex min-w-0 flex-1 flex-col py-0.5">
+                <button className="text-left" onClick={() => setView(m)}><b className="line-clamp-2 font-display text-[21px] font-black leading-tight">{m.name}</b><p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-ink/75">{m.description}</p></button>
+                <span className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-[#FFF0D6] px-2.5 py-1 text-[12.5px] font-extrabold"><Star size={14} className="fill-[#F29A0E] text-[#F29A0E]" />{r ? <>{r.avg.toFixed(1)} <span className="font-medium text-ink/70">({r.n} review{r.n > 1 ? 's' : ''})</span></> : <span className="font-semibold text-ink/60">New</span>}</span>
+                <div className="mt-auto flex items-center justify-between gap-2 pt-2"><b className="font-display text-[22px] font-black leading-none">{peso(m.price)}</b>
+                  <button disabled={!m.available} className="inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-[15px] font-extrabold text-white shadow-lg active:scale-95 disabled:!bg-black/15 disabled:shadow-none" style={{ background: 'linear-gradient(180deg,#FF8A2A,#F0560E)' }} onClick={() => add(m)}>{m.available ? <><ShoppingCart size={16} strokeWidth={2.6} /> Add</> : 'Sold out'}</button></div>
               </div>
             </article>); })}
         </div>

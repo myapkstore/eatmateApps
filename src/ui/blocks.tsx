@@ -80,21 +80,55 @@ export function AdminBar({ onBell, bell, onSettings }: { onBell: () => void; bel
   );
 }
 
-/** "Delivered" hero (same on customer + admin): chef left, big check + ribbon + stars centre, food right. */
+/** Our own illustration: golden fried chicken, tomatoes and lettuce with a little steam (right side of the Delivered banner). */
+function FoodArt() {
+  return (
+    <svg viewBox="0 0 170 170" className="h-full w-full" aria-hidden="true">
+      <defs>
+        <radialGradient id="dc-ch" cx="35%" cy="30%" r="80%"><stop offset="0" stopColor="#FFC46B" /><stop offset=".55" stopColor="#E08A1E" /><stop offset="1" stopColor="#A9540C" /></radialGradient>
+        <radialGradient id="dc-tm" cx="35%" cy="30%" r="75%"><stop offset="0" stopColor="#FF6A55" /><stop offset="1" stopColor="#C4160F" /></radialGradient>
+        <linearGradient id="dc-lf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7BD34E" /><stop offset="1" stopColor="#2E8B2E" /></linearGradient>
+      </defs>
+      {/* steam */}
+      <g fill="none" stroke="rgba(255,255,255,.45)" strokeWidth="4" strokeLinecap="round"><path d="M70 40 q-9 -12 0 -22 q9 -10 0 -20" /><path d="M100 46 q-9 -12 0 -22 q9 -10 0 -20" /><path d="M128 52 q-8 -10 0 -19" /></g>
+      {/* lettuce */}
+      <path d="M20 150 q-8 -34 22 -48 q10 22 40 24 q-10 24 -62 24z" fill="url(#dc-lf)" /><path d="M60 160 q10 -36 50 -42 q18 18 12 44z" fill="#4DB33D" /><path d="M32 140 q22 -14 44 -6" stroke="#B6EE8F" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+      {/* chicken pieces */}
+      <g>
+        <path d="M58 118 C40 96 66 62 100 66 C134 70 150 100 126 124 C104 144 74 136 58 118z" fill="url(#dc-ch)" stroke="#8A4308" strokeWidth="2" />
+        <path d="M92 86 C110 80 128 92 124 110 C118 124 96 128 86 118" fill="none" stroke="#FFD58A" strokeWidth="3" strokeLinecap="round" opacity=".7" />
+        <g fill="#8A4308" opacity=".6"><circle cx="78" cy="96" r="2.4" /><circle cx="96" cy="104" r="2.2" /><circle cx="112" cy="94" r="2.4" /><circle cx="86" cy="116" r="2" /><circle cx="118" cy="114" r="2.2" /><circle cx="100" cy="82" r="2" /></g>
+        <path d="M120 70 C138 52 156 58 158 74 C160 86 148 90 138 86" fill="url(#dc-ch)" stroke="#8A4308" strokeWidth="2" />
+        <circle cx="152" cy="68" r="7" fill="#FFF3DC" stroke="#8A4308" strokeWidth="2" /><circle cx="160" cy="76" r="6" fill="#FFF3DC" stroke="#8A4308" strokeWidth="2" />
+      </g>
+      {/* tomatoes */}
+      <g><circle cx="46" cy="146" r="14" fill="url(#dc-tm)" stroke="#8E0E08" strokeWidth="2" /><path d="M38 134 l8 5 l8 -5 l-4 8 l-8 0z" fill="#2E8B2E" /><ellipse cx="40" cy="142" rx="4" ry="2.5" fill="#fff" opacity=".55" />
+        <circle cx="86" cy="152" r="11" fill="url(#dc-tm)" stroke="#8E0E08" strokeWidth="2" /><path d="M80 143 l6 4 l6 -4 l-3 6 l-6 0z" fill="#2E8B2E" /></g>
+    </svg>
+  );
+}
+
+/** "Delivered" banner (customer + admin): chef left, big check + red ribbon + stars centre, our food art right. */
 export function DeliveredBanner({ rating }: { rating?: number }) {
   return (
-    <div className="relative overflow-hidden rounded-[24px]" style={{ background: 'radial-gradient(110% 120% at 50% 0%,#F0560E 0%,#8a3a10 48%,#3a1a09 100%)', boxShadow: '0 10px 24px rgba(120,45,5,.3)' }}>
-      <div className="absolute inset-0 opacity-40" style={{ background: 'conic-gradient(from 0deg at 50% 22%,transparent 0 8%,rgba(255,200,110,.35) 9% 11%,transparent 12% 20%,rgba(255,200,110,.35) 21% 23%,transparent 24% 32%,rgba(255,200,110,.35) 33% 35%,transparent 36% 100%)' }} />
-      <div className="relative grid grid-cols-[96px_1fr_70px] items-end">
-        <img src={chef} alt="" aria-hidden="true" draggable={false} className="h-[132px] w-[104px] select-none object-contain object-bottom" />
-        <div className="px-1 pb-3 pt-3 text-center">
-          <span className="pop mx-auto grid h-[58px] w-[58px] place-items-center rounded-full text-[34px] font-black leading-none text-white shadow-xl ring-4 ring-white/80" style={{ background: 'radial-gradient(circle at 35% 30%,#5BE08A,#16A34A)' }}>✓</span>
-          <div className="relative mx-auto -mt-2 w-fit -rotate-2 rounded-md px-5 py-0.5 font-display text-[26px] font-black italic leading-tight text-white" style={{ background: 'linear-gradient(180deg,#E8281E,#B80F0A)', boxShadow: '0 4px 10px rgba(0,0,0,.4), 0 0 0 2px rgba(255,255,255,.85)' }}>Delivered</div>
-          {rating !== undefined && <div className="mt-1.5 flex justify-center"><Stars value={rating} size={16} /></div>}
-          <p className="mt-1 text-[10.5px] font-semibold leading-tight text-white/90">Enjoy your meal! Thank you for ordering.</p>
-        </div>
-        <div className="pb-4 text-center text-[32px] leading-none drop-shadow-lg" aria-hidden="true">🍗<br /><span className="text-[26px]">🍅</span></div>
+    <div className="relative h-[206px] overflow-hidden rounded-[24px]" style={{ background: 'radial-gradient(120% 100% at 50% 20%,#7a3a12 0%,#3d1b09 55%,#241005 100%)', boxShadow: '0 10px 24px rgba(60,25,5,.35)', border: '1px solid rgba(255,190,110,.35)' }}>
+      {/* sparkles */}
+      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 360 206" preserveAspectRatio="none" aria-hidden="true"><g fill="#FFC857"><path d="M262 40 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3z" /><path d="M120 28 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 l6 -2z" /><path d="M318 96 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2z" /></g><g fill="#FFC857" opacity=".7"><circle cx="206" cy="22" r="2" /><circle cx="296" cy="30" r="1.6" /><circle cx="150" cy="60" r="1.6" /></g></svg>
+      <img src={chef} alt="" aria-hidden="true" draggable={false} className="absolute left-0 top-2 h-[124px] w-auto select-none object-contain object-top" />
+      <div className="absolute -right-3 top-[8px] h-[112px] w-[112px]"><FoodArt /></div>
+      {/* check */}
+      <span className="pop absolute left-1/2 top-2.5 grid h-[62px] w-[62px] -translate-x-1/2 place-items-center rounded-full text-[36px] font-black leading-none text-white" style={{ background: 'radial-gradient(circle at 35% 28%,#6BE88F,#16A34A 70%)', boxShadow: '0 0 0 4px #fff, 0 0 0 7px rgba(255,200,110,.55), 0 8px 18px rgba(0,0,0,.45)' }}>✓</span>
+      {/* ribbon */}
+      <div className="absolute inset-x-2 top-[84px] h-[56px]">
+        <svg viewBox="0 0 344 56" className="absolute inset-0 h-full w-full" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="dc-rb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F2392D" /><stop offset="1" stopColor="#B30F09" /></linearGradient></defs>
+          <path d="M0 10 L26 10 L26 52 L0 52 L12 31z" fill="#8A0B07" /><path d="M344 10 L318 10 L318 52 L344 52 L332 31z" fill="#8A0B07" />
+          <path d="M18 4 Q172 -6 326 4 L326 46 Q172 36 18 46z" fill="url(#dc-rb)" stroke="#FFE3B0" strokeWidth="1.6" />
+        </svg>
+        <div className="relative grid h-full place-items-center pb-1 font-display text-[31px] font-black italic leading-none text-white" style={{ textShadow: '0 2px 0 #7a0a06, 0 3px 6px rgba(0,0,0,.45)' }}>Delivered</div>
       </div>
+      <div className="absolute inset-x-0 top-[146px] flex justify-center"><Stars value={rating ?? 0} size={22} /></div>
+      <p className="absolute inset-x-0 bottom-2 text-center text-[12px] font-semibold text-white/90" style={{ textShadow: '0 1px 3px rgba(0,0,0,.6)' }}>Enjoy your meal! Thank you for ordering.</p>
     </div>
   );
 }

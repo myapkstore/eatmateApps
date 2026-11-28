@@ -25,7 +25,7 @@ export function OrderQueue({ nav }: { nav: Nav }) {
     <>
       <AdminHeader nav={nav} />
       <div className="scroll">
-        <div className="relative"><Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/40" /><input className="input !pl-10" placeholder="Search order #, name, mobile" value={q} onChange={e => setQ(e.target.value)} /></div>
+        <div className="relative"><Search size={17} className="absolute inset-y-0 left-3.5 my-auto text-black/40" /><input className="input !pl-10" placeholder="Search order #, name, mobile" value={q} onChange={e => setQ(e.target.value)} /></div>
         <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">{FILTERS.map(x => <button key={x.id} className={'chip' + (f === x.id ? ' on' : '')} onClick={() => setF(x.id)}>{x.label} <span className="opacity-60">{snap.orders.filter(x.test).length}</span></button>)}</div>
         {!list.length && <Empty icon={<Check size={36} />} text="No orders here." />}
         <div className="mt-3">{list.map(o => {

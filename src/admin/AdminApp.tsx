@@ -61,7 +61,7 @@ function AdminLogin() {
   }
   const pw = (ph: string) => (
     <div className="relative mt-3"><input {...noFill} className={'input !pr-11' + (show ? '' : ' pw-mask')} type="text" placeholder={ph} value={f.password} onChange={set('password')} required />
-      <button type="button" className="absolute right-3.5 top-1/2 -translate-y-1/2 text-black/40" onClick={() => setShow(!show)} aria-label="Show password">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>);
+      <button type="button" className="absolute inset-y-0 right-3.5 flex items-center text-black/40" onClick={() => setShow(!show)} aria-label="Show password">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>);
   return (
     <div className="flex h-full flex-col items-center overflow-y-auto px-7 py-8" style={{ background: 'radial-gradient(circle at 50% 18%,#7a3510,#24110a 68%)' }}>
       <div className="m-auto flex w-full flex-col items-center">

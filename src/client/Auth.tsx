@@ -37,7 +37,7 @@ export function Welcome({ onRegister, onLogin }: { onRegister: () => void; onLog
   );
 }
 
-const Icon = ({ children }: { children: React.ReactNode }) => <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gold-dark">{children}</span>;
+const Icon = ({ children }: { children: React.ReactNode }) => <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-gold-dark">{children}</span>;
 
 export function AuthScreen({ mode, onSwitch, onBack }: { mode: 'register' | 'login'; onSwitch: () => void; onBack: () => void }) {
   const { repo, setProfile, toast } = useApp();
@@ -80,15 +80,15 @@ export function AuthScreen({ mode, onSwitch, onBack }: { mode: 'register' | 'log
       </div>
       <form onSubmit={submit} className="flex-1 overflow-y-auto rounded-t-[28px] bg-[color:var(--paper)] px-5 pb-10 pt-3">
         {reg && <>
-          <label className="relative block"><span className="label">Full name</span><Icon><User size={17} /></Icon><input {...noFill} className="input !pl-10" value={f.fullName} onChange={set('fullName')} placeholder="Juan Dela Cruz" /></label>
-          <label className="relative block"><span className="label">Mobile number</span><Icon><Phone size={17} /></Icon><input {...noFill} className="input !pl-10" inputMode="tel" value={f.mobile} onChange={set('mobile')} placeholder="0917 123 4567" /></label>
-          <label className="relative block"><span className="label">Location</span><Icon><MapPin size={17} /></Icon><input {...noFill} className="input !pl-10" value={f.location} onChange={set('location')} placeholder="Calapan City" /></label>
-          <label className="relative block"><span className="label">Complete address</span><Icon><HomeIcon size={17} /></Icon><input {...noFill} className="input !pl-10" value={f.address} onChange={set('address')} placeholder="House no., street, barangay" /></label>
+          <label className="block"><span className="label">Full name</span><div className="relative"><Icon><User size={17} /></Icon><input {...noFill} className="input !pl-10" value={f.fullName} onChange={set('fullName')} placeholder="Juan Dela Cruz" /></div></label>
+          <label className="block"><span className="label">Mobile number</span><div className="relative"><Icon><Phone size={17} /></Icon><input {...noFill} className="input !pl-10" inputMode="tel" value={f.mobile} onChange={set('mobile')} placeholder="0917 123 4567" /></div></label>
+          <label className="block"><span className="label">Location</span><div className="relative"><Icon><MapPin size={17} /></Icon><input {...noFill} className="input !pl-10" value={f.location} onChange={set('location')} placeholder="Calapan City" /></div></label>
+          <label className="block"><span className="label">Complete address</span><div className="relative"><Icon><HomeIcon size={17} /></Icon><input {...noFill} className="input !pl-10" value={f.address} onChange={set('address')} placeholder="House no., street, barangay" /></div></label>
         </>}
-        <label className="relative block"><span className="label">Email</span><Icon><Mail size={17} /></Icon><input {...noFill} className="input !pl-10" type="text" inputMode="email" value={f.email} onChange={set('email')} placeholder="you@email.com" required /></label>
-        <label className="relative block"><span className="label">Password</span><Icon><Lock size={17} /></Icon>
+        <label className="block"><span className="label">Email</span><div className="relative"><Icon><Mail size={17} /></Icon><input {...noFill} className="input !pl-10" type="text" inputMode="email" value={f.email} onChange={set('email')} placeholder="you@email.com" required /></div></label>
+        <label className="block"><span className="label">Password</span><div className="relative"><Icon><Lock size={17} /></Icon>
           <input {...noFill} className={'input !pl-10 !pr-11' + (show ? '' : ' pw-mask')} type="text" value={f.password} onChange={set('password')} placeholder="••••••••" required />
-          <button type="button" className="absolute bottom-3 right-3.5 text-black/45" onClick={() => setShow(!show)} aria-label="Show password">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></label>
+          <button type="button" className="absolute inset-y-0 right-3.5 flex items-center text-black/45" onClick={() => setShow(!show)} aria-label="Show password">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label>
         {err && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-[13px] font-semibold text-red-700">{err}</p>}
         <button className="btn btn-compact mt-5" disabled={busy}>{busy && <Loader2 size={18} className="animate-spin" />}{reg ? 'Register' : 'Login'}</button>
         <p className="mt-4 text-center text-[13px]">{reg ? 'Already have an account?' : 'New here?'} <button type="button" className="font-bold text-gold-dark underline" onClick={onSwitch}>{reg ? 'Login' : 'Create account'}</button></p>

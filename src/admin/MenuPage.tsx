@@ -41,7 +41,7 @@ export function MenuPage({ nav }: { nav: Nav }) {
     <>
       <TopBar title="Menu Management" onBack={() => nav.go({ more: null })} right={<button className="iconbtn" onClick={() => { setNewCat(''); setEdit({ available: true, category: cat !== 'All' ? cat : categories[0], price: 0, imagePath: null }); }} aria-label="Add dish"><Plus size={18} /></button>} />
       <div className="scroll !pt-4">
-        <div className="relative"><Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/40" /><input className="input !pl-10" placeholder="Search dishes…" value={q} onChange={e => setQ(e.target.value)} /></div>
+        <div className="relative"><Search size={17} className="absolute inset-y-0 left-3.5 my-auto text-black/40" /><input className="input !pl-10" placeholder="Search dishes…" value={q} onChange={e => setQ(e.target.value)} /></div>
         <div className="-mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 pb-1">
           {['All', ...categories].map(c => <button key={c} className={'chip' + (cat === c ? ' on' : '')} onClick={() => setCat(c)}>{c} <span className="opacity-60">{c === 'All' ? snap.menu.length : snap.menu.filter(m => m.category === c).length}</span></button>)}
           <button className="chip flex items-center gap-1" onClick={() => setCats(true)}><Tags size={13} /> Edit</button>

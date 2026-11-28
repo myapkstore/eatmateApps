@@ -14,7 +14,7 @@ export function CustomersPage({ nav }: { nav: Nav }) {
     <>
       <TopBar title="Customer Info" onBack={() => nav.go({ more: null })} />
       <div className="scroll">
-        <div className="relative"><Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/40" /><input className="input !pl-10" placeholder="Search name, mobile, location" value={q} onChange={e => setQ(e.target.value)} /></div>
+        <div className="relative"><Search size={17} className="absolute inset-y-0 left-3.5 my-auto text-black/40" /><input className="input !pl-10" placeholder="Search name, mobile, location" value={q} onChange={e => setQ(e.target.value)} /></div>
         <p className="mt-3 text-[12px] text-[color:var(--muted)]">{list.length} customers · sorted by total spent</p>
         {!list.length && <Empty icon={<Users size={36} />} text="No customers yet." />}
         {list.map(c => { const s = stats(c.id); return (
