@@ -5,7 +5,7 @@ export default {
   theme: {
     extend: {
       // NOTE: token names are historical. `gold` is now the brand ORANGE and `ink` the warm dark chocolate.
-      colors: { gold: { DEFAULT: '#F26B1D', 2: '#FFC27A', dark: '#C2410C' }, ink: { DEFAULT: '#2B1408', 2: '#3A1D0C', 3: '#4A2812' }, ember: '#FF4D1A' },
+      colors: { gold: { DEFAULT: '#E96916', 2: '#FFC27A', dark: '#B94D0B' }, ink: { DEFAULT: '#4B260F', 2: '#60320F', 3: '#713914' }, ember: '#E96916' },
       fontFamily: { display: ['"Playfair Display"', 'Georgia', 'serif'], sans: ['"DM Sans"', 'system-ui', 'Roboto', 'sans-serif'] },
     },
   },
