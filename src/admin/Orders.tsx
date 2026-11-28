@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarClock, Check, ChevronRight, Copy, MapPin, MessageSquare, Phone, Search, Undo2 } from 'lucide-react';
+import { CalendarClock, Check, ChevronRight, Copy, MapPin, MessageSquare, Phone, Search, Star, Undo2 } from 'lucide-react';
 import { useApp } from '../data/store';
 import { marginOf } from '../lib/costing';
 import { addDays, clock, longDate, peso, prettyDate, todayISO, iso } from '../lib/format';
@@ -92,17 +92,30 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
         {!closed && <div className="mt-2 flex gap-2">{prev && o.status !== 'pending' && <button className="btn-line btn-sm" onClick={() => run(() => repo.setOrderStatus(o.id, prev), `Back to ${STATUS_LABEL[prev]}`)}><Undo2 size={15} /> Back a step</button>}
           <button className="btn-danger btn-sm ml-auto" onClick={() => { if (confirm('Cancel this order?')) void run(() => repo.cancelOrder(o.id), 'Order cancelled'); }}>Cancel order</button></div>}
 
-        <div className="card mt-4"><small className="text-[11px] font-bold uppercase tracking-wider text-[color:var(--muted)]">Customer</small><p className="mt-0.5 font-display text-[22px] font-bold">{o.customerName}</p>
-          <a href={`tel:${call}`} className="mt-1 flex items-center gap-2 text-[14px] text-blue-700"><Phone size={15} />{o.mobile}</a>
-          <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address)}`} target="_blank" rel="noreferrer" className="mt-1 flex items-start gap-2 text-[14px]"><MapPin size={15} className="mt-0.5 flex-none" />{o.address}</a>
-          <div className="mt-3 grid grid-cols-2 gap-2"><button className="btn-line btn-sm" onClick={() => { void navigator.clipboard?.writeText(`${o.customerName}\n${o.mobile}\n${o.address}`); toast('Delivery details copied', 'ok'); }}><Copy size={14} /> Copy</button><button className="btn-line btn-sm" onClick={() => nav.go({ orderId: null, tab: 'more', more: 'messages', thread: o.customerId })}><MessageSquare size={14} /> Message</button></div></div>
+        <div className="card mt-4 flex items-stretch gap-3">
+          <div className="min-w-0 flex-1">
+            <small className="text-[11px] font-bold uppercase tracking-wider text-[color:var(--muted)]">Customer</small>
+            <p className="mt-0.5 truncate font-display text-[22px] font-bold leading-tight">{o.customerName}</p>
+            <a href={`tel:${call}`} className="mt-1.5 flex items-center gap-2 text-[14px] font-semibold text-blue-700"><Phone size={15} className="flex-none" />{o.mobile}</a>
+            <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address)}`} target="_blank" rel="noreferrer" className="mt-1 flex items-start gap-2 text-[14px]"><MapPin size={15} className="mt-0.5 flex-none" />{o.address}</a>
+          </div>
+          <div className="flex w-[112px] flex-none flex-col justify-center gap-2">
+            <button className="btn-line btn-sm !px-2" onClick={() => { void navigator.clipboard?.writeText(`${o.customerName}\n${o.mobile}\n${o.address}`); toast('Delivery details copied', 'ok'); }}><Copy size={14} /> Copy</button>
+            <button className="btn-line btn-sm !px-2" onClick={() => nav.go({ orderId: null, tab: 'more', more: 'messages', thread: o.customerId })}><MessageSquare size={14} /> Message</button>
+          </div>
+        </div>
 
         {o.status === 'delivered' && (
-          <div className="card mt-3 !border-[#F7DFA6] !bg-[#FFF8E8]">
-            <div className="flex items-center justify-between"><b className="font-display text-[16px]">⭐ Customer Feedback & Ratings</b><Tag tone={fb ? 'green' : 'gold'}>{fb ? '✓ Submitted' : 'Waiting'}</Tag></div>
-            {fb ? <div className="mt-2 flex items-center gap-3"><div className="text-center"><span className="text-[40px]">{SAT[fb.satisfaction].emoji}</span><small className="block text-[11px] font-extrabold text-green-700">{SAT[fb.satisfaction].label}</small></div>
-              <div className="flex-1 text-center"><Stars value={fb.rating} size={20} /><b className="block text-[18px]">{fb.rating.toFixed(1)} / 5.0</b><i className="font-display text-[15px] font-bold text-gold-dark">{ratingWord(fb.rating)}</i></div></div> : <p className="mt-1 text-[13px] text-[color:var(--muted)]">The customer has not rated this order yet.</p>}
-            {fb?.comment && <p className="mt-2 rounded-xl bg-white p-2.5 text-[13px] italic">“{fb.comment}” <small className="not-italic text-[color:var(--muted)]">· {prettyDate(fb.createdAt.slice(0, 10))} {clock(fb.createdAt)}</small></p>}
+          <div className="card mt-3 !border-[#F7DFA6] !bg-[#FFF8E8] !p-3">
+            <div className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-1.5 text-[15px] font-extrabold"><Star size={17} className="flex-none fill-[#FFB21A] text-[#F29A0E]" /><span className="truncate">Customer Feedback & Ratings</span></span><Tag tone={fb ? 'green' : 'gold'}>{fb ? '✓ Submitted' : 'Waiting'}</Tag></div>
+            {fb ? (<>
+              <div className="mt-2 grid grid-cols-[72px_1fr] items-center gap-2">
+                <div className="text-center"><span className="block text-[38px] leading-none">{SAT[fb.satisfaction].emoji}</span><small className="mt-1 inline-block rounded-md bg-green-600 px-2 py-px text-[10px] font-extrabold text-white">{SAT[fb.satisfaction].label}</small></div>
+                <div className="rounded-2xl bg-white p-2.5 text-center shadow-sm"><Stars value={fb.rating} size={19} /><b className="mt-0.5 block text-[19px] leading-tight">{fb.rating.toFixed(1)} / 5.0</b><i className="text-[15px] font-extrabold not-italic text-gold-dark">{ratingWord(fb.rating)}</i></div>
+              </div>
+              {fb.comment && <p className="mt-2 rounded-xl bg-[#FFEBD2] p-2.5 text-[13px] italic">“{fb.comment}”</p>}
+              <small className="mt-1 block text-right text-[11px] text-[color:var(--muted)]">{prettyDate(fb.createdAt.slice(0, 10))} · {clock(fb.createdAt)}</small>
+            </>) : <p className="mt-1 text-[13px] text-[color:var(--muted)]">The customer has not rated this order yet.</p>}
           </div>)}
 
         <div className="card mt-3"><div className="flex items-center justify-between"><b>Schedule</b><Tag tone={o.scheduleStatus === 'confirmed' ? 'green' : o.scheduleStatus === 'requested' ? 'gold' : 'red'}>{o.scheduleStatus.replace('_', ' ')}</Tag></div>

@@ -80,18 +80,20 @@ export function AdminBar({ onBell, bell, onSettings }: { onBell: () => void; bel
   );
 }
 
-/** Green "Delivered" hero used by both sides once an order is delivered. */
+/** "Delivered" hero (same on customer + admin): chef left, big check + ribbon + stars centre, food right. */
 export function DeliveredBanner({ rating }: { rating?: number }) {
   return (
-    <div className="relative overflow-hidden rounded-[24px]" style={{ background: 'radial-gradient(120% 110% at 80% 0%,#F0560E,#7a3510 55%,#3a1a09)', boxShadow: '0 10px 24px rgba(120,45,5,.3)' }}>
-      <div className="flex items-end gap-1 pl-2 pr-3 pt-3">
-        <img src={chef} alt="" aria-hidden="true" draggable={false} className="h-[128px] w-[104px] flex-none select-none object-contain object-bottom" />
-        <div className="flex-1 pb-3 text-center">
-          <span className="pop mx-auto grid h-12 w-12 place-items-center rounded-full bg-green-500 text-[26px] font-black text-white shadow-lg ring-4 ring-white/30">✓</span>
-          <div className="mx-auto mt-1.5 w-fit -rotate-2 rounded-md bg-gradient-to-b from-[#E8281E] to-[#B80F0A] px-4 py-0.5 font-display text-[24px] font-black italic text-white shadow-md ring-2 ring-white/70">Delivered</div>
-          {rating !== undefined && <div className="mt-1.5"><Stars value={rating} size={15} /></div>}
-          <p className="mt-1 text-[11px] font-semibold text-white/85">Enjoy your meal! Thank you for ordering.</p>
+    <div className="relative overflow-hidden rounded-[24px]" style={{ background: 'radial-gradient(110% 120% at 50% 0%,#F0560E 0%,#8a3a10 48%,#3a1a09 100%)', boxShadow: '0 10px 24px rgba(120,45,5,.3)' }}>
+      <div className="absolute inset-0 opacity-40" style={{ background: 'conic-gradient(from 0deg at 50% 22%,transparent 0 8%,rgba(255,200,110,.35) 9% 11%,transparent 12% 20%,rgba(255,200,110,.35) 21% 23%,transparent 24% 32%,rgba(255,200,110,.35) 33% 35%,transparent 36% 100%)' }} />
+      <div className="relative grid grid-cols-[96px_1fr_70px] items-end">
+        <img src={chef} alt="" aria-hidden="true" draggable={false} className="h-[132px] w-[104px] select-none object-contain object-bottom" />
+        <div className="px-1 pb-3 pt-3 text-center">
+          <span className="pop mx-auto grid h-[58px] w-[58px] place-items-center rounded-full text-[34px] font-black leading-none text-white shadow-xl ring-4 ring-white/80" style={{ background: 'radial-gradient(circle at 35% 30%,#5BE08A,#16A34A)' }}>✓</span>
+          <div className="relative mx-auto -mt-2 w-fit -rotate-2 rounded-md px-5 py-0.5 font-display text-[26px] font-black italic leading-tight text-white" style={{ background: 'linear-gradient(180deg,#E8281E,#B80F0A)', boxShadow: '0 4px 10px rgba(0,0,0,.4), 0 0 0 2px rgba(255,255,255,.85)' }}>Delivered</div>
+          {rating !== undefined && <div className="mt-1.5 flex justify-center"><Stars value={rating} size={16} /></div>}
+          <p className="mt-1 text-[10.5px] font-semibold leading-tight text-white/90">Enjoy your meal! Thank you for ordering.</p>
         </div>
+        <div className="pb-4 text-center text-[32px] leading-none drop-shadow-lg" aria-hidden="true">🍗<br /><span className="text-[26px]">🍅</span></div>
       </div>
     </div>
   );
