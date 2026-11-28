@@ -58,3 +58,10 @@ Inspect the existing repository first. Preserve completed screens and approved v
 - Images: database stores filenames only (`*_path`); files live in Supabase Storage (`menu-images` public, `user-uploads` private); server-side size limit set by `set_upload_limit_mb()`.
 - Cost data (`order_costs`, `order_item_costs`) is admin-only.
 - Auth is email + password (mobile number is profile data). Phone OTP is a future option.
+
+## Revision 3 (UI refresh)
+- Client Home: one chef hero card (banner photo, if set, sits on its right side). Admin: AdminHeader (logo unchanged + Admin Panel pill, bell, ADMIN menu), chef hero, icon KPI cards, order-status flow, new Profit & Loss / Best Sellers reports.
+- New: delivered banner, Rate Your Order + feedback sheet (client), Customer Feedback card in admin order detail, Delivery Feedback page (More > Feedback). Needs `supabase/migrations/0009_feedback_delivery.sql` (also appended to setup_all.sql).
+- Menu admin: full CRUD (add, edit, delete), categories are dynamic (type a new one, rename from the Edit chip), search + category filter.
+- Chat: unread badge uses server read state + local marker; popups fire once per message and never for read messages.
+- `src/ui/Anim.tsx` (animated icons) intentionally unchanged.

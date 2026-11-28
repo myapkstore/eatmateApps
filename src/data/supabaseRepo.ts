@@ -1,5 +1,5 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
-import { NeedsEmailConfirm, type Bucket, DayInfo, Expense, Ingredient, MenuItem, Message, Order, OrderItem, Profile, RecipeLine, Repo, Settings, Snapshot } from '../types';
+import { NeedsEmailConfirm, type Bucket, DayInfo, Expense, Feedback, Ingredient, MenuItem, Message, Order, OrderItem, Profile, RecipeLine, Repo, Settings, Snapshot } from '../types';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const num = (v: any) => Number(v ?? 0);
@@ -10,7 +10,7 @@ const mapOrder = (r: any): Order => ({
   scheduledDate: r.scheduled_date, scheduledTime: r.scheduled_time, proposedDate: r.proposed_date, proposedTime: r.proposed_time,
   status: r.status, scheduleStatus: r.schedule_status, paymentMethod: r.payment_method, paymentStatus: r.payment_status,
   paymentProofPath: r.payment_proof_path, subtotal: num(r.subtotal), deliveryFee: num(r.delivery_fee), total: num(r.total), cogs: num(r.order_costs?.cogs),
-  note: r.note, createdAt: r.created_at,
+  note: r.note, createdAt: r.created_at, deliveredAt: r.delivered_at ?? null,
   items: ((r.order_items ?? []) as any[]).map((i): OrderItem => ({ menuItemId: i.menu_item_id, name: i.name, qty: i.qty, unitPrice: num(i.unit_price), unitCost: num(i.order_item_costs?.unit_cost) })),
 });
 const mapSettings = (r: any): Settings => ({
@@ -18,6 +18,7 @@ const mapSettings = (r: any): Settings => ({
   targetMarginPct: num(r.target_margin_pct ?? 60), maxUploadMb: r.max_upload_mb,
   bannerPath: r.banner_path ?? null, bannerTitle: r.banner_title ?? 'Delicious Food Delivered to You!', bannerSubtitle: r.banner_subtitle ?? 'Good Food. Good Mood.',
 });
+const mapFeedback = (r: any): Feedback => ({ orderId: r.order_id, customerId: r.customer_id, customerName: r.customer_name ?? 'Customer', rating: r.rating, satisfaction: r.satisfaction, comment: r.comment ?? '', createdAt: r.created_at });
 const ORDER_SELECT = '*, order_items(*, order_item_costs(unit_cost)), order_costs(cogs)';   // cost tables are admin-only (RLS): customers get null
 const ok = (res: { data: any; error: { message: string } | null }): any => { if (res.error) throw new Error(res.error.message); return res.data; };
 
@@ -69,16 +70,17 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
     },
     async load(profile): Promise<Snapshot> {
       const admin = profile.role === 'admin';
-      const [menu, orders, messages, settings] = await Promise.all([
+      const [menu, orders, messages, settings, feedback] = await Promise.all([
         sb.from('menu_items').select('*').order('sort_order').order('name'),
         sb.from('orders').select(ORDER_SELECT).order('created_at', { ascending: false }).limit(admin ? 1000 : 100),
         sb.from('messages').select('*').order('created_at').limit(500),
         admin ? sb.from('app_settings').select('*').eq('id', 1).single() : sb.from('public_settings').select('*').single(),
+        sb.from('order_feedback').select('*').order('created_at', { ascending: false }).limit(admin ? 1000 : 200),
       ]);
       const snap: Snapshot = {
         menu: ok(menu).map(mapMenu), orders: ok(orders).map(mapOrder),
         messages: ok(messages).map((m: any): Message => ({ id: m.id, customerId: m.customer_id, orderId: m.order_id, senderRole: m.sender_role, body: m.body, createdAt: m.created_at, readAt: m.read_at ?? null, deleted: !!m.deleted_at, reactions: m.reactions ?? {} })),
-        settings: mapSettings(ok(settings)), ingredients: [], recipes: [], expenses: [], customers: [],
+        settings: mapSettings(ok(settings)), feedback: ((feedback.error ? [] : feedback.data) as any[]).map(mapFeedback), ingredients: [], recipes: [], expenses: [], customers: [],
       };
       if (admin) {
         const [ing, rec, exp, cust] = await Promise.all([
@@ -113,6 +115,8 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
       const row = { name: m.name, description: m.description, category: m.category, price: m.price, image_path: m.imagePath, available: m.available };
       ok(m.id ? await sb.from('menu_items').update(row).eq('id', m.id) : await sb.from('menu_items').insert(row));
     },
+    async deleteMenuItem(id) { ok(await sb.from('menu_items').delete().eq('id', id)); },
+    async submitFeedback(orderId, f) { await rpc('submit_feedback', { p_order: orderId, p_rating: f.rating, p_satisfaction: f.satisfaction, p_comment: f.comment }); },
     async saveIngredient(i) {
       const row = { name: i.name, unit: i.unit, unit_cost: i.unitCost };
       ok(i.id ? await sb.from('ingredients').update(row).eq('id', i.id) : await sb.from('ingredients').insert(row));
@@ -158,7 +162,7 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
       let t: ReturnType<typeof setTimeout> | undefined;
       const fire = () => { clearTimeout(t); t = setTimeout(cb, 400); };
       const ch = sb.channel('eatmate-live-' + Math.random().toString(36).slice(2));
-      for (const table of ['orders', 'messages', 'menu_items', 'day_schedule']) ch.on('postgres_changes', { event: '*', schema: 'public', table }, fire);
+      for (const table of ['orders', 'messages', 'menu_items', 'day_schedule', 'order_feedback']) ch.on('postgres_changes', { event: '*', schema: 'public', table }, fire);
       ch.subscribe();
       return () => { clearTimeout(t); void sb.removeChannel(ch); };
     },

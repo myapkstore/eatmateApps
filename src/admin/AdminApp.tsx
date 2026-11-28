@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Mail, BarChart3, CalendarDays, ChefHat, ClipboardList, Eye, EyeOff, LayoutDashboard, Loader2, LogOut, MessageSquare, MoreHorizontal, Settings as Cog, ShieldCheck, Users, Utensils, Calculator } from 'lucide-react';
+import { Check, Mail, BarChart3, CalendarDays, ChefHat, ClipboardList, Eye, EyeOff, LayoutDashboard, Loader2, LogOut, MessageSquare, MoreHorizontal, Settings as Cog, ShieldCheck, Star, Users, Utensils, Calculator } from 'lucide-react';
 import logo from '../assets/logo.png';
 import { useApp } from '../data/store';
 import { DEMO_ADMIN } from '../data/demoRepo';
@@ -16,9 +16,10 @@ import { MenuPage } from './MenuPage';
 import { Costing } from './Costing';
 import { Messages } from './Messages';
 import { SettingsPage } from './SettingsPage';
+import { FeedbackPage } from './Feedback';
 
 export type AdminTab = 'dashboard' | 'orders' | 'schedule' | 'reports' | 'more';
-export type MoreRoute = null | 'customers' | 'menu' | 'costing' | 'messages' | 'settings';
+export type MoreRoute = null | 'customers' | 'menu' | 'costing' | 'messages' | 'settings' | 'feedback';
 export interface Nav { tab: AdminTab; more: MoreRoute; orderId: string | null; thread: string | null; go: (p: Partial<{ tab: AdminTab; more: MoreRoute; orderId: string | null; thread: string | null }>) => void }
 
 function AdminLogin() {
@@ -98,7 +99,7 @@ function MoreMenu({ nav }: { nav: Nav }) {
   const items: { id: Exclude<MoreRoute, null>; label: string; sub: string; icon: React.ReactNode }[] = [
     { id: 'customers', label: 'Customers', sub: 'Contacts & history', icon: <Users size={24} /> }, { id: 'menu', label: 'Menu', sub: 'Dishes, photos, prices', icon: <Utensils size={24} /> },
     { id: 'costing', label: 'Costing', sub: 'Recipes, margins, expenses', icon: <Calculator size={24} /> }, { id: 'messages', label: 'Messages', sub: 'Customer chat', icon: <MessageSquare size={24} /> },
-    { id: 'settings', label: 'Settings', sub: 'Limits, store info', icon: <Cog size={24} /> },
+    { id: 'feedback', label: 'Feedback', sub: 'Ratings & reviews', icon: <Star size={24} /> }, { id: 'settings', label: 'Settings', sub: 'Limits, store info', icon: <Cog size={24} /> },
   ];
   return (<><TopBar title="More" left={<span className="iconbtn"><ChefHat size={18} /></span>} /><div className="scroll">
     <div className="grid grid-cols-2 gap-3">{items.map(i => <button key={i.id} onClick={() => nav.go({ more: i.id })} className="card text-left"><span className="relative mb-2 grid h-11 w-11 place-items-center rounded-xl bg-ink text-gold">{i.icon}{i.id === 'messages' && totalUnread > 0 && <i className="badge not-italic">{totalUnread}</i>}</span><b className="block">{i.label}</b><small className="text-[12px] text-[color:var(--muted)]">{i.sub}</small></button>)}</div>
@@ -131,11 +132,12 @@ export default function AdminApp() {
   else if (tab === 'more' && more === 'menu') body = <MenuPage nav={nav} />;
   else if (tab === 'more' && more === 'costing') body = <Costing nav={nav} />;
   else if (tab === 'more' && more === 'messages') body = <Messages nav={nav} />;
+  else if (tab === 'more' && more === 'feedback') body = <FeedbackPage nav={nav} />;
   else if (tab === 'more' && more === 'settings') body = <SettingsPage nav={nav} />;
   else if (tab === 'more') body = <MoreMenu nav={nav} />;
   else if (tab === 'orders') body = <OrderQueue nav={nav} />;
   else if (tab === 'schedule') body = <SchedulePage nav={nav} />;
-  else if (tab === 'reports') body = <Reports />;
+  else if (tab === 'reports') body = <Reports nav={nav} />;
   else body = <Dashboard nav={nav} />;
 
   return (

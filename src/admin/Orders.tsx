@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { CalendarClock, Check, ChevronRight, Copy, MapPin, MessageSquare, Phone, Search, Undo2 } from 'lucide-react';
 import { useApp } from '../data/store';
 import { marginOf } from '../lib/costing';
-import { addDays, longDate, peso, prettyDate, todayISO, iso } from '../lib/format';
+import { addDays, clock, longDate, peso, prettyDate, todayISO, iso } from '../lib/format';
+import { AdminHeader, DeliveredBanner, SAT, Stars, ratingWord } from '../ui/blocks';
 import { Calendar, Empty, Pill, Sheet, StoredImage, Tag, TimeChips, TopBar } from '../ui/kit';
 import { OrderTracker, STATUS_FLOW, STATUS_LABEL, StatusStage } from '../ui/Anim';
 import type { DayInfo, Order, OrderStatus, PayStatus } from '../types';
@@ -22,7 +23,7 @@ export function OrderQueue({ nav }: { nav: Nav }) {
   const list = useMemo(() => { const t = FILTERS.find(x => x.id === f)!.test; const s = q.trim().toLowerCase(); return snap.orders.filter(o => t(o) && (!s || o.code.toLowerCase().includes(s) || o.customerName.toLowerCase().includes(s) || o.mobile.includes(s))).sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate) || a.scheduledTime.localeCompare(b.scheduledTime)); }, [snap.orders, f, q]);
   return (
     <>
-      <TopBar title="Order Queue" />
+      <AdminHeader nav={nav} />
       <div className="scroll">
         <div className="relative"><Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-black/40" /><input className="input !pl-10" placeholder="Search order #, name, mobile" value={q} onChange={e => setQ(e.target.value)} /></div>
         <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">{FILTERS.map(x => <button key={x.id} className={'chip' + (f === x.id ? ' on' : '')} onClick={() => setF(x.id)}>{x.label} <span className="opacity-60">{snap.orders.filter(x.test).length}</span></button>)}</div>
@@ -78,12 +79,12 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
       await repo.setOrderStatus(o!.id, next);
     }, `${STATUS_LABEL[next]} ✓`);
   }
-  const call = o.mobile.replace(/[^\d+]/g, '');
+  const call = o.mobile.replace(/[^\d+]/g, ''); const fb = snap.feedback.find(f => f.orderId === o.id);
   return (
     <>
       <TopBar title={`Order #${o.code.slice(-12)}`} onBack={back} right={<Pill status={o.status} />} />
       <div className="scroll">
-        <StatusStage status={o.status} />
+        {o.status === 'delivered' ? <DeliveredBanner rating={fb?.rating} /> : <StatusStage status={o.status} />}
         {o.status !== 'cancelled' && <div className="mt-3"><OrderTracker status={o.status} /></div>}
 
         {!closed && next && <button className="btn mt-3" disabled={blocked} onClick={advance}>{verb[next]} <ChevronRight size={18} /></button>}
@@ -91,10 +92,18 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
         {!closed && <div className="mt-2 flex gap-2">{prev && o.status !== 'pending' && <button className="btn-line btn-sm" onClick={() => run(() => repo.setOrderStatus(o.id, prev), `Back to ${STATUS_LABEL[prev]}`)}><Undo2 size={15} /> Back a step</button>}
           <button className="btn-danger btn-sm ml-auto" onClick={() => { if (confirm('Cancel this order?')) void run(() => repo.cancelOrder(o.id), 'Order cancelled'); }}>Cancel order</button></div>}
 
-        <div className="card mt-4"><b>Customer</b><p className="mt-1 text-[16px] font-bold">{o.customerName}</p>
+        <div className="card mt-4"><small className="text-[11px] font-bold uppercase tracking-wider text-[color:var(--muted)]">Customer</small><p className="mt-0.5 font-display text-[22px] font-bold">{o.customerName}</p>
           <a href={`tel:${call}`} className="mt-1 flex items-center gap-2 text-[14px] text-blue-700"><Phone size={15} />{o.mobile}</a>
           <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address)}`} target="_blank" rel="noreferrer" className="mt-1 flex items-start gap-2 text-[14px]"><MapPin size={15} className="mt-0.5 flex-none" />{o.address}</a>
-          <div className="mt-3 flex gap-2"><button className="btn-line btn-sm" onClick={() => { void navigator.clipboard?.writeText(`${o.customerName}\n${o.mobile}\n${o.address}`); toast('Delivery details copied', 'ok'); }}><Copy size={14} /> Copy</button><button className="btn-line btn-sm" onClick={() => nav.go({ orderId: null, tab: 'more', more: 'messages', thread: o.customerId })}><MessageSquare size={14} /> Message</button></div></div>
+          <div className="mt-3 grid grid-cols-2 gap-2"><button className="btn-line btn-sm" onClick={() => { void navigator.clipboard?.writeText(`${o.customerName}\n${o.mobile}\n${o.address}`); toast('Delivery details copied', 'ok'); }}><Copy size={14} /> Copy</button><button className="btn-line btn-sm" onClick={() => nav.go({ orderId: null, tab: 'more', more: 'messages', thread: o.customerId })}><MessageSquare size={14} /> Message</button></div></div>
+
+        {o.status === 'delivered' && (
+          <div className="card mt-3 !border-[#F7DFA6] !bg-[#FFF8E8]">
+            <div className="flex items-center justify-between"><b className="font-display text-[16px]">⭐ Customer Feedback & Ratings</b><Tag tone={fb ? 'green' : 'gold'}>{fb ? '✓ Submitted' : 'Waiting'}</Tag></div>
+            {fb ? <div className="mt-2 flex items-center gap-3"><div className="text-center"><span className="text-[40px]">{SAT[fb.satisfaction].emoji}</span><small className="block text-[11px] font-extrabold text-green-700">{SAT[fb.satisfaction].label}</small></div>
+              <div className="flex-1 text-center"><Stars value={fb.rating} size={20} /><b className="block text-[18px]">{fb.rating.toFixed(1)} / 5.0</b><i className="font-display text-[15px] font-bold text-gold-dark">{ratingWord(fb.rating)}</i></div></div> : <p className="mt-1 text-[13px] text-[color:var(--muted)]">The customer has not rated this order yet.</p>}
+            {fb?.comment && <p className="mt-2 rounded-xl bg-white p-2.5 text-[13px] italic">“{fb.comment}” <small className="not-italic text-[color:var(--muted)]">· {prettyDate(fb.createdAt.slice(0, 10))} {clock(fb.createdAt)}</small></p>}
+          </div>)}
 
         <div className="card mt-3"><div className="flex items-center justify-between"><b>Schedule</b><Tag tone={o.scheduleStatus === 'confirmed' ? 'green' : o.scheduleStatus === 'requested' ? 'gold' : 'red'}>{o.scheduleStatus.replace('_', ' ')}</Tag></div>
           <p className="mt-1">{longDate(o.scheduledDate)} · {o.scheduledTime}</p>

@@ -7,7 +7,7 @@ import { errMsg } from '../lib/format';
 import { FALLBACK_UPLOAD_MB } from '../env';
 import { STATUS_LABEL } from '../ui/Anim';
 
-const EMPTY: Snapshot = { menu: [], ingredients: [], recipes: [], expenses: [], orders: [], customers: [], messages: [], settings: { businessName: 'EatMate Bollima', gcashNumber: '', defaultCapacity: 5, deliveryFee: 30, targetMarginPct: 60, maxUploadMb: FALLBACK_UPLOAD_MB, bannerPath: null, bannerTitle: 'Delicious Food Delivered to You!', bannerSubtitle: 'Good Food. Good Mood.' } };
+const EMPTY: Snapshot = { menu: [], ingredients: [], recipes: [], expenses: [], orders: [], customers: [], messages: [], settings: { businessName: 'EatMate Bollima', gcashNumber: '', defaultCapacity: 5, deliveryFee: 30, targetMarginPct: 60, maxUploadMb: FALLBACK_UPLOAD_MB, bannerPath: null, bannerTitle: 'Delicious Food Delivered to You!', bannerSubtitle: 'Good Food. Good Mood.' }, feedback: [] };
 export interface Toast { id: number; text: string; kind: 'ok' | 'err' | 'info' }
 interface Draft { draft: OrderDraft; at: number; total: number; summary: string; customerId: string }
 
@@ -34,8 +34,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [readMap, setReadMap] = useState<Record<string, string>>({});
   const seq = useRef(0); const snapRef = useRef<Snapshot>(EMPTY); const viewing = useRef<string | null>(null);
   const seenMsgs = useRef<Set<string> | null>(null); const seenOrders = useRef<Map<string, string> | null>(null);
-  const profRef = useRef<Profile | null>(null);
-  profRef.current = profile; snapRef.current = snap;
+  const profRef = useRef<Profile | null>(null); const readMapRef = useRef<Record<string, string>>({});
+  profRef.current = profile; snapRef.current = snap; readMapRef.current = readMap;
 
   const toast = useCallback((text: string, kind: Toast['kind'] = 'info') => {
     const id = ++seq.current; setToasts(t => [...t, { id, text, kind }]);
@@ -100,9 +100,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       markingRead.current.add(thread);
       void repo.markThreadRead(thread).catch(() => { /* offline: retried next time */ }).finally(() => markingRead.current.delete(thread));
     }
+    const nowIso = new Date().toISOString(); setSnap(sn => sn.messages.some(m => m.customerId === thread && m.senderRole !== myRole && !m.readAt && !m.deleted) ? { ...sn, messages: sn.messages.map(m => m.customerId === thread && m.senderRole !== myRole && !m.readAt && !m.deleted ? { ...m, readAt: nowIso } : m) } : sn);
     setReadMap(prev => { if (prev[thread] === last) return prev; const next = { ...prev, [thread]: last }; try { localStorage.setItem('eatmate-read-' + me, JSON.stringify(next)); } catch { /* ignore */ } return next; });
   }, []);
-  const unread = useCallback((thread: string) => snap.messages.filter(m => m.customerId === thread && m.senderRole !== profile?.role && m.createdAt > (readMap[thread] || '')).length, [snap.messages, profile?.role, readMap]);
+  const unread = useCallback((thread: string) => snap.messages.filter(m => m.customerId === thread && m.senderRole !== profile?.role && !m.deleted && !m.readAt && m.createdAt > (readMap[thread] || '')).length, [snap.messages, profile?.role, readMap]);
   const totalUnread = useMemo(() => [...new Set(snap.messages.map(m => m.customerId))].reduce((a, t) => a + unread(t), 0), [snap.messages, unread]);
   const setViewing = useCallback((t: string | null) => { viewing.current = t; }, []);
 
@@ -113,7 +114,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     else {
       const fresh = snap.messages.filter(m => !seenMsgs.current!.has(m.id));
       fresh.forEach(m => seenMsgs.current!.add(m.id));
-      const incoming = fresh.filter(m => m.senderRole !== profile.role && m.customerId !== viewing.current);
+      const notified = (() => { try { return new Set<string>(JSON.parse(localStorage.getItem('eatmate-notified-' + profile.id) || '[]')); } catch { return new Set<string>(); } })();
+      const incoming = fresh.filter(m => m.senderRole === (profile.role === 'admin' ? 'client' : 'admin') && !m.deleted && !m.readAt && m.createdAt > (readMapRef.current[m.customerId] || '') && m.customerId !== viewing.current && !notified.has(m.id));
+      if (incoming.length) { incoming.forEach(m => notified.add(m.id)); try { localStorage.setItem('eatmate-notified-' + profile.id, JSON.stringify([...notified].slice(-200))); } catch { /* ignore */ } }
       if (incoming.length) {
         const m = incoming[incoming.length - 1];
         const who = profile.role === 'admin' ? (snap.customers.find(c => c.id === m.customerId)?.fullName ?? snap.orders.find(o => o.customerId === m.customerId)?.customerName ?? 'Customer') : 'EatMate Store';

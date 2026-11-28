@@ -54,7 +54,7 @@ body { background:#1a0d05; color:#2B1408; font-family:'DM Sans',system-ui,Roboto
   .toast.ok { background:#14532d; border-color:#2f9e5a; } .toast.err { background:#7f1d1d; border-color:#d9483b; }
   .bar { @apply h-2.5 overflow-hidden rounded-full bg-black/10; } .bar > i { @apply block h-full rounded-full; background:linear-gradient(90deg,#FF8A2A,#F0560E); }
   .stage { @apply relative overflow-hidden rounded-[26px] text-center; background:radial-gradient(120% 90% at 50% 0%,#6b2d0a 0%,#24110a 70%); box-shadow:0 10px 26px rgba(120,45,5,.35); }
-  .admin .topbar h1::after { content:'ADMIN'; margin-left:8px; padding:3px 8px; border-radius:99px; background:#2B1408; color:#FFB36B; font:800 9px 'DM Sans',sans-serif; letter-spacing:.14em; vertical-align:middle; }
+  .admin .topbar h1:not(.plain)::after { content:'ADMIN'; margin-left:8px; padding:3px 8px; border-radius:99px; background:#2B1408; color:#FFB36B; font:800 9px 'DM Sans',sans-serif; letter-spacing:.14em; vertical-align:middle; }
 }
 
 /* ---------- animations ---------- */

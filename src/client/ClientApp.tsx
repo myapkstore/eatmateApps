@@ -29,7 +29,7 @@ export default function ClientApp() {
         <Banner />
         <div className="relative flex min-h-0 flex-1 flex-col">
           {orderId ? <OrderDetail id={orderId} onBack={() => setOrderId(null)} onChat={() => { setOrderId(null); setTab('chat'); }} />
-            : tab === 'home' ? <Home cart={cart} setCart={setCart} openCart={() => setCheckout(true)} openOrder={o => { setTab('orders'); setOrderId(o.id); }} />
+            : tab === 'home' ? <Home cart={cart} setCart={setCart} openCart={() => setCheckout(true)} openOrder={o => { setTab('orders'); setOrderId(o.id); }} openChat={() => setTab('chat')} />
             : tab === 'orders' ? <Orders onOpen={o => setOrderId(o.id)} />
             : tab === 'chat' ? <Chat orderId={null} /> : <ProfileScreen />}
           {checkout && <Checkout cart={cart} setCart={setCart} onClose={() => setCheckout(false)} onPlaced={o => { setCheckout(false); setTab('orders'); setOrderId(o?.id ?? null); }} />}

@@ -35,19 +35,21 @@ function seed(): DB {
       id: 'o-' + k + '-' + j, code: `EMB${addDays(t, -k).replaceAll('-', '')}-${String(j + 1).padStart(3, '0')}`, customerId: customer.id, customerName: customer.fullName, mobile: customer.mobile, address: customer.address,
       scheduledDate: addDays(t, -k), scheduledTime: '10:00 AM', proposedDate: null, proposedTime: null, status: k === 0 && j === 0 ? 'preparing' : k === 0 ? 'pending' : 'delivered',
       scheduleStatus: k === 0 && j > 0 ? 'requested' : 'confirmed', paymentMethod: (['gcash', 'cash', 'cod'] as const)[(n + j) % 3], paymentStatus: k === 0 ? 'unpaid' : 'paid', paymentProofPath: null,
-      subtotal: sub, deliveryFee: 30, total: sub + 30, cogs: c * qty, note: '', createdAt: new Date(Date.now() - k * 864e5).toISOString(),
+      subtotal: sub, deliveryFee: 30, total: sub + 30, cogs: c * qty, note: '', createdAt: new Date(Date.now() - k * 864e5).toISOString(), deliveredAt: k === 0 ? null : new Date(Date.now() - k * 864e5 + 36e5).toISOString(),
       items: [{ menuItemId: mm.id, name: mm.name, qty, unitPrice: mm.price, unitCost: c }],
     });
   }
+  const sat = ['satisfied', 'love', 'good'] as const; const words = ['Masarap ang pagkain at mabilis ang delivery!', 'Sarap at sulit! ❤️', 'Masarap at mabilis ang delivery. 👍', 'Mainit pa ang dumating, salamat!'];
+  const feedback = orders.filter(o => o.status === 'delivered').slice(0, 5).map((o, i) => ({ orderId: o.id, customerId: o.customerId, customerName: o.customerName, rating: i === 3 ? 4 : 5, satisfaction: sat[i % 3], comment: words[i % 4], createdAt: o.deliveredAt ?? o.createdAt }));
   return {
     users: [{ email: admin.email, password: 'admin123', profile: admin }, { email: customer.email, password: 'client123', profile: customer }], session: null,
-    snap: { menu, ingredients: ing, recipes, expenses: [{ id: 'e1', spentOn: addDays(t, -3), label: 'LPG refill', category: 'Utilities', amount: 950 }, { id: 'e2', spentOn: addDays(t, -1), label: 'Packaging (boxes)', category: 'Supplies', amount: 620 }], orders, messages: [{ id: 'g1', customerId: customer.id, orderId: null, senderRole: 'admin', body: 'Welcome to EatMate Bollima! How can we help with your order?', createdAt: new Date().toISOString(), readAt: null, deleted: false, reactions: {} }], settings: { businessName: 'EatMate Bollima', gcashNumber: '0917 123 4567', defaultCapacity: 5, deliveryFee: 30, targetMarginPct: 60, maxUploadMb: 3, bannerPath: null, bannerTitle: 'Delicious Food Delivered to You!', bannerSubtitle: 'Good Food. Good Mood.' } },
+    snap: { menu, ingredients: ing, recipes, expenses: [{ id: 'e1', spentOn: addDays(t, -3), label: 'LPG refill', category: 'Utilities', amount: 950 }, { id: 'e2', spentOn: addDays(t, -1), label: 'Packaging (boxes)', category: 'Supplies', amount: 620 }], orders, messages: [{ id: 'g1', customerId: customer.id, orderId: null, senderRole: 'admin', body: 'Welcome to EatMate Bollima! How can we help with your order?', createdAt: new Date().toISOString(), readAt: null, deleted: false, reactions: {} }], settings: { businessName: 'EatMate Bollima', gcashNumber: '0917 123 4567', defaultCapacity: 5, deliveryFee: 30, targetMarginPct: 60, maxUploadMb: 3, bannerPath: null, bannerTitle: 'Delicious Food Delivered to You!', bannerSubtitle: 'Good Food. Good Mood.' }, feedback },
     days: {},
   };
 }
 
 let db: DB | null = null;
-async function get(): Promise<DB> { if (!db) db = (await idbGet<DB>('kv', KEY)) ?? seed(); return db; }
+async function get(): Promise<DB> { if (!db) db = (await idbGet<DB>('kv', KEY)) ?? seed(); db.snap.feedback ??= []; return db; }
 async function save() { if (db) await idbPut('kv', KEY, db); listeners.forEach(f => f()); }
 
 const dayOf = (d: DB, day: string) => d.days[day] ?? { capacity: d.snap.settings.defaultCapacity, closed: false };
@@ -83,7 +85,7 @@ export function createDemoRepo(): Repo {
       return {
         ...d.snap, settings: { ...d.snap.settings }, orders: d.snap.orders.filter(o => admin || o.customerId === profile.id).map(strip).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
         messages: d.snap.messages.filter(m => admin || m.customerId === profile.id), customers: admin ? d.users.filter(u => u.profile.role === 'client').map(u => u.profile) : [],
-        ingredients: admin ? d.snap.ingredients : [], recipes: admin ? d.snap.recipes : [], expenses: admin ? d.snap.expenses : [],
+        feedback: d.snap.feedback, ingredients: admin ? d.snap.ingredients : [], recipes: admin ? d.snap.recipes : [], expenses: admin ? d.snap.expenses : [],
       };
     },
     async availability(from, to) {
@@ -107,11 +109,11 @@ export function createDemoRepo(): Repo {
       const o: Order = {
         id: 'k-' + dr.key, code: `${prefix}-${String(d.snap.orders.filter(x => x.code.startsWith(prefix)).length + 1).padStart(3, '0')}`, customerId: u.profile.id, customerName: u.profile.fullName, mobile: u.profile.mobile, address: u.profile.address,
         scheduledDate: dr.date, scheduledTime: dr.time, proposedDate: null, proposedTime: null, status: 'pending', scheduleStatus: sched, paymentMethod: dr.method, paymentStatus: dr.proofPath ? 'pending_verification' : 'unpaid', paymentProofPath: dr.proofPath ?? null,
-        subtotal: sub, deliveryFee: d.snap.settings.deliveryFee, total: sub + d.snap.settings.deliveryFee, cogs: items.reduce((a, i) => a + i.qty * i.unitCost, 0), note: dr.note, createdAt: new Date().toISOString(), items,
+        subtotal: sub, deliveryFee: d.snap.settings.deliveryFee, total: sub + d.snap.settings.deliveryFee, cogs: items.reduce((a, i) => a + i.qty * i.unitCost, 0), note: dr.note, createdAt: new Date().toISOString(), deliveredAt: null, items,
       };
       d.snap.orders.unshift(o); await save(); return o;
     },
-    async setOrderStatus(id, s: OrderStatus) { const d = await get(); find(d, id).status = s; await save(); },
+    async setOrderStatus(id, s: OrderStatus) { const d = await get(); const o = find(d, id); o.status = s; o.deliveredAt = s === 'delivered' ? (o.deliveredAt ?? new Date().toISOString()) : null; await save(); },
     async setPaymentStatus(id, s) { const d = await get(); find(d, id).paymentStatus = s; await save(); },
     async attachProof(id, path) { const d = await get(); const o = find(d, id); o.paymentProofPath = path; o.paymentStatus = 'pending_verification'; await save(); },
     async proposeReschedule(id, date, time) { const d = await get(); const o = find(d, id); o.proposedDate = date; o.proposedTime = time; o.scheduleStatus = 'for_negotiation'; await save(); },
@@ -134,6 +136,13 @@ export function createDemoRepo(): Repo {
       if (m.id) Object.assign(d.snap.menu.find(x => x.id === m.id)!, m);
       else d.snap.menu.push({ ...m, id: uid(), sortOrder: d.snap.menu.length + 1 });
       await save();
+    },
+    async deleteMenuItem(id) { const d = await get(); d.snap.menu = d.snap.menu.filter(m => m.id !== id); d.snap.recipes = d.snap.recipes.filter(r => r.menuItemId !== id); await save(); },
+    async submitFeedback(orderId, f) {
+      const d = await get(); const u = await me(); const o = find(d, orderId);
+      if (!u || o.customerId !== u.profile.id) throw new Error('Not your order.'); if (o.status !== 'delivered') throw new Error('You can rate an order after it is delivered.');
+      if (d.snap.feedback.some(x => x.orderId === orderId)) throw new Error('You already rated this order.');
+      d.snap.feedback.unshift({ orderId, customerId: u.profile.id, customerName: u.profile.fullName.trim().replace(/^(\S+)\s+.*?(\S)\S*$/, '$1 $2.'), rating: Math.min(5, Math.max(1, Math.round(f.rating))), satisfaction: f.satisfaction, comment: f.comment.trim().slice(0, 300), createdAt: new Date().toISOString() }); await save();
     },
     async saveIngredient(i) { const d = await get(); if (i.id) Object.assign(d.snap.ingredients.find(x => x.id === i.id)!, i); else d.snap.ingredients.push({ ...i, id: uid() }); await save(); },
     async deleteIngredient(id) {

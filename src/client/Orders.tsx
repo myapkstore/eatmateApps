@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { CalendarDays, Clock, Loader2, MessageCircle, ReceiptText, WifiOff } from 'lucide-react';
+import { CalendarDays, Clock, Loader2, MapPin, Truck, MessageCircle, ReceiptText, WifiOff } from 'lucide-react';
 import { useApp } from '../data/store';
 import { commitMedia } from '../lib/media';
 import { longDate, peso, prettyDate, clock } from '../lib/format';
-import { Empty, ImagePicker, Pill, Tag, TopBar } from '../ui/kit';
+import { Empty, Field, ImagePicker, Pill, Sheet, Tag, TopBar } from '../ui/kit';
+import { DeliveredBanner, SAT, Stars, ratingWord } from '../ui/blocks';
 import { OrderTracker, STATUS_FLOW, STATUS_LABEL, StatusStage } from '../ui/Anim';
-import type { Order, PayStatus } from '../types';
+import type { Order, PayStatus, Satisfaction } from '../types';
 
 const SCHED = { requested: ['gold', 'Requested'], confirmed: ['green', 'Confirmed'], for_negotiation: ['red', 'For Negotiation'] } as const;
 const PAYTXT: Record<PayStatus, [string, 'gold' | 'red' | 'green']> = { unpaid: ['Unpaid', 'gold'], pending_verification: ['Verifying payment', 'gold'], paid: ['Paid', 'green'], refunded: ['Refunded', 'red'] };
@@ -40,12 +41,25 @@ export function Orders({ onOpen }: { onOpen: (o: Order) => void }) {
   );
 }
 
+function FeedbackSheet({ o, initial, onClose }: { o: Order; initial: number; onClose: () => void }) {
+  const { repo, run } = useApp(); const [rating, setRating] = useState(initial || 5); const [sat, setSat] = useState<Satisfaction>('satisfied'); const [text, setText] = useState(''); const [busy, setBusy] = useState(false);
+  return (
+    <Sheet title="Rate your order" onClose={onClose}>
+      <div className="text-center"><Stars value={rating} size={38} onChange={setRating} /><p className="mt-1 font-display text-[18px] font-bold text-gold-dark">{ratingWord(rating)}</p></div>
+      <p className="label">How was your food?</p>
+      <div className="grid grid-cols-3 gap-2">{(Object.keys(SAT) as Satisfaction[]).map(k => <button key={k} onClick={() => setSat(k)} className={'rounded-2xl border py-2.5 text-center text-[13px] font-bold ' + (sat === k ? 'border-gold bg-gold/10 text-gold-dark ring-2 ring-gold/30' : 'bg-white')}><span className="block text-[26px]">{SAT[k].emoji}</span>{SAT[k].label}</button>)}</div>
+      <Field label="Comment (optional)"><textarea className="input" rows={3} maxLength={300} value={text} onChange={e => setText(e.target.value)} placeholder="Tell us what you liked…" /></Field>
+      <button className="btn mt-5" disabled={busy} onClick={async () => { setBusy(true); await run(() => repo.submitFeedback(o.id, { rating, satisfaction: sat, comment: text }), 'Thank you for your feedback! 💛'); setBusy(false); onClose(); }}>{busy && <Loader2 size={18} className="animate-spin" />}Submit feedback</button>
+    </Sheet>
+  );
+}
+
 export function OrderDetail({ id, onBack, onChat }: { id: string; onBack: () => void; onChat: () => void }) {
   const { snap, repo, run, toast } = useApp();
-  const o = snap.orders.find(x => x.id === id); const [busy, setBusy] = useState(false); const [proof, setProof] = useState<string | null>(null);
+  const o = snap.orders.find(x => x.id === id); const [busy, setBusy] = useState(false); const [proof, setProof] = useState<string | null>(null); const [rate, setRate] = useState<number | null>(null);
   if (!o) return <><TopBar title="Order" onBack={onBack} /><div className="scroll"><Empty icon={<ReceiptText size={40} />} text="Order not found." /></div></>;
   const idx = STATUS_FLOW.indexOf(o.status); const [sTone, sText] = SCHED[o.scheduleStatus]; const [pText, pTone] = PAYTXT[o.paymentStatus];
-  const mine = snap.messages.filter(m => m.orderId === o.id).length;
+  const mine = snap.messages.filter(m => m.orderId === o.id).length; const fb = snap.feedback.find(f => f.orderId === o.id); const delivered = o.status === 'delivered';
 
   async function sendProof(path: string | null) {
     setProof(path); if (!path) return; setBusy(true);
@@ -57,8 +71,17 @@ export function OrderDetail({ id, onBack, onChat }: { id: string; onBack: () => 
     <>
       <TopBar title={`Order #${o.code.slice(-12)}`} onBack={onBack} />
       <div className="scroll">
-        <StatusStage status={o.status} />
+        {delivered ? <DeliveredBanner rating={fb?.rating} /> : <StatusStage status={o.status} />}
         {o.status !== 'cancelled' && <div className="mt-3"><OrderTracker status={o.status} /></div>}
+        {delivered && (<>
+          {fb ? (
+            <div className="card mt-3 text-center"><p className="font-display text-[18px] font-bold">Thanks for rating!</p><div className="mt-1"><Stars value={fb.rating} size={26} /></div><p className="mt-1 text-[13px] font-bold text-gold-dark">{SAT[fb.satisfaction].emoji} {SAT[fb.satisfaction].label} · {fb.rating.toFixed(1)} / 5.0 {ratingWord(fb.rating)}</p>{fb.comment && <p className="mx-auto mt-2 max-w-[280px] rounded-xl bg-[#FFF1E0] p-2.5 text-[13px] italic">“{fb.comment}”</p>}</div>
+          ) : (<>
+            <div className="card mt-3 text-center"><p className="font-display text-[20px] font-bold">Rate Your Order</p><p className="text-[12.5px] text-[color:var(--muted)]">How was your food?</p><div className="mt-2"><Stars value={0} size={36} onChange={n => setRate(n)} /></div></div>
+            <div className="card mt-3 flex items-center gap-3 !bg-[#FFF3D6]"><span className="text-[40px]">😋</span><div className="flex-1"><b className="block font-display text-[16px]">Your Food Satisfaction</b><small className="text-[12px] text-[color:var(--muted)]">Let us know how did we do!</small></div><button className="btn btn-sm" onClick={() => setRate(5)}>Give Feedback</button></div>
+          </>)}
+          <div className="card mt-3 flex items-center gap-3"><span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-gold/10 text-gold"><Truck size={26} /></span><div className="min-w-0 flex-1 text-[13px]"><b className="block text-[14px]">Delivery Info</b><span className="flex items-start gap-1"><MapPin size={12} className="mt-1 flex-none" /><span>Delivered to: <b>{o.customerName}</b></span></span><span className="block text-[12px] text-[color:var(--muted)]">Delivered at: {o.deliveredAt ? `${prettyDate(o.deliveredAt.slice(0, 10))} ${clock(o.deliveredAt)}` : prettyDate(o.scheduledDate)}</span></div><Tag tone="green">On Time</Tag></div>
+        </>)}
         {o.status !== 'cancelled' && (
           <div className="card mt-3">
             {STATUS_FLOW.map((s, i) => (
@@ -103,6 +126,7 @@ export function OrderDetail({ id, onBack, onChat }: { id: string; onBack: () => 
           {o.status === 'pending' && <button className="btn-danger btn-sm" onClick={() => { if (confirm('Cancel this order?')) void run(() => repo.cancelOrder(o.id), 'Order cancelled'); }}>Cancel</button>}
         </div>
       </div>
+      {rate !== null && <FeedbackSheet o={o} initial={rate} onClose={() => setRate(null)} />}
     </>
   );
 }

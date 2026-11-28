@@ -1,8 +1,9 @@
-import { AlertTriangle, Bell, CalendarClock, CreditCard, MessageSquare } from 'lucide-react';
+import { AlertTriangle, Bell, CalendarClock, ChefHat, ChevronRight, CheckCircle2, CookingPot, CreditCard, MessageSquare, Package, Percent, ShoppingCart, Star, TrendingUp, Bike } from 'lucide-react';
 import { useApp } from '../data/store';
 import { bucketOrders, marginOf, summary, unitCostOf } from '../lib/costing';
 import { longDate, peso, todayISO, pct } from '../lib/format';
-import { BarChart, Logo, Pill, TopBar } from '../ui/kit';
+import { BarChart, Pill } from '../ui/kit';
+import { AdminHeader, ChefHero, IconTile } from '../ui/blocks';
 import { FireAnim } from '../ui/Anim';
 import type { Nav } from './AdminApp';
 
@@ -29,13 +30,14 @@ export function Dashboard({ nav }: { nav: Nav }) {
 
   return (
     <>
-      <TopBar title="Dashboard" left={<Logo size={36} />} right={<span className="pill !bg-gold !text-ink">ADMIN</span>} />
-      <div className="scroll">
-        <p className="text-[12px] font-bold uppercase tracking-widest text-gold-dark">{longDate(today)}</p>
-        <h2 className="font-display text-[24px] font-bold">Good day, {profile?.fullName.split(' ')[0] || 'Admin'} ✦</h2>
+      <AdminHeader nav={nav} />
+      <div className="scroll !pt-4">
+        <ChefHero kicker={longDate(today)} name={`Good day, ${profile?.fullName.split(' ')[0] || 'Admin'}! 👋`} sub="Let’s make it a great day!" />
         <div className="mt-3 grid grid-cols-2 gap-3">
-          <div className="kpi"><small>Orders today</small><b>{day.orders}</b></div><div className="kpi green"><small>Sales today</small><b>{peso(day.revenue)}</b></div>
-          <div className="kpi blue"><small>Gross profit</small><b>{peso(day.gross)}</b></div><div className="kpi purple"><small>Margin</small><b>{pct(day.marginPct)}</b></div>
+          <div className="kpi"><div className="flex items-center gap-2"><ShoppingCart size={26} /><small>Orders today</small></div><b>{day.orders}</b></div>
+          <div className="kpi green"><div className="flex items-center gap-2"><span className="text-[24px] font-black leading-none">₱</span><small>Sales today</small></div><b>{peso(day.revenue)}</b></div>
+          <div className="kpi blue"><div className="flex items-center gap-2"><TrendingUp size={26} /><small>Gross profit</small></div><b>{peso(day.gross)}</b></div>
+          <div className="kpi purple"><div className="flex items-center gap-2"><Percent size={26} /><small>Margin</small></div><b>{pct(day.marginPct)}</b></div>
         </div>
 
         {alerts.length > 0 && <div className="card mt-4 !p-2">{alerts.map(a => <button key={a.text} onClick={a.go} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left active:bg-black/5"><span className="grid h-9 w-9 place-items-center rounded-full bg-ink text-gold">{a.icon}</span><span className="flex-1 text-[14px]"><b>{a.n}</b> {a.text}</span><span className="text-black/30">›</span></button>)}</div>}
@@ -47,14 +49,18 @@ export function Dashboard({ nav }: { nav: Nav }) {
           </div>
         )}
 
-        <div className="sect"><div><small>Last 7 days</small><h2>Sales Overview</h2></div><span className="text-[11px] text-[color:var(--muted)]"><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-gold" />Sales <i className="ml-2 mr-1 inline-block h-2 w-2 rounded-sm bg-ink" />Cost</span></div>
-        <div className="card"><BarChart data={week.map(b => ({ label: b.label, value: b.revenue, value2: b.cogs }))} /></div>
+        <div className="sect"><div><small>Last 7 days</small><h2>Sales Overview</h2></div><button onClick={() => nav.go({ tab: 'reports' })} className="inline-flex items-center text-[12px] font-bold text-gold-dark">View Details <ChevronRight size={14} /></button></div>
+        <div className="card"><p className="mb-1 text-right text-[11px] text-[color:var(--muted)]"><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-gold" />Sales <i className="ml-2 mr-1 inline-block h-2 w-2 rounded-sm bg-ink" />Cost</p><BarChart data={week.map(b => ({ label: b.label, value: b.revenue, value2: b.cogs }))} /></div>
 
-        <div className="sect"><div><small>Right now</small><h2>Order Status</h2></div></div>
-        <div className="grid grid-cols-3 gap-2.5">
-          {[['Pending', 'pending', '#fff3d6'], ['Ongoing', 'ongoing', '#dcebff'], ['Preparing', 'preparing', '#ffe3cf'], ['Packing', 'packing', '#f3e5ff'], ['Delivery', 'delivery', '#d8f3ff'], ['Delivered', 'delivered', '#d9f5e1']].map(([l, s, bg]) => (
-            <button key={s} onClick={() => nav.go({ tab: 'orders' })} className="rounded-2xl p-3 text-center" style={{ background: bg }}><b className="block text-[22px]">{count(s)}</b><small className="text-[11px] font-bold opacity-70">{l}</small></button>))}
+        <div className="sect"><div><small>Right now</small><h2>Order Status</h2></div><button onClick={() => nav.go({ tab: 'orders' })} className="inline-flex items-center text-[12px] font-bold text-gold-dark">View All <ChevronRight size={14} /></button></div>
+        <div className="card flex items-start justify-between !px-2.5 !py-3">
+          {([['Preparing', 'ongoing', <ChefHat size={22} />, 'amber'], ['Cooking', 'preparing', <CookingPot size={22} />, 'orange'], ['Packing', 'packing', <Package size={22} />, 'purple'], ['Delivering', 'delivery', <Bike size={22} />, 'blue'], ['Delivered', 'delivered', <CheckCircle2 size={22} />, 'green']] as const).map(([l, st, icon, tone], i) => (
+            <div key={st} className="flex flex-1 items-start">
+              <button onClick={() => nav.go({ tab: 'orders' })} className="flex flex-1 flex-col items-center gap-1"><span className="relative"><IconTile tone={tone} size={46}>{icon}</IconTile><i className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-extrabold not-italic text-white">{count(st)}</i></span><small className="text-[10.5px] font-bold">{l}</small></button>
+              {i < 4 && <ChevronRight size={14} className="mt-4 flex-none text-gold/70" />}
+            </div>))}
         </div>
+        <button onClick={() => nav.go({ tab: 'more', more: 'feedback' })} className="card mt-3 flex w-full items-center gap-3 text-left !p-3"><IconTile tone="amber" size={40}><Star size={20} /></IconTile><span className="flex-1"><b className="block text-[14px]">Delivery Feedback</b><small className="text-[12px] text-[color:var(--muted)]">{snap.feedback.length ? `${(snap.feedback.reduce((a, f) => a + f.rating, 0) / snap.feedback.length).toFixed(1)} avg · ${snap.feedback.length} reviews` : 'No reviews yet'}</small></span><ChevronRight size={18} className="text-black/30" /></button>
 
         <div className="sect"><div><small>Latest activity</small><h2>Recent Orders</h2></div></div>
         {snap.orders.slice(0, 5).map(o => (
