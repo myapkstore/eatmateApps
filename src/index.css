@@ -126,7 +126,7 @@ body { background:radial-gradient(ellipse at top,#9C5A27 0%,#6B3A18 45%,#4A260F 
 
 /* Shared compact order-history cards: client My Orders and admin Orders */
 .order-history-layout{display:flex;align-items:flex-start;gap:12px;padding:12px;}
-.order-history-photo{width:92px;min-width:92px;height:92px;border-radius:15px;border:1px solid #E9CBA9;background:#FFF1DF;object-fit:cover;}
+.order-history-photo{width:92px;min-width:92px;height:92px;border-radius:15px;border:1px solid #E9CBA9;background:#FFF1DF;object-fit:cover;margin-top:32px;}
 .order-history-content{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px;}
 .order-history-meta{display:flex;align-items:flex-start;gap:5px;font-size:12px;line-height:1.35;color:#68482E;min-width:0;}
 .order-history-meta b{font-weight:800;color:#57351E;flex:none;}
@@ -136,6 +136,6 @@ body { background:radial-gradient(ellipse at top,#9C5A27 0%,#6B3A18 45%,#4A260F 
 .order-card .order-list-actions{padding:0 12px 12px;}
 @media(max-width:370px){
   .order-history-layout{gap:9px;padding:10px;}
-  .order-history-photo{width:76px;min-width:76px;height:76px;}
+  .order-history-photo{width:76px;min-width:76px;height:76px;margin-top:29px;}
   .order-history-meta{font-size:11px;gap:3px;}
 }
