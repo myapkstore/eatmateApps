@@ -1,6 +1,6 @@
 import { AlertTriangle, Bell, CalendarClock, ChefHat, ChevronRight, CheckCircle2, CookingPot, CreditCard, MessageSquare, Package, Percent, ShoppingCart, Star, TrendingUp, Bike } from 'lucide-react';
 import { useApp } from '../data/store';
-import { bucketOrders, marginOf, summary, unitCostOf } from '../lib/costing';
+import { bucketOrders, marginOf, saleDate, summary, unitCostOf } from '../lib/costing';
 import { longDate, peso, todayISO, pct } from '../lib/format';
 import { BarChart, Pill } from '../ui/kit';
 import { AdminHeader, ChefHero, IconTile } from '../ui/blocks';
@@ -10,8 +10,9 @@ import type { Nav } from './AdminApp';
 export function Dashboard({ nav }: { nav: Nav }) {
   const { snap, profile, totalUnread } = useApp(); const today = todayISO();
   const day = summary(snap.orders, snap.expenses, today, today);
+  const todayOrders = snap.orders.filter(o => o.status !== 'cancelled' && (o.scheduledDate === today || (o.status === 'delivered' && saleDate(o) === today))).length;   // sales below only count delivered orders
   const open = snap.orders.filter(o => !['delivered', 'cancelled'].includes(o.status));
-  const count = (s: string) => snap.orders.filter(o => o.status === s && (s !== 'delivered' || o.scheduledDate === today)).length;
+  const count = (s: string) => snap.orders.filter(o => o.status === s && (s !== 'delivered' || saleDate(o) === today)).length;
   const week = bucketOrders(snap.orders, 'daily', today);
   const cooking = snap.orders.filter(o => o.status === 'preparing');
   const verify = snap.orders.filter(o => o.paymentStatus === 'pending_verification').length;
@@ -34,7 +35,7 @@ export function Dashboard({ nav }: { nav: Nav }) {
       <div className="scroll !pt-4">
         <ChefHero kicker={longDate(today)} name={`Good day, ${profile?.fullName.split(' ')[0] || 'Admin'}! 👋`} sub="Let’s make it a great day!" />
         <div className="mt-3 grid grid-cols-2 gap-3">
-          <div className="kpi"><div className="flex items-center gap-2"><ShoppingCart size={26} /><small>Orders today</small></div><b>{day.orders}</b></div>
+          <div className="kpi"><div className="flex items-center gap-2"><ShoppingCart size={26} /><small>Orders today</small></div><b>{todayOrders}</b></div>
           <div className="kpi green"><div className="flex items-center gap-2"><span className="text-[24px] font-black leading-none">₱</span><small>Sales today</small></div><b>{peso(day.revenue)}</b></div>
           <div className="kpi blue"><div className="flex items-center gap-2"><TrendingUp size={26} /><small>Gross profit</small></div><b>{peso(day.gross)}</b></div>
           <div className="kpi purple"><div className="flex items-center gap-2"><Percent size={26} /><small>Margin</small></div><b>{pct(day.marginPct)}</b></div>

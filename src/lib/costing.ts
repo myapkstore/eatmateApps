@@ -13,8 +13,12 @@ export function marginOf(price: number, cost: number): Margin {
 export const suggestedPrice = (cost: number, targetMarginPct: number) => (targetMarginPct >= 100 ? cost : cost / (1 - targetMarginPct / 100));
 
 export type Period = 'daily' | 'weekly' | 'monthly';
-export interface Bucketed { label: string; from: string; revenue: number; cogs: number; orders: number }
-const counted = (o: Order) => o.status !== 'cancelled';
+export interface Bucketed { label: string; from: string; to: string; revenue: number; cogs: number; orders: number }
+/** Sales are recorded when an order is DELIVERED (not when it is placed), so pending/cancelled orders never inflate the totals. */
+const counted = (o: Order) => o.status === 'delivered';
+const localISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** The day a sale belongs to: the day it was delivered. If the delivery time was not recorded, use the scheduled day but never a day in the future (an order can't be delivered tomorrow). */
+export const saleDate = (o: Order) => { if (o.deliveredAt) return localISO(new Date(o.deliveredAt)); const t = localISO(new Date()); return o.scheduledDate > t ? t : o.scheduledDate; };
 
 export function bucketOrders(orders: Order[], period: Period, today: string): Bucketed[] {
   const n = period === 'monthly' ? 6 : period === 'weekly' ? 8 : 7;
@@ -27,16 +31,16 @@ export function bucketOrders(orders: Order[], period: Period, today: string): Bu
     else { a.setMonth(t.getMonth() - k, 1); b.setMonth(t.getMonth() - k + 1, 0); }
     const f = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const from = f(a), to = f(b);
-    const list = orders.filter(o => counted(o) && o.scheduledDate >= from && o.scheduledDate <= to);
+    const list = orders.filter(o => counted(o) && saleDate(o) >= from && saleDate(o) <= to);
     out.push({
       label: period === 'daily' ? a.toLocaleDateString('en-US', { weekday: 'short' }) : period === 'weekly' ? `${a.getMonth() + 1}/${a.getDate()}` : a.toLocaleDateString('en-US', { month: 'short' }),
-      from, revenue: list.reduce((s, o) => s + o.total, 0), cogs: list.reduce((s, o) => s + o.cogs, 0), orders: list.length,
+      from, to, revenue: list.reduce((s, o) => s + o.total, 0), cogs: list.reduce((s, o) => s + o.cogs, 0), orders: list.length,
     });
   }
   return out;
 }
 export function summary(orders: Order[], expenses: Expense[], from: string, to: string) {
-  const list = orders.filter(o => counted(o) && o.scheduledDate >= from && o.scheduledDate <= to);
+  const list = orders.filter(o => counted(o) && saleDate(o) >= from && saleDate(o) <= to);
   const revenue = list.reduce((s, o) => s + o.total, 0);
   const cogs = list.reduce((s, o) => s + o.cogs, 0);
   const exp = expenses.filter(e => e.spentOn >= from && e.spentOn <= to).reduce((s, e) => s + e.amount, 0);

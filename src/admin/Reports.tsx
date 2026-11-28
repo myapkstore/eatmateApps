@@ -11,7 +11,7 @@ import type { Nav } from './AdminApp';
 export function Reports({ nav }: { nav: Nav }) {
   const { snap, toast } = useApp(); const [period, setPeriod] = useState<Period>('daily'); const today = todayISO();
   const buckets = useMemo(() => bucketOrders(snap.orders, period, today), [snap.orders, period, today]);
-  const from = buckets[0].from; const to = today;
+  const from = buckets[0].from; const to = buckets[buckets.length - 1].to;   // same range as the chart, so the totals always match the bars
   const s = useMemo(() => summary(snap.orders, snap.expenses, from, to), [snap.orders, snap.expenses, from, to]);
   const top = useMemo(() => topItems(s.list, snap.menu).slice(0, 6), [s.list, snap.menu]);
   const pay = (['gcash', 'cash', 'cod'] as const).map(m => { const l = s.list.filter(o => o.paymentMethod === m); return { m: m === 'cod' ? 'COD' : m === 'gcash' ? 'GCash' : 'Cash', n: l.length, amt: l.reduce((a, o) => a + o.total, 0) }; });
