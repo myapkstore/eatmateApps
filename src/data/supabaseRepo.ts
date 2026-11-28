@@ -17,6 +17,7 @@ const mapSettings = (r: any): Settings => ({
   businessName: r.business_name, gcashNumber: r.gcash_number, defaultCapacity: r.default_capacity, deliveryFee: num(r.delivery_fee),
   targetMarginPct: num(r.target_margin_pct ?? 60), maxUploadMb: r.max_upload_mb,
   bannerPath: r.banner_path ?? null, bannerTitle: r.banner_title ?? 'Delicious Food Delivered to You!', bannerSubtitle: r.banner_subtitle ?? 'Good Food. Good Mood.',
+  deliveredBannerPath: r.delivered_banner_path ?? null, chefPath: r.chef_path ?? null,
 });
 const mapFeedback = (r: any): Feedback => ({ orderId: r.order_id, customerId: r.customer_id, customerName: r.customer_name ?? 'Customer', rating: r.rating, satisfaction: r.satisfaction, comment: r.comment ?? '', createdAt: r.created_at });
 const ORDER_SELECT = '*, order_items(*, order_item_costs(unit_cost)), order_costs(cogs)';   // cost tables are admin-only (RLS): customers get null
@@ -140,6 +141,7 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
       ok(await sb.from('app_settings').update({ business_name: s.businessName, gcash_number: s.gcashNumber, default_capacity: s.defaultCapacity, delivery_fee: s.deliveryFee, target_margin_pct: s.targetMarginPct }).eq('id', 1));
       await rpc('set_upload_limit_mb', { p_mb: s.maxUploadMb });   // also updates the real bucket size limit
     },
+    async saveGraphics(g) { ok(await sb.from('app_settings').update({ delivered_banner_path: g.deliveredBannerPath, chef_path: g.chefPath }).eq('id', 1)); },
     async saveBanner(b) { ok(await sb.from('app_settings').update({ banner_path: b.path, banner_title: b.title, banner_subtitle: b.subtitle }).eq('id', 1)); },
     async uploadMedia(bucket: Bucket, path, blob) {
       const { error } = await sb.storage.from(bucket).upload(path, blob, { contentType: blob.type || 'image/webp', cacheControl: '31536000', upsert: false });

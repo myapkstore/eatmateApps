@@ -71,14 +71,14 @@ export function OrderDetail({ id, onBack, onChat }: { id: string; onBack: () => 
     <>
       <TopBar title={`Order #${o.code.slice(-12)}`} onBack={onBack} />
       <div className="scroll">
-        {delivered ? <DeliveredBanner rating={fb?.rating} /> : <StatusStage status={o.status} />}
+        {delivered ? <DeliveredBanner /> : <StatusStage status={o.status} />}
         {o.status !== 'cancelled' && <div className="mt-3"><OrderTracker status={o.status} /></div>}
         {delivered && (<>
           {fb ? (
             <div className="card mt-3 text-center"><p className="font-display text-[18px] font-bold">Thanks for rating!</p><div className="mt-1"><Stars value={fb.rating} size={26} /></div><p className="mt-1 text-[13px] font-bold text-gold-dark">{SAT[fb.satisfaction].emoji} {SAT[fb.satisfaction].label} · {fb.rating.toFixed(1)} / 5.0 {ratingWord(fb.rating)}</p>{fb.comment && <p className="mx-auto mt-2 max-w-[280px] rounded-xl bg-[#FFF1E0] p-2.5 text-[13px] italic">“{fb.comment}”</p>}</div>
           ) : (<>
             <div className="card mt-3 text-center"><p className="font-display text-[20px] font-bold">Rate Your Order</p><p className="text-[12.5px] text-[color:var(--muted)]">How was your food?</p><div className="mt-2"><Stars value={0} size={36} onChange={n => setRate(n)} /></div></div>
-            <div className="card mt-3 flex items-center gap-3 !bg-[#FFF3D6]"><span className="text-[40px]">😋</span><div className="flex-1"><b className="block font-display text-[16px]">Your Food Satisfaction</b><small className="text-[12px] text-[color:var(--muted)]">Let us know how did we do!</small></div><button className="btn btn-sm" onClick={() => setRate(5)}>Give Feedback</button></div>
+            <div className="card mt-3 flex items-center gap-3 !bg-[#FFF3D6]"><span className="text-[40px]">😋</span><div className="flex-1"><b className="block text-[15px] leading-tight">Your Food Satisfaction</b><small className="text-[12px] leading-tight text-[color:var(--muted)]">Let us know how we did!</small></div><button className="btn btn-sm" onClick={() => setRate(5)}>Give Feedback</button></div>
           </>)}
           <div className="card mt-3 flex items-center gap-3"><span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-gold/10 text-gold"><Truck size={26} /></span><div className="min-w-0 flex-1 text-[13px]"><b className="block text-[14px]">Delivery Info</b><span className="flex items-start gap-1"><MapPin size={12} className="mt-1 flex-none" /><span>Delivered to: <b>{o.customerName}</b></span></span><span className="block text-[12px] text-[color:var(--muted)]">Delivered at: {o.deliveredAt ? `${prettyDate(o.deliveredAt.slice(0, 10))} ${clock(o.deliveredAt)}` : prettyDate(o.scheduledDate)}</span></div><Tag tone="green">On Time</Tag></div>
         </>)}

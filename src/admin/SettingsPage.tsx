@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CloudUpload, Database, Trash2, ShieldCheck, Eye, EyeOff } from 'lucide-react';
+import { CloudUpload, Database, Trash2, ShieldCheck, Eye, EyeOff, Pencil } from 'lucide-react';
 import { useApp } from '../data/store';
 import { cacheStats, clearMediaCache, commitMedia, flushUploads, mb } from '../lib/media';
 import { APP_VERSION } from '../env';
@@ -33,7 +33,8 @@ function PublishUpdate() {
 }
 
 export function SettingsPage({ nav }: { nav: Nav }) {
-  const { snap, repo, run, signOut, toast, online, refresh } = useApp(); const [bn, setBn] = useState({ path: snap.settings.bannerPath, title: snap.settings.bannerTitle, subtitle: snap.settings.bannerSubtitle }); const [bnBusy, setBnBusy] = useState(false); const [code, setCode] = useState(''); const [showCode, setShowCode] = useState(false);
+  const { snap, repo, run, signOut, toast, online, refresh } = useApp(); const [bn, setBn] = useState({ path: snap.settings.bannerPath, title: snap.settings.bannerTitle, subtitle: snap.settings.bannerSubtitle }); const [gx, setGx] = useState({ deliveredBannerPath: snap.settings.deliveredBannerPath, chefPath: snap.settings.chefPath }); const [gxEdit, setGxEdit] = useState<'delivered' | 'chef' | null>(null); const [gxBusy, setGxBusy] = useState(false);
+  const [bnBusy, setBnBusy] = useState(false); const [code, setCode] = useState(''); const [showCode, setShowCode] = useState(false);
   useEffect(() => { void repo.adminCode().then(setCode).catch(() => setCode('')); }, [repo]); const [s, setS] = useState(snap.settings); const [cache, setCache] = useState({ files: 0, bytes: 0, pending: 0 });
   useEffect(() => { void cacheStats().then(setCache); }, []);
   const n = (k: keyof typeof s) => (e: React.ChangeEvent<HTMLInputElement>) => setS({ ...s, [k]: Number(e.target.value) });
@@ -73,6 +74,26 @@ export function SettingsPage({ nav }: { nav: Nav }) {
             try { if (bn.path && bn.path !== snap.settings.bannerPath) await commitMedia(repo, 'menu-images', bn.path); await repo.saveBanner(bn); await refresh(); toast('Banner saved ✓', 'ok'); }
             catch (e) { toast(e instanceof Error ? e.message : 'Could not save banner', 'err'); } finally { setBnBusy(false); }
           }}>Save banner</button>
+        </div>
+        <div className="card mt-4">
+          <b className="font-display text-[17px]">App graphics</b>
+          <p className="mt-1 text-[12.5px] text-[color:var(--muted)]">Tap the pencil to replace the built-in artwork with your own picture. Remove it to go back to the default.</p>
+          {([['delivered', 'Delivered banner', 'Shown when an order is delivered. Wide picture (about 2:1). Leave the stars out — the app adds them for you on the admin side.', 'deliveredBannerPath'], ['chef', 'Chef character', 'Transparent PNG/WebP works best. Used on the welcome card, dashboard and Delivered banner.', 'chefPath']] as const).map(([k, title, hint, key]) => (
+            <div key={k} className="mt-4 border-t pt-3" style={{ borderColor: 'var(--line)' }}>
+              <div className="flex items-center justify-between"><b className="text-[14px]">{title}</b><button type="button" aria-label={`Edit ${title}`} className="iconbtn !h-9 !w-9" onClick={() => setGxEdit(gxEdit === k ? null : k)}><Pencil size={16} /></button></div>
+              <div className="mt-2 grid min-h-[90px] place-items-center overflow-hidden rounded-xl bg-[repeating-conic-gradient(#f3e6d4_0%_25%,#fff_0%_50%)] [background-size:16px_16px]">
+                {gx[key] ? <StoredImage bucket="menu-images" path={gx[key]} className="block max-h-[190px] w-full !object-contain" alt={title} /> : <span className="py-6 text-[12.5px] font-semibold text-[color:var(--muted)]">Using the built-in design</span>}
+              </div>
+              <p className="mt-1.5 text-[11.5px] leading-snug text-[color:var(--muted)]">{hint}</p>
+              {gxEdit === k && <div className="mt-2"><ImagePicker bucket="menu-images" value={gx[key]} onChange={p => setGx({ ...gx, [key]: p })} label={gx[key] ? 'Change picture' : 'Choose picture'} natural /></div>}
+            </div>))}
+          <button className="btn btn-sm mt-4" disabled={gxBusy} onClick={async () => {
+            setGxBusy(true);
+            try {
+              for (const [k, old] of [['deliveredBannerPath', snap.settings.deliveredBannerPath], ['chefPath', snap.settings.chefPath]] as const) if (gx[k] && gx[k] !== old) await commitMedia(repo, 'menu-images', gx[k]!);
+              await repo.saveGraphics(gx); await refresh(); setGxEdit(null); toast('Graphics saved ✓', 'ok');
+            } catch (e) { toast(e instanceof Error ? e.message : 'Could not save graphics', 'err'); } finally { setGxBusy(false); }
+          }}>Save graphics</button>
         </div>
         <div className="card mt-4">
           <div className="row"><ShieldCheck size={20} className="text-gold-dark" /><div className="flex-1"><b>Admin access</b><p className="text-[12.5px] text-[color:var(--muted)]">Give this code to someone you trust. They register in the Admin app and enter it. It changes automatically after each use.</p></div></div>

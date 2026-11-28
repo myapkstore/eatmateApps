@@ -26,7 +26,7 @@ export interface Order {
 export interface Feedback { orderId: string; customerId: string; customerName: string; rating: number; satisfaction: Satisfaction; comment: string; createdAt: string }
 export interface DayInfo { day: string; capacity: number; booked: number; closed: boolean }
 export interface Message { id: string; customerId: string; orderId: string | null; senderRole: Role; body: string; createdAt: string; readAt: string | null; deleted: boolean; reactions: Record<string, string> }
-export interface Settings { businessName: string; gcashNumber: string; defaultCapacity: number; deliveryFee: number; targetMarginPct: number; maxUploadMb: number; bannerPath: string | null; bannerTitle: string; bannerSubtitle: string }
+export interface Settings { businessName: string; gcashNumber: string; defaultCapacity: number; deliveryFee: number; targetMarginPct: number; maxUploadMb: number; bannerPath: string | null; bannerTitle: string; bannerSubtitle: string; deliveredBannerPath: string | null; chefPath: string | null }
 export interface Snapshot {
   menu: MenuItem[]; ingredients: Ingredient[]; recipes: RecipeLine[]; expenses: Expense[];
   orders: Order[]; customers: Profile[]; messages: Message[]; settings: Settings; feedback: Feedback[];
@@ -74,6 +74,7 @@ export interface Repo {
   /** React with an emoji (same emoji again, or null, removes my reaction). */
   reactMessage(id: string, emoji: string | null): Promise<void>;
   saveSettings(s: Settings): Promise<void>;
+  saveGraphics(g: { deliveredBannerPath: string | null; chefPath: string | null }): Promise<void>;
   saveBanner(b: { path: string | null; title: string; subtitle: string }): Promise<void>;
   uploadMedia(bucket: Bucket, path: string, blob: Blob): Promise<void>;
   mediaUrl(bucket: Bucket, path: string): Promise<string | null>;

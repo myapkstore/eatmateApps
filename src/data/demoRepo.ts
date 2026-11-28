@@ -43,13 +43,13 @@ function seed(): DB {
   const feedback = orders.filter(o => o.status === 'delivered').slice(0, 5).map((o, i) => ({ orderId: o.id, customerId: o.customerId, customerName: o.customerName, rating: i === 3 ? 4 : 5, satisfaction: sat[i % 3], comment: words[i % 4], createdAt: o.deliveredAt ?? o.createdAt }));
   return {
     users: [{ email: admin.email, password: 'admin123', profile: admin }, { email: customer.email, password: 'client123', profile: customer }], session: null,
-    snap: { menu, ingredients: ing, recipes, expenses: [{ id: 'e1', spentOn: addDays(t, -3), label: 'LPG refill', category: 'Utilities', amount: 950 }, { id: 'e2', spentOn: addDays(t, -1), label: 'Packaging (boxes)', category: 'Supplies', amount: 620 }], orders, messages: [{ id: 'g1', customerId: customer.id, orderId: null, senderRole: 'admin', body: 'Welcome to EatMate Bollima! How can we help with your order?', createdAt: new Date().toISOString(), readAt: null, deleted: false, reactions: {} }], settings: { businessName: 'EatMate Bollima', gcashNumber: '0917 123 4567', defaultCapacity: 5, deliveryFee: 30, targetMarginPct: 60, maxUploadMb: 3, bannerPath: null, bannerTitle: 'Delicious Food Delivered to You!', bannerSubtitle: 'Good Food. Good Mood.' }, feedback },
+    snap: { menu, ingredients: ing, recipes, expenses: [{ id: 'e1', spentOn: addDays(t, -3), label: 'LPG refill', category: 'Utilities', amount: 950 }, { id: 'e2', spentOn: addDays(t, -1), label: 'Packaging (boxes)', category: 'Supplies', amount: 620 }], orders, messages: [{ id: 'g1', customerId: customer.id, orderId: null, senderRole: 'admin', body: 'Welcome to EatMate Bollima! How can we help with your order?', createdAt: new Date().toISOString(), readAt: null, deleted: false, reactions: {} }], settings: { businessName: 'EatMate Bollima', gcashNumber: '0917 123 4567', defaultCapacity: 5, deliveryFee: 30, targetMarginPct: 60, maxUploadMb: 3, bannerPath: null, bannerTitle: 'Delicious Food Delivered to You!', bannerSubtitle: 'Good Food. Good Mood.', deliveredBannerPath: null, chefPath: null }, feedback },
     days: {},
   };
 }
 
 let db: DB | null = null;
-async function get(): Promise<DB> { if (!db) db = (await idbGet<DB>('kv', KEY)) ?? seed(); db.snap.feedback ??= []; return db; }
+async function get(): Promise<DB> { if (!db) db = (await idbGet<DB>('kv', KEY)) ?? seed(); db.snap.feedback ??= []; db.snap.settings.deliveredBannerPath ??= null; db.snap.settings.chefPath ??= null; return db; }
 async function save() { if (db) await idbPut('kv', KEY, db); listeners.forEach(f => f()); }
 
 const dayOf = (d: DB, day: string) => d.days[day] ?? { capacity: d.snap.settings.defaultCapacity, closed: false };
@@ -173,6 +173,7 @@ export function createDemoRepo(): Repo {
       if (!emoji || emoji === cur) delete next[u.profile.id]; else next[u.profile.id] = emoji;
       m.reactions = next; await save();
     },
+    async saveGraphics(g) { const d = await get(); Object.assign(d.snap.settings, g); await save(); },
     async saveBanner(b) { const d = await get(); Object.assign(d.snap.settings, { bannerPath: b.path, bannerTitle: b.title, bannerSubtitle: b.subtitle }); await save(); },
     async saveSettings(s) { const d = await get(); Object.assign(d.snap.settings, s); await save(); },
     async uploadMedia() { /* demo: the phone cache IS the storage */ },

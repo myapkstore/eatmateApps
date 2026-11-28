@@ -84,7 +84,7 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
     <>
       <TopBar title={`Order #${o.code.slice(-12)}`} onBack={back} right={<Pill status={o.status} />} />
       <div className="scroll">
-        {o.status === 'delivered' ? <DeliveredBanner rating={fb?.rating} /> : <StatusStage status={o.status} />}
+        {o.status === 'delivered' ? <DeliveredBanner rating={fb?.rating} showStars /> : <StatusStage status={o.status} />}
         {o.status !== 'cancelled' && <div className="mt-3"><OrderTracker status={o.status} /></div>}
 
         {!closed && next && <button className="btn mt-3" disabled={blocked} onClick={advance}>{verb[next]} <ChevronRight size={18} /></button>}
@@ -107,7 +107,7 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
 
         {o.status === 'delivered' && (
           <div className="card mt-3 !border-[#F7DFA6] !bg-[#FFF8E8] !p-3">
-            <div className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-1.5 text-[15px] font-extrabold"><Star size={17} className="flex-none fill-[#FFB21A] text-[#F29A0E]" /><span className="truncate">Customer Feedback & Ratings</span></span><Tag tone={fb ? 'green' : 'gold'}>{fb ? '✓ Submitted' : 'Waiting'}</Tag></div>
+            <div className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-1.5 text-[13.5px] font-extrabold leading-tight"><Star size={17} className="flex-none fill-[#FFB21A] text-[#F29A0E]" /><span>Customer Feedback &amp; Ratings</span></span><Tag tone={fb ? 'green' : 'gold'}>{fb ? 'Submitted' : 'Waiting'}</Tag></div>
             {fb ? (<>
               <div className="mt-2 grid grid-cols-[72px_1fr] items-center gap-2">
                 <div className="text-center"><span className="block text-[38px] leading-none">{SAT[fb.satisfaction].emoji}</span><small className="mt-1 inline-block rounded-md bg-green-600 px-2 py-px text-[10px] font-extrabold text-white">{SAT[fb.satisfaction].label}</small></div>

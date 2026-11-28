@@ -4,8 +4,7 @@ import { useApp } from '../data/store';
 import { EMOJI, peso } from '../lib/format';
 import { Logo, Sheet, Stepper, StoredImage, TopBar } from '../ui/kit';
 import { StatusStage } from '../ui/Anim';
-import chef from '../assets/chef.png';
-import { NotifyBell } from '../ui/blocks';
+import { Chef, NotifyBell } from '../ui/blocks';
 import type { MenuItem, Order } from '../types';
 
 export type Cart = Record<string, number>;
@@ -49,7 +48,7 @@ export function Home({ cart, setCart, openCart, openOrder, openChat }: { cart: C
         )}
 
         <div className="relative mt-4 flex items-center overflow-visible rounded-[22px] py-3 pl-1 pr-4" style={{ background: 'linear-gradient(100deg,#FFF3CF 0%,#FFE9B8 55%,#FFF4DA 100%)', border: '1px solid #F7DFA6', boxShadow: '0 6px 16px rgba(190,120,20,.14)' }}>
-          <img src={chef} alt="" aria-hidden="true" className="-my-4 h-auto w-[142px] flex-none select-none" draggable={false} />
+          <Chef className="-my-4 h-auto w-[142px] flex-none" />
           <div className="relative min-w-0 flex-1 pl-1 text-center">
             <div className="font-display text-[22px] font-bold leading-none text-ink">Welcome back,</div>
             <div className="relative mx-auto mt-0.5 inline-block font-display text-[40px] font-black italic leading-none text-[#D91E18]" style={{ textShadow: '0 2px 0 rgba(255,255,255,.7)' }}>

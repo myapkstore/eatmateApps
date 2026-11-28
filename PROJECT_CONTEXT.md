@@ -65,3 +65,5 @@ Inspect the existing repository first. Preserve completed screens and approved v
 - Menu admin: full CRUD (add, edit, delete), categories are dynamic (type a new one, rename from the Edit chip), search + category filter.
 - Chat: unread badge uses server read state + local marker; popups fire once per message and never for read messages.
 - `src/ui/Anim.tsx` (animated icons) intentionally unchanged.
+- Settings > App graphics (pencil edit): owner can replace the Delivered banner and the chef character. Needs `supabase/migrations/0010_custom_graphics.sql` (also appended to setup_all.sql).
+- Status pills get a green check circle (Delivered, Paid, Confirmed, On Time, Submitted). Tailwind safelist added for the `p-*` status classes.

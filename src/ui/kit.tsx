@@ -36,8 +36,10 @@ export function TopBar({ title, onBack, right, left }: { title: string; onBack?:
   );
 }
 
-export function Pill({ status }: { status: OrderStatus }) { return <span className={`pill p-${status}`}>{STATUS_LABEL[status]}</span>; }
-export const Tag = ({ tone, children }: { tone: 'gold' | 'red' | 'green'; children: ReactNode }) => <span className={`pill p-${tone}`}>{children}</span>;
+/** Green circle with a white check: used on every "good" status (Delivered, Paid, Confirmed, On Time, Submitted). */
+export const CheckDot = ({ size = 15 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true" className="flex-none"><circle cx="10" cy="10" r="10" fill="#1FA84F" /><path d="M5.5 10.4l3 3 6-6.4" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+export function Pill({ status }: { status: OrderStatus }) { return <span className={`pill inline-flex items-center gap-1 p-${status}`}>{status === 'delivered' && <CheckDot />}{STATUS_LABEL[status]}</span>; }
+export const Tag = ({ tone, children }: { tone: 'gold' | 'red' | 'green'; children: ReactNode }) => <span className={`pill inline-flex items-center gap-1 p-${tone}`}>{tone === 'green' && <CheckDot />}{children}</span>;
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (

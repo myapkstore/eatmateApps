@@ -1,5 +1,7 @@
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
+  // status pills are built as `p-${status}` at runtime, so Tailwind can't see them: keep them
+  safelist: [{ pattern: /^p-(pending|ongoing|preparing|packing|delivery|delivered|cancelled|gold|red|green)$/ }],
   theme: {
     extend: {
       // NOTE: token names are historical. `gold` is now the brand ORANGE and `ink` the warm dark chocolate.

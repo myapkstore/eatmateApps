@@ -21,6 +21,14 @@ export function Stars({ value, size = 16, onChange }: { value: number; size?: nu
   );
 }
 
+/** The chef character: the built-in art, or the picture the owner uploaded in Settings > App graphics. */
+export function Chef({ className = '' }: { className?: string }) {
+  const { snap } = useApp();
+  return snap.settings.chefPath
+    ? <StoredImage bucket="menu-images" path={snap.settings.chefPath} className={'!object-contain ' + className} alt="" />
+    : <img src={chef} alt="" aria-hidden="true" draggable={false} className={'select-none ' + className} />;
+}
+
 /** The chef card: the same banner on the customer Home and the Admin dashboard. Everything sits inside the page padding so edges line up. */
 export function ChefHero({ kicker, title, name, sub, badge, imagePath, action }: { kicker: string; title?: string; name: string; sub: string; badge?: ReactNode; imagePath?: string | null; action?: ReactNode; }) {
   return (
@@ -28,7 +36,7 @@ export function ChefHero({ kicker, title, name, sub, badge, imagePath, action }:
       {imagePath && <StoredImage bucket="menu-images" path={imagePath} className="absolute inset-y-0 right-0 h-full w-[62%] opacity-90" alt="" />}
       <div className="absolute inset-0" style={{ background: imagePath ? 'linear-gradient(100deg,#4a2209 0%,rgba(74,34,9,.92) 38%,rgba(122,53,16,.35) 75%,rgba(240,86,14,.15) 100%)' : 'radial-gradient(90% 120% at 100% 0%,rgba(255,194,122,.38),transparent 60%)' }} />
       <div className="relative flex items-end gap-1 pl-2 pr-4">
-        <img src={chef} alt="" aria-hidden="true" draggable={false} className="-mb-px h-[158px] w-[130px] flex-none select-none object-contain object-bottom" />
+        <Chef className="-mb-px h-[158px] w-[130px] flex-none object-contain object-bottom" />
         <div className="min-w-0 flex-1 self-center py-4 text-white">
           {badge && <div className="mb-1.5">{badge}</div>}
           <p className="text-[11px] font-bold uppercase tracking-[.16em] text-[#FFC27A]">{kicker}</p>
@@ -109,12 +117,20 @@ function FoodArt() {
 }
 
 /** "Delivered" banner (customer + admin): chef left, big check + red ribbon + stars centre, our food art right. */
-export function DeliveredBanner({ rating }: { rating?: number }) {
+export function DeliveredBanner({ rating, showStars = false }: { rating?: number; showStars?: boolean }) {
+  const { snap } = useApp();
+  // owner-made artwork from Settings replaces the built-in card
+  if (snap.settings.deliveredBannerPath) return (
+    <div className="overflow-hidden rounded-[24px] bg-ink-3 shadow-lg">
+      <StoredImage bucket="menu-images" path={snap.settings.deliveredBannerPath} className="block h-auto w-full" alt="Delivered" />
+      {showStars && <div className="flex justify-center bg-ink py-1.5"><Stars value={rating ?? 0} size={20} /></div>}
+    </div>
+  );
   return (
     <div className="relative h-[206px] overflow-hidden rounded-[24px]" style={{ background: 'radial-gradient(120% 100% at 50% 20%,#7a3a12 0%,#3d1b09 55%,#241005 100%)', boxShadow: '0 10px 24px rgba(60,25,5,.35)', border: '1px solid rgba(255,190,110,.35)' }}>
       {/* sparkles */}
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 360 206" preserveAspectRatio="none" aria-hidden="true"><g fill="#FFC857"><path d="M262 40 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3z" /><path d="M120 28 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 l6 -2z" /><path d="M318 96 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2z" /></g><g fill="#FFC857" opacity=".7"><circle cx="206" cy="22" r="2" /><circle cx="296" cy="30" r="1.6" /><circle cx="150" cy="60" r="1.6" /></g></svg>
-      <img src={chef} alt="" aria-hidden="true" draggable={false} className="absolute left-0 top-2 h-[124px] w-auto select-none object-contain object-top" />
+      <Chef className="absolute left-0 top-2 h-[124px] w-auto object-contain object-top" />
       <div className="absolute -right-3 top-[8px] h-[112px] w-[112px]"><FoodArt /></div>
       {/* check */}
       <span className="pop absolute left-1/2 top-2.5 grid h-[62px] w-[62px] -translate-x-1/2 place-items-center rounded-full text-[36px] font-black leading-none text-white" style={{ background: 'radial-gradient(circle at 35% 28%,#6BE88F,#16A34A 70%)', boxShadow: '0 0 0 4px #fff, 0 0 0 7px rgba(255,200,110,.55), 0 8px 18px rgba(0,0,0,.45)' }}>✓</span>
@@ -127,8 +143,8 @@ export function DeliveredBanner({ rating }: { rating?: number }) {
         </svg>
         <div className="relative grid h-full place-items-center pb-1 font-display text-[31px] font-black italic leading-none text-white" style={{ textShadow: '0 2px 0 #7a0a06, 0 3px 6px rgba(0,0,0,.45)' }}>Delivered</div>
       </div>
-      <div className="absolute inset-x-0 top-[146px] flex justify-center"><Stars value={rating ?? 0} size={22} /></div>
-      <p className="absolute inset-x-0 bottom-2 text-center text-[12px] font-semibold text-white/90" style={{ textShadow: '0 1px 3px rgba(0,0,0,.6)' }}>Enjoy your meal! Thank you for ordering.</p>
+      {showStars && <div className="absolute inset-x-0 top-[146px] flex justify-center"><Stars value={rating ?? 0} size={22} /></div>}
+      <p className={'absolute inset-x-0 text-center text-[12.5px] font-semibold text-white/90 ' + (showStars ? 'bottom-2' : 'bottom-4')} style={{ textShadow: '0 1px 3px rgba(0,0,0,.6)' }}>Enjoy your meal! Thank you for ordering.</p>
     </div>
   );
 }
