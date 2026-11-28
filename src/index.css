@@ -123,3 +123,19 @@ body { background:radial-gradient(ellipse at top,#9C5A27 0%,#6B3A18 45%,#4A260F 
 .node-pulse{animation:nodePulse 1.4s ease-out infinite} .node-wait{animation:nodeWait 1.2s ease-in-out infinite}
 .dots i{display:inline-block;width:4px;height:4px;margin-left:3px;border-radius:50%;background:currentColor;animation:dotBounce 1.2s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
 @media (prefers-reduced-motion:reduce){ .stripe,.node-pulse,.node-wait,.dots i{animation:none!important} .flame,.flame-sm,.spark,.steam,.toss,.pan,.glow,.lid,.item,.bob,.wheel,.road,.speed,.hand,.ringfx{animation:none!important} }
+
+/* Shared compact order-history cards: client My Orders and admin Orders */
+.order-history-layout{display:flex;align-items:flex-start;gap:12px;padding:12px;}
+.order-history-photo{width:92px;min-width:92px;height:92px;border-radius:15px;border:1px solid #E9CBA9;background:#FFF1DF;object-fit:cover;}
+.order-history-content{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px;}
+.order-history-meta{display:flex;align-items:flex-start;gap:5px;font-size:12px;line-height:1.35;color:#68482E;min-width:0;}
+.order-history-meta b{font-weight:800;color:#57351E;flex:none;}
+.order-history-progress{display:flex;gap:4px;padding:0 12px 12px;}
+.order-history-card{padding:0!important;}
+.order-history-card .order-history-progress{margin-top:1px;}
+.order-card .order-list-actions{padding:0 12px 12px;}
+@media(max-width:370px){
+  .order-history-layout{gap:9px;padding:10px;}
+  .order-history-photo{width:76px;min-width:76px;height:76px;}
+  .order-history-meta{font-size:11px;gap:3px;}
+}

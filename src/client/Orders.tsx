@@ -3,7 +3,7 @@ import { CalendarDays, Clock, Loader2, MapPin, Truck, MessageCircle, ReceiptText
 import { useApp } from '../data/store';
 import { commitMedia } from '../lib/media';
 import { longDate, peso, prettyDate, clock } from '../lib/format';
-import { Empty, Field, ImagePicker, Pill, Sheet, Tag, TopBar } from '../ui/kit';
+import { Empty, Field, ImagePicker, Pill, Sheet, StoredImage, Tag, TopBar } from '../ui/kit';
 import { DeliveredBanner, SAT, Stars, ratingWord } from '../ui/blocks';
 import { OrderTracker, STATUS_FLOW, STATUS_LABEL, StatusStage } from '../ui/Anim';
 import type { Order, PayStatus, Satisfaction } from '../types';
@@ -27,11 +27,23 @@ export function Orders({ onOpen }: { onOpen: (o: Order) => void }) {
         {!snap.orders.length && !drafts.length && <Empty icon={<ReceiptText size={40} />} text="No orders yet. Your delicious history will show up here." />}
         {snap.orders.map(o => {
           const idx = STATUS_FLOW.indexOf(o.status);
+          const firstItem = o.items[0];
+          const menuPhoto = firstItem ? snap.menu.find(m => m.id === firstItem.menuItemId) : undefined;
+          const totalQty = o.items.reduce((sum, item) => sum + item.qty, 0);
+          const products = o.items.map(i => `${i.name} ×${i.qty}`).join(', ');
           return (
-            <button key={o.id} className="card mb-3 block w-full text-left" onClick={() => onOpen(o)}>
-              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><small className="text-[11px] font-bold text-[color:var(--muted)]">#{o.code}</small><b className="mt-0.5 block truncate">{o.items.map(i => `${i.name} × ${i.qty}`).join(', ')}</b></div><Pill status={o.status} /></div>
-              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-black/65"><span className="inline-flex items-center gap-1"><CalendarDays size={13} />{prettyDate(o.scheduledDate)}</span><span className="inline-flex items-center gap-1"><Clock size={13} />{o.scheduledTime}</span><b className="ml-auto text-ink">{peso(o.total)}</b></div>
-              {o.status !== 'cancelled' && <div className="mt-3 flex gap-1">{STATUS_FLOW.map((s, i) => <i key={s} className={'h-1.5 flex-1 rounded-full ' + (i <= idx ? (s === 'preparing' ? 'bg-ember' : 'bg-gold') : 'bg-black/10')} />)}</div>}
+            <button key={o.id} className="card order-history-card mb-3 block w-full text-left" onClick={() => onOpen(o)}>
+              <div className="order-history-layout">
+                <StoredImage bucket="menu-images" path={menuPhoto?.imagePath ?? null} category={menuPhoto?.category} className="order-history-photo" alt={firstItem?.name ?? 'Food order'} />
+                <div className="order-history-content">
+                  <div className="flex items-start justify-between gap-2"><small className="order-code break-all">#{o.code}</small><Pill status={o.status} /></div>
+                  <div className="order-history-meta"><b>Items Qty:</b> {totalQty}</div>
+                  <div className="order-history-meta"><b>Products:</b> <span className="break-words">{products}</span></div>
+                  <div className="order-history-meta"><CalendarDays size={13} className="flex-none"/><span><b>Ordered:</b> {prettyDate(o.createdAt.slice(0, 10))}</span></div>
+                  <div className="order-history-meta"><Clock size={13} className="flex-none"/><span><b>Schedule:</b> {prettyDate(o.scheduledDate)} · {o.scheduledTime}</span></div>
+                </div>
+              </div>
+              {o.status !== 'cancelled' && <div className="order-history-progress">{STATUS_FLOW.map((s, i) => <i key={s} className={'h-1.5 flex-1 rounded-full ' + (i <= idx ? (s === 'preparing' ? 'bg-ember' : 'bg-gold') : 'bg-black/10')} />)}</div>}
               {o.proposedDate && <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[12px] font-bold text-amber-800">The store proposed a new schedule — tap to respond</p>}
             </button>
           );
