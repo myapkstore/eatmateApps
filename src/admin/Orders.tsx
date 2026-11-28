@@ -55,7 +55,7 @@ export function OrderQueue({ nav }: { nav: Nav }) {
                 </div>
               </div>
               <div className="order-list-actions">
-                <button className="btn btn-sm order-list-button" onClick={() => nav.go({ orderId: o.id })}>{statusAction}<ChevronRight size={15}/></button>
+                <button className="btn btn-sm order-list-button order-list-button-single" onClick={() => nav.go({ orderId: o.id })}>{statusAction}<ChevronRight size={15}/></button>
               </div>
             </article>);
         })}</div>
