@@ -69,3 +69,4 @@ Inspect the existing repository first. Preserve completed screens and approved v
 - Status pills get a green check circle (Delivered, Paid, Confirmed, On Time, Submitted). Tailwind safelist added for the `p-*` status classes.
 - Deliver now opens "Collect payment" (unpaid orders): Cash (items + delivery = total, cash received, change) or GCash confirmation. Stores cash_received/change_given. Needs `supabase/migrations/0011_cash_collection.sql`.
 - Sales rule: only DELIVERED orders count as sales, dated by delivery day (`saleDate()` in lib/costing.ts; never a future day). Reports totals now use the same date range as the chart bars.
+- Reports: pick any day/week/month (arrows + date picker). Totals are for the selected period; bars before it are for comparison; a "Malakas/Mahina ang benta" card compares with the previous average.
