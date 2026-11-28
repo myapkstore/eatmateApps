@@ -68,3 +68,4 @@ Inspect the existing repository first. Preserve completed screens and approved v
 - Settings > App graphics (pencil edit): owner can replace the Delivered banner and the chef character. Needs `supabase/migrations/0010_custom_graphics.sql` (also appended to setup_all.sql).
 - Status pills get a green check circle (Delivered, Paid, Confirmed, On Time, Submitted). Tailwind safelist added for the `p-*` status classes.
 - Deliver now opens "Collect payment" (unpaid orders): Cash (items + delivery = total, cash received, change) or GCash confirmation. Stores cash_received/change_given. Needs `supabase/migrations/0011_cash_collection.sql`.
+- Sales rule: only DELIVERED orders count as sales, dated by the day they were delivered (`saleDate()` in lib/costing.ts), so early/late deliveries and repeat orders are always added. Dashboard "Orders today" = orders scheduled or delivered today.
