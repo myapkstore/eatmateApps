@@ -172,6 +172,8 @@ writeFileSync(file, `package ${pkg};
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.WebView;
+import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -183,6 +185,18 @@ public class MainActivity extends BridgeActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             getWindow().getDecorView().setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         }
+        // Phone BACK button: ask the web app to close its top-most popup / screen (window.__eatmateBack in src/lib/backStack.ts).
+        // Only when nothing is open does BACK leave the app.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                final WebView wv = getBridge() != null ? getBridge().getWebView() : null;
+                if (wv == null) { finish(); return; }
+                wv.evaluateJavascript("(function(){try{return window.__eatmateBack?window.__eatmateBack():false}catch(e){return false}})()", value -> {
+                    if (!"true".equals(value)) finish();
+                });
+            }
+        });
     }
 }
 `);

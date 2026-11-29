@@ -29,3 +29,8 @@ No database, order, payment or scheduling logic changed. Prices per size are set
 - Size sheet: new rows left without a price are ignored on save (unused default Small/Medium/Large/Extra Large no longer block "Save sizes"). Existing sizes still must have a price.
 
 - AddSheet: removed the top Quantity row for dishes with several sizes; each size chip now shows a red count badge (same number as its counter in the list). Dishes without sizes / single-size / packages keep a Quantity row so they still have a counter.
+
+## Phone BACK button — native fix (supersedes the history-only approach inside the APK)
+- `scripts/patch-android-native.mjs`: MainActivity now handles BACK natively and asks the web app `window.__eatmateBack()`; if a popup/screen was closed it stays in the app, otherwise the app exits.
+- `src/lib/backStack.ts`: exposes `window.__eatmateBack`; in the APK it doesn't use browser history (browsers still do).
+- Needs a NEW APK build (the patch runs during the GitHub build).
