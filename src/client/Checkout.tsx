@@ -51,14 +51,38 @@ export function Checkout({ cart, setCart, onClose, onPlaced }: { cart: Cart; set
       <div className="scroll !pb-40">
         {step === 0 && <>
           {!lines.length && <p className="py-16 text-center text-[color:var(--muted)]">Your cart is empty.</p>}
-          {lines.map(m => (
-            <div key={m.id} className="card mb-3 flex items-center gap-3 !p-3">
-              <StoredImage bucket="menu-images" path={m.imagePath} category={m.category} className="h-16 w-16 flex-none rounded-xl" />
-              <div className="min-w-0 flex-1"><b className="block truncate">{m.groupName ?? m.name}</b>{m.sizeLabel && <span className="mr-1.5 inline-block rounded-full bg-[#FFF0D6] px-2 py-0.5 text-[11.5px] font-extrabold">{m.sizeLabel}</span>}<span className="text-[13px] text-[color:var(--muted)]">{peso(m.price)} each</span>{!m.available && <span className="pill p-red ml-2">Sold out</span>}<b className="mt-0.5 block text-[14px]">{peso(m.price * cart[m.id])}</b></div>
-              <Stepper value={cart[m.id]} min={1} onChange={n => setCart({ ...cart, [m.id]: n })} />
-              <button className="text-red-600" onClick={() => { const { [m.id]: _gone, ...rest } = cart; setCart(rest); }} aria-label="Remove"><Trash2 size={18} /></button>
-            </div>
-          ))}
+          {(() => {
+            // same dish in several sizes/pcs -> ONE card with a list; everything else keeps its own card
+            const groups: { key: string; name: string; items: typeof lines }[] = [];
+            for (const m of lines) { const k = m.groupName ? 'g:' + m.groupName : 'i:' + m.id; const g = groups.find(x => x.key === k); if (g) g.items.push(m); else groups.push({ key: k, name: m.groupName ?? m.name, items: [m] }); }
+            const remove = (id: string) => { const { [id]: _gone, ...rest } = cart; setCart(rest); };
+            return groups.map(g => {
+              const first = g.items[0]; const single = !first.groupName;
+              const qty = g.items.reduce((a, m) => a + cart[m.id], 0); const sum = g.items.reduce((a, m) => a + m.price * cart[m.id], 0);
+              return (
+                <div key={g.key} className="card mb-3 !p-3">
+                  <div className="flex items-start gap-3">
+                    <StoredImage bucket="menu-images" path={first.imagePath} category={first.category} className="h-16 w-16 flex-none rounded-xl" />
+                    <div className="min-w-0 flex-1"><b className="block truncate text-[16px]">{g.name}</b>
+                      <span className="text-[12.5px] text-[color:var(--muted)]">{single ? `${peso(first.price)} each` : `${qty} item${qty === 1 ? '' : 's'} · ${g.items.length} size${g.items.length === 1 ? '' : 's'}`}</span>
+                      {g.items.some(m => !m.available) && <span className="pill p-red ml-2">Sold out</span>}</div>
+                    <b className="flex-none font-display text-[16px]">{peso(sum)}</b>
+                  </div>
+                  <div className="mt-2 divide-y divide-black/5">
+                    {g.items.map(m => (
+                      <div key={m.id} className="flex items-center gap-2 py-2">
+                        <div className="min-w-0 flex-1 leading-tight">
+                          {m.sizeLabel ? <span className="inline-block rounded-full bg-[#FFF0D6] px-2.5 py-0.5 text-[13px] font-extrabold">{m.sizeLabel}</span> : <b className="text-[14px]">Qty</b>}
+                          <small className="block text-[12px] text-[color:var(--muted)]">{peso(m.price)} each{!m.available && g.items.length > 1 ? ' · sold out' : ''}</small>
+                        </div>
+                        <Stepper value={cart[m.id]} min={1} onChange={n => setCart({ ...cart, [m.id]: n })} />
+                        <b className="w-[74px] flex-none text-right text-[14px]">{peso(m.price * cart[m.id])}</b>
+                        <button className="flex-none text-red-600" onClick={() => remove(m.id)} aria-label={`Remove ${m.sizeLabel ?? m.name}`}><Trash2 size={18} /></button>
+                      </div>))}
+                  </div>
+                </div>);
+            });
+          })()}
           {unavailable.length > 0 && <p className="note-bad rounded-xl bg-red-50 p-3 text-[13px] font-semibold text-red-700">Remove sold-out items to continue.</p>}
           <label className="label">Note to the kitchen (optional)</label><input className="input" maxLength={200} value={note} onChange={e => setNote(e.target.value)} placeholder="e.g. less spicy" />
         </>}

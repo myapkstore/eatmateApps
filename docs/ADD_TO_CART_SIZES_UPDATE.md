@@ -34,3 +34,5 @@ No database, order, payment or scheduling logic changed. Prices per size are set
 - `scripts/patch-android-native.mjs`: MainActivity now handles BACK natively and asks the web app `window.__eatmateBack()`; if a popup/screen was closed it stays in the app, otherwise the app exits.
 - `src/lib/backStack.ts`: exposes `window.__eatmateBack`; in the APK it doesn't use browser history (browsers still do).
 - Needs a NEW APK build (the patch runs during the GitHub build).
+
+- Checkout cart step: the same dish in several sizes/pcs is ONE card (header with total, then a row per size with counter, line total and its own trash). Single dishes keep one card.
