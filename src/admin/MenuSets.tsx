@@ -21,13 +21,13 @@ function CategoryPick({ value, onChange }: { value: string; onChange: (c: string
 interface SizeRow { id?: string; size: string; portion: string; price: string }
 
 /** Create / edit ONE product that has several sizes. `group` = existing group name when editing. */
-export function SizeSetSheet({ group, onClose }: { group?: string; onClose: () => void }) {
+export function SizeSetSheet({ group, from, onClose }: { group?: string; from?: MenuItem; onClose: () => void }) {
   const { snap, repo, run, toast, refresh } = useApp();
   const sibs = group ? snap.menu.filter(m => m.groupName === group) : [];
-  const first = sibs[0];
-  const [name, setName] = useState(group ?? ''); const [desc, setDesc] = useState(first?.description ?? ''); const [cat, setCat] = useState(first?.category ?? 'Bilao');
+  const first = sibs[0] ?? from;
+  const [name, setName] = useState(group ?? from?.name ?? ''); const [desc, setDesc] = useState(first?.description ?? ''); const [cat, setCat] = useState(first?.category ?? 'Bilao');
   const [img, setImg] = useState<string | null>(first?.imagePath ?? null); const [avail, setAvail] = useState(first?.available ?? true); const [busy, setBusy] = useState(false);
-  const [rows, setRows] = useState<SizeRow[]>(sibs.length ? sibs.map(m => ({ id: m.id, size: m.sizeLabel ?? '', portion: m.portion ?? '', price: String(m.price) })) : [{ size: 'Small', portion: 'Good for 8–10 pax', price: '' }, { size: 'Medium', portion: 'Good for 12–15 pax', price: '' }, { size: 'Large', portion: 'Good for 18–20 pax', price: '' }, { size: 'Extra Large', portion: 'Good for 25–30 pax', price: '' }]);
+  const [rows, setRows] = useState<SizeRow[]>(sibs.length ? sibs.map(m => ({ id: m.id, size: m.sizeLabel ?? '', portion: m.portion ?? '', price: String(m.price) })) : [{ id: from?.id, size: 'Small', portion: 'Good for 8–10 pax', price: from ? String(from.price) : '' }, { size: 'Medium', portion: 'Good for 12–15 pax', price: '' }, { size: 'Large', portion: 'Good for 18–20 pax', price: '' }, { size: 'Extra Large', portion: 'Good for 25–30 pax', price: '' }]);
   const set = (i: number, p: Partial<SizeRow>) => setRows(rows.map((r, k) => (k === i ? { ...r, ...p } : r)));
   async function save() {
     const n = name.trim(); const ok = rows.filter(r => r.size.trim());
@@ -44,7 +44,7 @@ export function SizeSetSheet({ group, onClose }: { group?: string; onClose: () =
     } catch (e) { toast(e instanceof Error ? e.message : 'Could not save', 'err'); } finally { setBusy(false); }
   }
   return (
-    <Sheet title={group ? 'Edit sizes' : 'New dish with sizes'} onClose={onClose}>
+    <Sheet title={group ? 'Edit sizes' : from ? 'Add sizes to dish' : 'New dish with sizes'} onClose={onClose}>
       <p className="mb-2 text-[12.5px] text-[color:var(--muted)]">One dish, different sizes — e.g. Pancit Bilao Small / Medium / Large. Set how many it serves and the price of each.</p>
       <ImagePicker bucket="menu-images" value={img} onChange={setImg} category={cat} label="Add dish photo" />
       <Field label="Dish name"><input className="input" value={name} maxLength={60} onChange={e => setName(e.target.value)} placeholder="Pancit Bilao" /></Field>

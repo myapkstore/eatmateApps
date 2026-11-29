@@ -14,7 +14,7 @@ const DEFAULT_CATS = ['Meals', 'Pancit', 'Snacks', 'Drinks', 'Dessert'];   // on
 export function MenuPage({ nav }: { nav: Nav }) {
   const { snap, repo, run, toast, refresh } = useApp();
   const [edit, setEdit] = useState<Partial<MenuItem> | null>(null); const [busy, setBusy] = useState(false);
-  const [add, setAdd] = useState(false); const [sizes, setSizes] = useState<string | null | undefined>(undefined); const [pkg, setPkg] = useState<MenuItem | null | undefined>(undefined);   // undefined = closed, null = new
+  const [convert, setConvert] = useState<MenuItem | null>(null); const [add, setAdd] = useState(false); const [sizes, setSizes] = useState<string | null | undefined>(undefined); const [pkg, setPkg] = useState<MenuItem | null | undefined>(undefined);   // undefined = closed, null = new
   const openItem = (m: MenuItem) => { if (m.bundle) setPkg(m); else if (m.groupName) setSizes(m.groupName); else setEdit(m); };
   const [q, setQ] = useState(''); const [cat, setCat] = useState('All'); const [newCat, setNewCat] = useState(''); const [cats, setCats] = useState(false); const [ren, setRen] = useState<Record<string, string>>({});
   const categories = useMemo(() => { const c = [...new Set(snap.menu.map(m => m.category).filter(Boolean))]; return c.length ? c : DEFAULT_CATS; }, [snap.menu]);
@@ -65,6 +65,7 @@ export function MenuPage({ nav }: { nav: Nav }) {
               <span className="grid h-11 w-11 flex-none place-items-center rounded-2xl bg-gold/15 text-gold-dark">{ic}</span><span className="flex-1"><b className="block">{t}</b><small className="text-[12px] text-[color:var(--muted)]">{sub}</small></span></button>))}
         </Sheet>
       )}
+      {convert && <SizeSetSheet from={convert} onClose={() => setConvert(null)} />}
       {sizes !== undefined && <SizeSetSheet group={sizes ?? undefined} onClose={() => setSizes(undefined)} />}
       {pkg !== undefined && <PackageSheet item={pkg ?? undefined} onClose={() => setPkg(undefined)} />}
       {edit && (
@@ -73,6 +74,7 @@ export function MenuPage({ nav }: { nav: Nav }) {
           <Field label="Name"><input className="input" value={edit.name ?? ''} onChange={e => setEdit({ ...edit, name: e.target.value })} maxLength={80} /></Field>
           <Field label="Description"><input className="input" value={edit.description ?? ''} onChange={e => setEdit({ ...edit, description: e.target.value })} /></Field>
           <Field label="Price (₱)"><input className="input" type="number" inputMode="decimal" min="0" value={edit.price ?? ''} onChange={e => setEdit({ ...edit, price: e.target.value === '' ? undefined : Number(e.target.value) })} /></Field>
+          {edit.id && !edit.groupName && !edit.bundle && <button className="btn mt-3" onClick={() => { const m = snap.menu.find(x => x.id === edit.id); if (m) { setEdit(null); setConvert(m); } }}><Layers size={16} /> Add sizes (Small / Medium / Large…)</button>}
           <p className="label">Category</p>
           <div className="flex flex-wrap gap-2">{[...new Set([...categories, ...(edit.category ? [edit.category] : [])])].map(c => <button key={c} type="button" className={'chip' + (edit.category === c ? ' on' : '')} onClick={() => { setEdit({ ...edit, category: c }); setNewCat(''); }}>{c}</button>)}</div>
           <div className="mt-2 flex gap-2"><input className="input !py-2" placeholder="＋ New category (e.g. Bilao, Rice Meals)" maxLength={30} value={newCat} onChange={e => { setNewCat(e.target.value); if (e.target.value.trim()) setEdit({ ...edit, category: e.target.value.trim() }); }} /></div>

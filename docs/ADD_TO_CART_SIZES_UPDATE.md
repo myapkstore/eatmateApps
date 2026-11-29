@@ -5,3 +5,5 @@
 - `src/admin/MenuSets.tsx`: new size set defaults now include Extra Large.
 
 No database, order, payment or scheduling logic changed. Prices per size are set in Admin > Menu > dish with sizes.
+
+- `src/admin/MenuPage.tsx` + `MenuSets.tsx`: single dishes now have an "Add sizes (Small / Medium / Large…)" button in Edit dish. It opens the size sheet pre-filled with the dish; the dish becomes the first size (same id, so its recipe/costing is kept) and the other sizes are added.
