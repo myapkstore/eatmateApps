@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { LayoutGrid, Plus, Search, Star, ShoppingBag, ShoppingCart, Users } from 'lucide-react';
+import { Check, LayoutGrid, Minus, Plus, Search, Star, ShoppingBag, ShoppingCart, Users, UtensilsCrossed, X } from 'lucide-react';
 import { useApp } from '../data/store';
 import { EMOJI, peso } from '../lib/format';
 import { bundleRegular } from '../lib/bundles';
@@ -12,7 +12,7 @@ export type Cart = Record<string, number>;
 const ACTIVE = ['pending', 'ongoing', 'preparing', 'packing', 'delivery'];
 
 /** One menu card: a single dish, a dish with sizes (tap a size), or a package/promo. */
-function DishCard({ items, menu, rating, inCart, onAdd, onView }: { items: MenuItem[]; menu: MenuItem[]; rating: { avg: number; n: number } | null; inCart: number; onAdd: (m: MenuItem) => void; onView: (m: MenuItem) => void }) {
+function DishCard({ items, menu, rating, inCart, onAdd, onView }: { items: MenuItem[]; menu: MenuItem[]; rating: { avg: number; n: number } | null; inCart: number; onAdd: (items: MenuItem[]) => void; onView: (m: MenuItem) => void }) {
   const sized = items.length > 1 || !!items[0].groupName;
   const [selId, setSelId] = useState(() => (items.find(i => i.available) ?? items[0]).id);
   const m = items.find(i => i.id === selId) ?? items[0];
@@ -31,10 +31,86 @@ function DishCard({ items, menu, rating, inCart, onAdd, onView }: { items: MenuI
         {!m.bundle && <span className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-[#FFF0D6] px-2.5 py-1 text-[12.5px] font-extrabold"><Star size={14} className="fill-[#F29A0E] text-[#F29A0E]" />{rating ? <>{rating.avg.toFixed(1)} <span className="font-medium text-ink/70">({rating.n} review{rating.n > 1 ? 's' : ''})</span></> : <span className="font-semibold text-ink/60">New</span>}</span>}
         <div className="mt-auto flex items-center justify-between gap-2 pt-2">
           <span><b className="block font-display text-[22px] font-black leading-none">{peso(m.price)}</b>{saves > 0 && <small className="text-[11px] font-bold text-green-700">Save {peso(saves)} <s className="font-medium text-ink/45">{peso(regular)}</s></small>}</span>
-          <button disabled={!m.available} className="inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-[15px] font-extrabold text-white shadow-lg active:scale-95 disabled:!bg-black/15 disabled:shadow-none" style={{ background: 'linear-gradient(180deg,#FF8A2A,#F0560E)' }} onClick={() => onAdd(m)}>{m.available ? <><ShoppingCart size={16} strokeWidth={2.6} /> Add{inCart > 0 && <span className="ml-0.5 rounded-full bg-white/25 px-1.5 text-[11px]">{inCart}</span>}</> : 'Sold out'}</button>
+          <button disabled={!m.available} className="inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-[15px] font-extrabold text-white shadow-lg active:scale-95 disabled:!bg-black/15 disabled:shadow-none" style={{ background: 'linear-gradient(180deg,#FF8A2A,#F0560E)' }} onClick={() => onAdd(items)}>{m.available ? <><ShoppingCart size={16} strokeWidth={2.6} /> Add{inCart > 0 && <span className="ml-0.5 rounded-full bg-white/25 px-1.5 text-[11px]">{inCart}</span>}</> : 'Sold out'}</button>
         </div>
       </div>
     </article>
+  );
+}
+
+
+/** Add-to-cart popup: pick a size, set quantity, and tick other sizes of the same dish to add several at once. */
+function AddSheet({ items, cart, setCart, rating, onClose }: { items: MenuItem[]; cart: Cart; setCart: (c: Cart) => void; rating: { avg: number; n: number } | null; onClose: () => void }) {
+  const sized = items.length > 1 || !!items[0].groupName;
+  const first = items.find(i => i.available) ?? items[0];
+  const [sel, setSel] = useState(first.id);
+  const [qtys, setQtys] = useState<Record<string, number>>({ [first.id]: 1 });
+  const cur = items.find(i => i.id === sel) ?? first;
+  const title = sized ? cur.groupName ?? cur.name : cur.name;
+  const set = (id: string, n: number) => setQtys(q => ({ ...q, [id]: Math.max(0, Math.min(50, n)) }));
+  const pickSize = (id: string) => { setSel(id); if (!(qtys[id] > 0)) set(id, 1); };
+  const count = items.reduce((a, i) => a + (qtys[i.id] || 0), 0);
+  const total = items.reduce((a, i) => a + i.price * (qtys[i.id] || 0), 0);
+  const addToCart = () => {
+    const next = { ...cart };
+    for (const i of items) { const n = qtys[i.id] || 0; if (n > 0 && i.available) next[i.id] = Math.min(50, (next[i.id] || 0) + n); }
+    setCart(next); onClose();
+  };
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="sheet !p-4" onClick={e => e.stopPropagation()} role="dialog" aria-label={`Add ${title}`}>
+        <div className="flex gap-3">
+          <StoredImage bucket="menu-images" path={cur.imagePath} category={cur.category} className="h-[110px] w-[110px] flex-none rounded-[18px]" alt={title} />
+          <div className="min-w-0 flex-1">
+            <b className="block font-display text-[24px] font-black leading-tight">{title}</b>
+            <span className="text-[15px] text-ink/60">{cur.category}</span>
+            <span className="mt-1 flex w-fit items-center gap-1 rounded-full bg-[#FFF0D6] px-2.5 py-1 text-[12.5px] font-extrabold"><Star size={14} className="fill-[#F29A0E] text-[#F29A0E]" />{rating ? `${rating.avg.toFixed(1)} (${rating.n})` : 'New'}</span>
+            <b className="mt-1 block font-display text-[26px] font-black leading-none">{peso(cur.price)}</b>
+          </div>
+          <button onClick={onClose} aria-label="Close" className="h-9 w-9 flex-none self-start rounded-full text-white shadow" style={{ background: 'linear-gradient(180deg,#FF8A2A,#F0560E)' }}><X size={20} className="mx-auto" /></button>
+        </div>
+
+        {sized && <>
+          <p className="mt-4 flex items-center gap-2 text-[14px] font-bold"><UtensilsCrossed size={16} className="text-[#F0560E]" />Select Size</p>
+          <div className="mt-2 grid grid-cols-2 gap-2 min-[400px]:grid-cols-4">
+            {items.map(i => (
+              <button key={i.id} disabled={!i.available} onClick={() => pickSize(i.id)} className={'relative rounded-2xl border px-2 py-2 text-center leading-tight disabled:opacity-40 ' + (i.id === sel ? 'border-transparent text-white shadow-md' : 'border-[#F1DFC6] bg-[#FFF8EE] text-ink')} style={i.id === sel ? { background: 'linear-gradient(180deg,#FF8A2A,#F0560E)' } : undefined}>
+                {i.id === sel && <Check size={13} className="absolute right-1 top-1 rounded-full bg-white/30 p-0.5" />}
+                <b className="block text-[14px]">{i.sizeLabel ?? i.name}</b><span className="text-[13px] font-semibold">{peso(i.price)}</span>
+              </button>))}
+          </div>
+        </>}
+
+        <div className="mt-3 flex items-center justify-between rounded-2xl bg-[#FFF1DC] px-3 py-2">
+          <b className="text-[15px]">Quantity{sized && cur.sizeLabel ? ` (${cur.sizeLabel})` : ''}</b>
+          <Stepper value={qtys[sel] || 0} min={0} onChange={n => set(sel, n)} />
+          <b className="font-display text-[18px]">{peso(cur.price * (qtys[sel] || 0))}</b>
+        </div>
+
+        {sized && items.length > 1 && <>
+          <p className="mt-4 flex items-center gap-2 text-[14px] font-bold"><span className="grid h-5 w-5 place-items-center rounded-full bg-[#F0560E] text-white"><Check size={13} /></span>Add More Items <span className="font-medium text-ink/60">(Multiple Select)</span></p>
+          <div className="mt-2 flex flex-col gap-1.5">
+            {items.map(i => { const n = qtys[i.id] || 0; const on = n > 0; return (
+              <div key={i.id} className={'flex items-center gap-2.5 rounded-xl p-2 ' + (on ? 'bg-[#FFE6CC]' : 'bg-white')}>
+                <button disabled={!i.available} aria-label={on ? 'Remove' : 'Select'} onClick={() => on ? set(i.id, 0) : pickSize(i.id)} className={'grid h-6 w-6 flex-none place-items-center rounded-md border-2 disabled:opacity-40 ' + (on ? 'border-[#F0560E] bg-[#F0560E] text-white' : 'border-black/30 bg-white')}>{on && <Check size={14} strokeWidth={3} />}</button>
+                <StoredImage bucket="menu-images" path={i.imagePath} category={i.category} className="h-10 w-10 flex-none rounded-lg" alt="" />
+                <div className="min-w-0 flex-1 leading-tight"><b className="block truncate text-[14px]">{i.name.includes(' - ') ? i.name : `${i.groupName ?? i.name} - ${i.sizeLabel ?? ''}`}</b><small className="text-[12px] text-ink/60">{peso(i.price)} each</small></div>
+                <div className="flex items-center gap-1.5">
+                  <button disabled={n <= 0} onClick={() => set(i.id, n - 1)} aria-label="Less" className="grid h-6 w-6 place-items-center rounded-full bg-[#F0560E]/20 text-[#F0560E] disabled:opacity-40"><Minus size={13} /></button>
+                  <b className="w-4 text-center text-[14px]">{n}</b>
+                  <button disabled={!i.available || n >= 50} onClick={() => set(i.id, n + 1)} aria-label="More" className="grid h-6 w-6 place-items-center rounded-full bg-[#F0560E] text-white disabled:opacity-40"><Plus size={13} /></button>
+                </div>
+                <b className="w-[68px] text-right font-display text-[14px]">{peso(i.price * n)}</b>
+              </div>); })}
+          </div>
+        </>}
+
+        <div className="mt-4 flex items-center gap-3">
+          <div className="flex-1 rounded-2xl bg-[#FFE6C2] px-3 py-2 leading-tight"><b className="text-[14px]">Total Amount</b><div className="flex items-baseline justify-between"><b className="font-display text-[22px] text-[#D91E18]">{peso(total)}</b><small className="text-[11px] text-ink/60">({count} item{count === 1 ? '' : 's'})</small></div></div>
+          <button disabled={count === 0 || !cur.available && !items.some(i => i.available && qtys[i.id] > 0)} onClick={addToCart} className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-[16px] font-extrabold text-white shadow-lg active:scale-95 disabled:opacity-40" style={{ background: 'linear-gradient(180deg,#FF8A2A,#F0560E)' }}><ShoppingCart size={18} strokeWidth={2.6} />Add to Cart</button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -43,7 +119,7 @@ export function Home({ cart, setCart, openCart, openOrder, openChat }: { cart: C
   const ratingOf = (ids: string[]) => { const rs = snap.feedback.filter(f => f.itemIds?.some(i => ids.includes(i))); return rs.length ? { avg: rs.reduce((a, f) => a + f.rating, 0) / rs.length, n: rs.length } : null; };
   const avg = snap.feedback.length ? snap.feedback.reduce((a, f) => a + f.rating, 0) / snap.feedback.length : 0;
   const menuTop = useRef<HTMLDivElement>(null);
-  const [q, setQ] = useState(''); const [cat, setCat] = useState('All'); const [view, setView] = useState<MenuItem | null>(null);
+  const [q, setQ] = useState(''); const [cat, setCat] = useState('All'); const [view, setView] = useState<MenuItem | null>(null); const [adding, setAdding] = useState<MenuItem[] | null>(null);
   const cats = useMemo(() => ['All', ...Array.from(new Set(snap.menu.map(m => m.category)))], [snap.menu]);
   const list = snap.menu.filter(m => (cat === 'All' || m.category === cat) && m.name.toLowerCase().includes(q.toLowerCase()));
   const qty = Object.values(cart).reduce((a, b) => a + b, 0);
@@ -113,12 +189,14 @@ export function Home({ cart, setCart, openCart, openOrder, openChat }: { cart: C
 
         {!list.length && <p className="py-10 text-center text-[14px] font-semibold text-[color:var(--muted)]">{snap.menu.length ? 'No dishes match your search.' : 'No dishes available yet — please check back soon.'}</p>}
         <div className="mt-3 flex flex-col gap-3.5">
-          {cards.map(items => <DishCard key={items[0].groupName ?? items[0].id} items={items} menu={snap.menu} rating={ratingOf(items.map(i => i.id))} inCart={items.reduce((a, i) => a + (cart[i.id] || 0), 0)} onAdd={add} onView={setView} />)}
+          {cards.map(items => <DishCard key={items[0].groupName ?? items[0].id} items={items} menu={snap.menu} rating={ratingOf(items.map(i => i.id))} inCart={items.reduce((a, i) => a + (cart[i.id] || 0), 0)} onAdd={setAdding} onView={setView} />)}
         </div>
       </div>
 
       {qty > 0 && <button className="absolute inset-x-4 bottom-[92px] z-10 flex items-center gap-3 rounded-full bg-[#4B260F] px-5 py-3 text-[#FFC27A] shadow-2xl ring-1 ring-[#E9A15D]/50" style={{ marginBottom: 'env(safe-area-inset-bottom)' }} onClick={openCart}>
         <ShoppingBag size={20} /><b>View cart</b><span className="grid h-6 min-w-6 place-items-center rounded-full bg-gold px-1 text-[12px] font-extrabold text-ink">{qty}</span><b className="ml-auto">{peso(total)}</b></button>}
+
+      {adding && <AddSheet key={adding[0].id} items={adding} cart={cart} setCart={setCart} rating={ratingOf(adding.map(i => i.id))} onClose={() => setAdding(null)} />}
 
       {view && (
         <Sheet title={view.name} onClose={() => setView(null)}>

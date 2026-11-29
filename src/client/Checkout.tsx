@@ -50,9 +50,9 @@ export function Checkout({ cart, setCart, onClose, onPlaced }: { cart: Cart; set
           {lines.map(m => (
             <div key={m.id} className="card mb-3 flex items-center gap-3 !p-3">
               <StoredImage bucket="menu-images" path={m.imagePath} category={m.category} className="h-16 w-16 flex-none rounded-xl" />
-              <div className="min-w-0 flex-1"><b className="block truncate">{m.name}</b><span className="text-[13px] text-[color:var(--muted)]">{peso(m.price)}</span>{!m.available && <span className="pill p-red ml-2">Sold out</span>}</div>
-              <Stepper value={cart[m.id]} onChange={n => setCart({ ...cart, [m.id]: n })} />
-              <button className="text-red-600" onClick={() => setCart({ ...cart, [m.id]: 0 })} aria-label="Remove"><Trash2 size={18} /></button>
+              <div className="min-w-0 flex-1"><b className="block truncate">{m.groupName ?? m.name}</b>{m.sizeLabel && <span className="mr-1.5 inline-block rounded-full bg-[#FFF0D6] px-2 py-0.5 text-[11.5px] font-extrabold">{m.sizeLabel}</span>}<span className="text-[13px] text-[color:var(--muted)]">{peso(m.price)} each</span>{!m.available && <span className="pill p-red ml-2">Sold out</span>}<b className="mt-0.5 block text-[14px]">{peso(m.price * cart[m.id])}</b></div>
+              <Stepper value={cart[m.id]} min={1} onChange={n => setCart({ ...cart, [m.id]: n })} />
+              <button className="text-red-600" onClick={() => { const { [m.id]: _gone, ...rest } = cart; setCart(rest); }} aria-label="Remove"><Trash2 size={18} /></button>
             </div>
           ))}
           {unavailable.length > 0 && <p className="note-bad rounded-xl bg-red-50 p-3 text-[13px] font-semibold text-red-700">Remove sold-out items to continue.</p>}
@@ -94,7 +94,7 @@ export function Checkout({ cart, setCart, onClose, onPlaced }: { cart: Cart; set
 
       <div className="absolute inset-x-0 bottom-0 border-t border-black/10 bg-white px-4 pt-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}>
         {step < 2 ? <>
-          <div className="mb-2 flex justify-between text-[14px]"><span>Subtotal</span><b>{peso(sub)}</b></div>
+          <div className="mb-2 flex justify-between text-[14px]"><span>Subtotal ({lines.reduce((a, m) => a + cart[m.id], 0)} items)</span><b>{peso(sub)}</b></div>
           <button className="btn" disabled={!valid} onClick={() => setStep(step + 1)}>{step === 0 ? 'Proceed to Checkout' : 'Continue to Payment'}</button>
         </> : <button className="btn" disabled={busy || !valid || !profileOk} onClick={place}>{busy && <Loader2 className="animate-spin" size={18} />}{full ? 'Send Schedule Request' : 'Place Order'} · {peso(total)}</button>}
       </div>
