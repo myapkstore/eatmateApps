@@ -17,3 +17,11 @@ No database, order, payment or scheduling logic changed. Prices per size are set
 
 - `src/client/Home.tsx` (AddSheet): size chips no longer pile up items (the default 1 moves to the tapped size until you change a quantity); every size row has its own counter and shows the full size name; footer has Add to Cart (cart icon) and Buy Now (adds, then opens the cart/checkout).
 - AddSheet: size-chip selection restored to the original behaviour (tap = select/add 1). Add to Cart and Buy Now buttons show a badge with the number of items to buy.
+
+## Phone BACK button (Client + Admin)
+- New `src/lib/backStack.ts` (`useBackClose`): every popup/sub-screen is a layer; BACK closes the topmost layer only (history API, no plugin).
+- Wired into: all `Sheet` popups, the Add-to-Cart popup, Checkout steps (Payment → Schedule → Cart → closes), Client tabs/order detail/login screens, Admin tabs/More pages/order screen. With nothing open, BACK exits the app as before.
+
+- `src/admin/MenuPage.tsx`: the New dish form has a "Sizes / Options" box (quick chips Small / Medium / Large / Extra Large / Box / Other, each with its own price and "good for"). If any option is added, Save creates a dish with sizes (one grouped card); the single price is not used.
+
+- Options now include PCS: quick chips 1 pc / 3 pcs / 6 pcs / 12 pcs / 24 pcs / Box (plus "Other" for any name) in the New dish form and in the size sheet. Client popup label is "Select Size / Pcs".

@@ -5,6 +5,7 @@ import { addDays, errMsg, iso, longDate, peso, todayISO, uid } from '../lib/form
 import { Calendar, ImagePicker, Stepper, StoredImage, TimeChips, TopBar } from '../ui/kit';
 import type { DayInfo, Order, PayMethod } from '../types';
 import type { Cart } from './Home';
+import { useBackClose } from '../lib/backStack';
 
 const PAY: { id: PayMethod; label: string; hint: string; icon: React.ReactNode }[] = [
   { id: 'gcash', label: 'GCash', hint: 'Pay by GCash — the store verifies your payment', icon: <Smartphone size={20} /> },
@@ -20,6 +21,9 @@ export function Checkout({ cart, setCart, onClose, onPlaced }: { cart: Cart; set
   const [days, setDays] = useState<Map<string, DayInfo>>(new Map());
   const [method, setMethod] = useState<PayMethod>('gcash'); const [proof, setProof] = useState<string | null>(null); const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  useBackClose(true, onClose);                 // Back on the cart step closes checkout
+  useBackClose(step >= 1, () => setStep(0));    // Back on Schedule -> Cart
+  useBackClose(step >= 2, () => setStep(1));    // Back on Payment -> Schedule
   const key = useRef(uid());                                   // one idempotency key per checkout attempt → no duplicate orders on retry
 
   const lines = snap.menu.filter(m => cart[m.id] > 0);

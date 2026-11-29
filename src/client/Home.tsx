@@ -5,6 +5,7 @@ import { EMOJI, peso } from '../lib/format';
 import { bundleRegular } from '../lib/bundles';
 import { Logo, Sheet, Stepper, StoredImage, TopBar } from '../ui/kit';
 import { StatusStage } from '../ui/Anim';
+import { useBackClose } from '../lib/backStack';
 import { Chef, NotifyBell } from '../ui/blocks';
 import type { MenuItem, Order } from '../types';
 
@@ -41,6 +42,7 @@ function DishCard({ items, menu, rating, inCart, onAdd, onView }: { items: MenuI
 
 /** Add-to-cart popup: pick a size, set quantity, and tick other sizes of the same dish to add several at once. */
 function AddSheet({ items, cart, setCart, rating, onClose, onBuy }: { items: MenuItem[]; cart: Cart; setCart: (c: Cart) => void; rating: { avg: number; n: number } | null; onClose: () => void; onBuy: () => void }) {
+  useBackClose(true, onClose);
   const sized = items.length > 1 || !!items[0].groupName;
   const first = items.find(i => i.available) ?? items[0];
   const [sel, setSel] = useState(first.id);
@@ -72,7 +74,7 @@ function AddSheet({ items, cart, setCart, rating, onClose, onBuy }: { items: Men
         </div>
 
         {sized && <>
-          <p className="mt-4 flex items-center gap-2 text-[14px] font-bold"><UtensilsCrossed size={16} className="text-[#F0560E]" />Select Size</p>
+          <p className="mt-4 flex items-center gap-2 text-[14px] font-bold"><UtensilsCrossed size={16} className="text-[#F0560E]" />Select Size / Pcs</p>
           <div className="mt-2 grid grid-cols-2 gap-2 min-[400px]:grid-cols-4">
             {items.map(i => (
               <button key={i.id} disabled={!i.available} onClick={() => pickSize(i.id)} className={'relative rounded-2xl border px-2 py-2 text-center leading-tight disabled:opacity-40 ' + (i.id === sel ? 'border-transparent text-white shadow-md' : 'border-[#F1DFC6] bg-[#FFF8EE] text-ink')} style={i.id === sel ? { background: 'linear-gradient(180deg,#FF8A2A,#F0560E)' } : undefined}>

@@ -6,6 +6,7 @@ import { cacheImage, getMedia, mb, prepareImage } from '../lib/media';
 import { EMOJI, TIME_SLOTS, addDays, iso, peso, todayISO } from '../lib/format';
 import type { Bucket, DayInfo, OrderStatus } from '../types';
 import { STATUS_LABEL } from './Anim';
+import { useBackClose } from '../lib/backStack';
 
 /** Props that stop Android / Google autofill from filling or re-filling saved emails, passwords and addresses. */
 export const noFill = { autoComplete: 'off', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false, 'data-lpignore': 'true', 'data-1p-ignore': 'true', 'data-form-type': 'other' } as const;
@@ -42,6 +43,7 @@ export function Pill({ status }: { status: OrderStatus }) { return <span classNa
 export const Tag = ({ tone, children }: { tone: 'gold' | 'red' | 'green'; children: ReactNode }) => <span className={`pill inline-flex items-center gap-1 p-${tone}`}>{tone === 'green' && <CheckDot />}{children}</span>;
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useBackClose(true, onClose);
   return (
     <div className="overlay" onClick={onClose}>
       <div className="sheet" onClick={e => e.stopPropagation()} role="dialog" aria-label={title}>

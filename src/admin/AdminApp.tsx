@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useBackClose } from '../lib/backStack';
 import { Check, Mail, BarChart3, CalendarDays, ChefHat, ClipboardList, Eye, EyeOff, LayoutDashboard, Loader2, LogOut, MessageSquare, MoreHorizontal, Settings as Cog, ShieldCheck, Star, Users, Utensils, Calculator } from 'lucide-react';
 import logo from '../assets/logo.png';
 import { useApp } from '../data/store';
@@ -120,6 +121,9 @@ export default function AdminApp() {
     if (snap.orders.length || !seen.current) seen.current = ids;
   }, [snap.orders, profile, toast]);
 
+  useBackClose(tab !== 'dashboard', () => { setTab('dashboard'); setMore(null); });
+  useBackClose(tab === 'more' && more !== null, () => setMore(null));
+  useBackClose(!!orderId, () => setOrderId(null));
   const nav: Nav = { tab, more, orderId, thread, go: p => { if (p.tab !== undefined) setTab(p.tab); if (p.more !== undefined) setMore(p.more); if (p.orderId !== undefined) setOrderId(p.orderId); if (p.thread !== undefined) setThread(p.thread); } };
   if (!ready) return <div className="shell admin grid place-items-center bg-ink"><Loader2 className="animate-spin text-gold" /></div>;
   if (!profile || profile.role !== 'admin') return <div className="shell admin bg-ink"><AdminLogin /></div>;

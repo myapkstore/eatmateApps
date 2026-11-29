@@ -57,6 +57,7 @@ export function SizeSetSheet({ group, from, onClose }: { group?: string; from?: 
             <button type="button" aria-label="Remove size" className="text-red-600" onClick={() => setRows(rows.filter((_, k) => k !== i))}><Trash2 size={17} /></button></div>
           <input className="input mt-2 !py-2" placeholder="How many it serves (Good for 8–10 pax / 30 pcs)" value={r.portion} maxLength={40} onChange={e => set(i, { portion: e.target.value })} />
         </div>))}
+      <div className="mb-2 flex flex-wrap gap-1.5">{['1 pc', '3 pcs', '6 pcs', '12 pcs', '24 pcs', 'Box'].filter(n => !rows.some(r => r.size.toLowerCase() === n.toLowerCase())).map(n => <button key={n} type="button" className="chip" onClick={() => setRows([...rows, { size: n, portion: '', price: '' }])}>＋ {n}</button>)}</div>
       <button type="button" className="btn-line btn-sm" onClick={() => setRows([...rows, { size: '', portion: '', price: '' }])}><Plus size={15} /> Add another size</button>
       <CategoryPick value={cat} onChange={setCat} />
       <label className="mt-3 flex items-center gap-2 text-[14px]"><input type="checkbox" className="h-5 w-5 accent-yellow-500" checked={avail} onChange={e => setAvail(e.target.checked)} /> Available to order</label>

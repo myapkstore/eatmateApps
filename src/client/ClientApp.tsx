@@ -8,6 +8,7 @@ import { Checkout } from './Checkout';
 import { OrderDetail, Orders } from './Orders';
 import { Chat } from './Chat';
 import { ProfileScreen } from './Profile';
+import { useBackClose } from '../lib/backStack';
 
 type Tab = 'home' | 'orders' | 'chat' | 'profile';
 const ACTIVE = ['pending', 'ongoing', 'preparing', 'packing', 'delivery'];
@@ -18,6 +19,10 @@ export default function ClientApp() {
   const [tab, setTab] = useState<Tab>('home'); const [cart, setCart] = useState<Cart>({});
   const [checkout, setCheckout] = useState(false); const [orderId, setOrderId] = useState<string | null>(null);
   const done = useCallback(() => setSplash(false), []);
+  // phone BACK: order detail -> orders list -> Home; login/register -> welcome
+  useBackClose(!!profile && tab !== 'home', () => setTab('home'));
+  useBackClose(!!profile && !!orderId, () => setOrderId(null));
+  useBackClose(!profile && auth !== 'welcome', () => setAuth('welcome'));
 
   let body;
   if (splash || !ready) body = <Splash onDone={done} />;
