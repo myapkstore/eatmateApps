@@ -4,7 +4,7 @@ import logo from '../assets/logo.png';
 import { useApp } from '../data/store';
 import { DEMO_ADMIN } from '../data/demoRepo';
 import { errMsg, validMobile } from '../lib/format';
-import { APP_VERSION } from '../env';
+import { AppFooter } from '../ui/AppFooter';
 import { NeedsEmailConfirm, type Profile } from '../types';
 import { Banner, ModalCard, TabBar, TopBar, noFill } from '../ui/kit';
 import { Dashboard } from './Dashboard';
@@ -86,7 +86,7 @@ function AdminLogin() {
             : <button type="button" className="mt-4 w-full text-[13px] font-semibold text-white/80" onClick={() => { setMode(reg ? 'login' : 'register'); setErr(''); setF(blank); }}>{reg ? 'Already an admin? Login' : 'New admin? Register with an admin code'}</button>}
           {!pending && !reg && !import.meta.env.VITE_SUPABASE_URL && <button type="button" className="mt-3 w-full rounded-xl border border-dashed border-gold/60 p-2 text-[12px] text-gold-2" onClick={() => setF({ ...blank, email: DEMO_ADMIN.email, password: DEMO_ADMIN.password })}>Demo mode: tap to fill demo admin login</button>}
         </form>
-        <p className="mt-6 text-[11px] text-white/50">EatMate Admin · v{APP_VERSION}</p>
+        <AppFooter className="mt-6 text-white/55" />
       </div>
       {done && <ModalCard tone="green" icon={<Check size={34} strokeWidth={3} />} title="Admin account ready!" action="Open dashboard" onAction={() => { const p = done; setDone(null); setProfile(p); }}>Welcome, <b>{done.fullName.split(' ')[0]}</b>. You now have admin access.</ModalCard>}
       {mail && <ModalCard icon={<Mail size={30} />} title="Check your email" action="OK, go to Login" onAction={() => setMail(null)}>We sent a confirmation link to <b className="break-all">{mail}</b>. Tap it, then log in here — you’ll be asked for the admin code.</ModalCard>}

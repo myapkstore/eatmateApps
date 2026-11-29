@@ -70,3 +70,10 @@ Inspect the existing repository first. Preserve completed screens and approved v
 - Deliver now opens "Collect payment" (unpaid orders): Cash (items + delivery = total, cash received, change) or GCash confirmation. Stores cash_received/change_given. Needs `supabase/migrations/0011_cash_collection.sql`.
 - Sales rule: only DELIVERED orders count as sales, dated by delivery day (`saleDate()` in lib/costing.ts; never a future day). Reports totals now use the same date range as the chart bars.
 - Reports: pick any day/week/month (arrows + date picker). Totals are for the selected period; bars before it are for comparison; a "Malakas/Mahina ang benta" card compares with the previous average.
+
+## Revision 4
+- Menu: dishes with SIZES (Small/Medium/Large bilao, each with its own price + "good for N pax") and PACKAGES/promos (several dishes at one price, cost derived from the parts). Sizes = menu_items rows sharing `group_name`; packages = rows with `bundle`. Needs migration 0012.
+- Costing: add ingredients right inside the recipe sheet; visible Add buttons; packages are costed automatically (src/lib/bundles.ts).
+- Welcome screen: Login (top) + Sign up. Footer everywhere: version (+build) and "System Developer: Dexter M. Mornaol".
+- One-tap updates: src/lib/updater.ts + native ApkInstaller plugin written by scripts/patch-android-native.mjs; CI publishes releases and writes app_releases (docs/AUTO_UPDATE.md). Package ids: com.eatmatebollima.client / .admin.
+- Security: migration 0013 (private feedback + anonymised view, APK link/checksum rules, input limits); supabase/security_check.sql lists the live project's settings.

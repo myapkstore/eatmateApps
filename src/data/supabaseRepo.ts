@@ -4,7 +4,7 @@ import { NeedsEmailConfirm, type Bucket, DayInfo, Expense, Feedback, Ingredient,
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const num = (v: any) => Number(v ?? 0);
 const mapProfile = (r: any, email = ''): Profile => ({ id: r.id, role: r.role, email, fullName: r.full_name, mobile: r.mobile, location: r.location, address: r.address, avatarPath: r.avatar_path });
-const mapMenu = (r: any): MenuItem => ({ id: r.id, name: r.name, description: r.description, category: r.category, price: num(r.price), imagePath: r.image_path, available: r.available, sortOrder: r.sort_order });
+const mapMenu = (r: any): MenuItem => ({ id: r.id, name: r.name, description: r.description, category: r.category, price: num(r.price), imagePath: r.image_path, available: r.available, sortOrder: r.sort_order, groupName: r.group_name ?? null, sizeLabel: r.size_label ?? null, portion: r.portion ?? null, bundle: Array.isArray(r.bundle) ? r.bundle : null });
 const mapOrder = (r: any): Order => ({
   id: r.id, code: r.code, customerId: r.customer_id, customerName: r.customer_name, mobile: r.mobile, address: r.address,
   scheduledDate: r.scheduled_date, scheduledTime: r.scheduled_time, proposedDate: r.proposed_date, proposedTime: r.proposed_time,
@@ -19,7 +19,7 @@ const mapSettings = (r: any): Settings => ({
   bannerPath: r.banner_path ?? null, bannerTitle: r.banner_title ?? 'Delicious Food Delivered to You!', bannerSubtitle: r.banner_subtitle ?? 'Good Food. Good Mood.',
   deliveredBannerPath: r.delivered_banner_path ?? null, chefPath: r.chef_path ?? null,
 });
-const mapFeedback = (r: any): Feedback => ({ orderId: r.order_id, customerId: r.customer_id, customerName: r.customer_name ?? 'Customer', rating: r.rating, satisfaction: r.satisfaction, comment: r.comment ?? '', createdAt: r.created_at });
+const mapFeedback = (r: any): Feedback => ({ orderId: r.order_id, customerId: r.customer_id, customerName: r.customer_name ?? 'Customer', itemIds: Array.isArray(r.item_ids) ? r.item_ids : [], rating: r.rating, satisfaction: r.satisfaction, comment: r.comment ?? '', createdAt: r.created_at });
 const ORDER_SELECT = '*, order_items(*, order_item_costs(unit_cost)), order_costs(cogs)';   // cost tables are admin-only (RLS): customers get null
 const ok = (res: { data: any; error: { message: string } | null }): any => { if (res.error) throw new Error(res.error.message); return res.data; };
 
@@ -71,17 +71,18 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
     },
     async load(profile): Promise<Snapshot> {
       const admin = profile.role === 'admin';
-      const [menu, orders, messages, settings, feedback] = await Promise.all([
+      const [menu, orders, messages, settings, feedback, reviews] = await Promise.all([
         sb.from('menu_items').select('*').order('sort_order').order('name'),
         sb.from('orders').select(ORDER_SELECT).order('created_at', { ascending: false }).limit(admin ? 1000 : 100),
         sb.from('messages').select('*').order('created_at').limit(500),
         admin ? sb.from('app_settings').select('*').eq('id', 1).single() : sb.from('public_settings').select('*').single(),
-        sb.from('order_feedback').select('*').order('created_at', { ascending: false }).limit(admin ? 1000 : 200),
+        sb.from('order_feedback').select('*').order('created_at', { ascending: false }).limit(admin ? 1000 : 50),   // admin: all; customer: only their own (RLS)
+        admin ? Promise.resolve({ data: [] as any[], error: null }) : sb.from('public_reviews').select('*').eq('is_mine', false).order('created_at', { ascending: false }).limit(200),   // other customers' ratings, anonymised
       ]);
       const snap: Snapshot = {
         menu: ok(menu).map(mapMenu), orders: ok(orders).map(mapOrder),
         messages: ok(messages).map((m: any): Message => ({ id: m.id, customerId: m.customer_id, orderId: m.order_id, senderRole: m.sender_role, body: m.body, createdAt: m.created_at, readAt: m.read_at ?? null, deleted: !!m.deleted_at, reactions: m.reactions ?? {} })),
-        settings: mapSettings(ok(settings)), feedback: ((feedback.error ? [] : feedback.data) as any[]).map(mapFeedback), ingredients: [], recipes: [], expenses: [], customers: [],
+        settings: mapSettings(ok(settings)), feedback: [...((feedback.error ? [] : feedback.data) as any[]).map(mapFeedback), ...((reviews.error ? [] : reviews.data) as any[]).map((r, i) => mapFeedback({ ...r, order_id: `pub-${i}`, customer_id: '' }))], ingredients: [], recipes: [], expenses: [], customers: [],
       };
       if (admin) {
         const [ing, rec, exp, cust] = await Promise.all([
@@ -114,8 +115,9 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
     async confirmSchedule(id) { await rpc('confirm_schedule', { p_order: id }); },
     async cancelOrder(id) { await rpc('cancel_order', { p_order: id }); },
     async saveMenuItem(m) {
-      const row = { name: m.name, description: m.description, category: m.category, price: m.price, image_path: m.imagePath, available: m.available };
-      ok(m.id ? await sb.from('menu_items').update(row).eq('id', m.id) : await sb.from('menu_items').insert(row));
+      const row = { name: m.name, description: m.description, category: m.category, price: m.price, image_path: m.imagePath, available: m.available, group_name: m.groupName ?? null, size_label: m.sizeLabel ?? null, portion: m.portion ?? null, bundle: m.bundle ?? null };
+      if (m.id) { ok(await sb.from('menu_items').update(row).eq('id', m.id)); return m.id; }
+      const { data, error } = await sb.from('menu_items').insert(row).select('id').single(); if (error) throw error; return data.id as string;
     },
     async deleteMenuItem(id) { ok(await sb.from('menu_items').delete().eq('id', id)); },
     async submitFeedback(orderId, f) { await rpc('submit_feedback', { p_order: orderId, p_rating: f.rating, p_satisfaction: f.satisfaction, p_comment: f.comment }); },
@@ -156,10 +158,10 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
     async latestRelease(app) {
       const { data, error } = await sb.from('app_releases').select('*').eq('app', app).maybeSingle();
       if (error || !data) return null;
-      return { app, latestVersion: data.latest_version, minVersion: data.min_version, apkUrl: data.apk_url, notes: data.notes, forceUpdate: data.force_update };
+      return { app, latestVersion: data.latest_version, minVersion: data.min_version, apkUrl: data.apk_url, notes: data.notes, forceUpdate: data.force_update, latestBuild: data.latest_build ?? null, apkSha256: data.apk_sha256 ?? null };
     },
     async publishRelease(r) {
-      ok(await sb.from('app_releases').upsert({ app: r.app, latest_version: r.latestVersion, min_version: r.minVersion, apk_url: r.apkUrl, notes: r.notes, force_update: r.forceUpdate, published_at: new Date().toISOString() }));
+      ok(await sb.from('app_releases').upsert({ app: r.app, latest_version: r.latestVersion, min_version: r.minVersion, apk_url: r.apkUrl, notes: r.notes, force_update: r.forceUpdate, latest_build: r.latestBuild ?? null, apk_sha256: r.apkSha256 || null, published_at: new Date().toISOString() }));
     },
     subscribe(cb) {
       let t: ReturnType<typeof setTimeout> | undefined;

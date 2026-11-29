@@ -3,7 +3,7 @@ import { Database, LogOut, Trash2 } from 'lucide-react';
 import { useApp } from '../data/store';
 import { cacheStats, clearMediaCache, commitMedia, mb } from '../lib/media';
 import { initials } from '../lib/format';
-import { APP_VERSION } from '../env';
+import { AppFooter } from '../ui/AppFooter';
 import { Field, ImagePicker, StoredImage, TopBar } from '../ui/kit';
 import { validMobile } from './Auth';
 
@@ -46,7 +46,7 @@ export function ProfileScreen() {
           <button className="btn-line btn-sm mt-3" onClick={async () => { await clearMediaCache(); setCache(await cacheStats()); toast('Phone photo cache cleared', 'ok'); }}><Trash2 size={15} /> Clear cache</button>
         </div>
         <button className="btn-danger mt-4" onClick={signOut}><LogOut size={18} /> Logout</button>
-        <p className="mt-4 text-center text-[11px] text-[color:var(--muted)]">EatMate Bollima · v{APP_VERSION} · {repo.mode === 'demo' ? 'Demo mode' : 'Live'} · uploads up to {snap.settings.maxUploadMb} MB</p>
+        <AppFooter className="mt-4 text-[color:var(--muted)]" check extra={`${repo.mode === 'demo' ? 'Demo mode' : 'Live'} · uploads up to ${snap.settings.maxUploadMb} MB`} />
       </div>
     </>
   );

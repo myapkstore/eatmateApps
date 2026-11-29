@@ -52,7 +52,7 @@ body { background:radial-gradient(ellipse at top,#9C5A27 0%,#6B3A18 45%,#4A260F 
   .toast.ok{background:#14532D;border-color:#2F9E5A}.toast.err{background:#7F1D1D;border-color:#D9483B}
   .bar { @apply h-2.5 overflow-hidden rounded-full bg-black/10; }.bar > i { @apply block h-full rounded-full; background:linear-gradient(90deg,#FF922E,#E85A0C); }
   .stage { @apply relative overflow-hidden rounded-[26px] text-center; background:radial-gradient(120% 90% at 50% 0%,#A45B22 0%,#67340F 55%,#4B260F 100%); box-shadow:0 10px 24px rgba(105,49,12,.25); }
-  .admin .topbar h1:not(.plain)::after { content:'ADMIN'; margin-left:8px; padding:3px 8px; border-radius:99px; background:#4B260F; color:#FFB36B; font:800 9px 'DM Sans',sans-serif; letter-spacing:.14em; vertical-align:middle; }
+  .admin .topbar h1:not(.plain)::after { display: none !important; content:'ADMIN'; margin-left:8px; padding:3px 8px; border-radius:99px; background:#4B260F; color:#FFB36B; font:800 9px 'DM Sans',sans-serif; letter-spacing:.14em; vertical-align:middle; }
 }
 
 /* Fresh EatMate layout surfaces */

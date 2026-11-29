@@ -1,6 +1,6 @@
 // Local demo backend: same interface and the same business rules as the Supabase repo, persisted on this device only.
 // Used automatically when VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are not set. Not shared between phones.
-import type { DayInfo, Order, OrderStatus, Profile, Repo } from '../types';
+import type { MenuItem, DayInfo, Order, OrderStatus, Profile, Repo } from '../types';
 import { addDays, todayISO, uid } from '../lib/format';
 import { idbGet, idbPut } from '../lib/idb';
 
@@ -16,8 +16,11 @@ function seed(): DB {
   const menu = [
     m('Chicken Adobo', 'Classic Filipino dish with tender chicken.', 'Meals', 120, 1), m('Pork Sinigang', 'Sour tamarind soup with fresh vegetables.', 'Meals', 140, 2),
     m('Pancit Canton', 'Savory Filipino stir-fried noodles.', 'Pancit', 110, 3), m('Lumpiang Shanghai', 'Crispy golden rolls, perfect for sharing.', 'Snacks', 95, 4),
-    m('Pancit Bilao', 'Party-size pancit for 8–10 people.', 'Pancit', 520, 5), m('Iced Tea', 'Fresh brewed, lightly sweetened.', 'Drinks', 40, 6),
-  ];
+    { ...m('Pancit Bilao (Small)', 'Party-size pancit, cooked fresh to order.', 'Bilao', 520, 5), groupName: 'Pancit Bilao', sizeLabel: 'Small', portion: 'Good for 8–10 pax' }, m('Iced Tea', 'Fresh brewed, lightly sweetened.', 'Drinks', 40, 6),
+    { ...m('Pancit Bilao (Medium)', 'Party-size pancit, cooked fresh to order.', 'Bilao', 780, 7), groupName: 'Pancit Bilao', sizeLabel: 'Medium', portion: 'Good for 12–15 pax' },
+    { ...m('Pancit Bilao (Large)', 'Party-size pancit, cooked fresh to order.', 'Bilao', 1100, 8), groupName: 'Pancit Bilao', sizeLabel: 'Large', portion: 'Good for 18–20 pax' },
+    { ...m('Bilao + 4 Drinks Promo', 'Large bilao with 4 iced teas — perfect for parties.', 'Packages', 1199, 9), bundle: [{ id: 'm8', qty: 1 }, { id: 'm6', qty: 4 }] },
+  ] as MenuItem[];
   const ing = [['Chicken', 'kg', 190], ['Pork', 'kg', 320], ['Rice', 'kg', 55], ['Noodles', 'kg', 140], ['Cooking oil', 'L', 110], ['Soy sauce', 'L', 60], ['Vegetables', 'kg', 90], ['Lumpia wrapper', 'pack', 45], ['Tea leaves', 'kg', 400]]
     .map(([name, unit, unitCost], i) => ({ id: 'i' + i, name: name as string, unit: unit as string, unitCost: unitCost as number }));
   const id = (n: string) => ing.find(x => x.name === n)!.id;
@@ -40,7 +43,7 @@ function seed(): DB {
     });
   }
   const sat = ['satisfied', 'love', 'good'] as const; const words = ['Masarap ang pagkain at mabilis ang delivery!', 'Sarap at sulit! ❤️', 'Masarap at mabilis ang delivery. 👍', 'Mainit pa ang dumating, salamat!'];
-  const feedback = orders.filter(o => o.status === 'delivered').slice(0, 5).map((o, i) => ({ orderId: o.id, customerId: o.customerId, customerName: o.customerName, rating: i === 3 ? 4 : 5, satisfaction: sat[i % 3], comment: words[i % 4], createdAt: o.deliveredAt ?? o.createdAt }));
+  const feedback = orders.filter(o => o.status === 'delivered').slice(0, 5).map((o, i) => ({ orderId: o.id, customerId: o.customerId, customerName: o.customerName, itemIds: o.items.map(x => x.menuItemId).filter(Boolean) as string[], rating: i === 3 ? 4 : 5, satisfaction: sat[i % 3], comment: words[i % 4], createdAt: o.deliveredAt ?? o.createdAt }));
   return {
     users: [{ email: admin.email, password: 'admin123', profile: admin }, { email: customer.email, password: 'client123', profile: customer }], session: null,
     snap: { menu, ingredients: ing, recipes, expenses: [{ id: 'e1', spentOn: addDays(t, -3), label: 'LPG refill', category: 'Utilities', amount: 950 }, { id: 'e2', spentOn: addDays(t, -1), label: 'Packaging (boxes)', category: 'Supplies', amount: 620 }], orders, messages: [{ id: 'g1', customerId: customer.id, orderId: null, senderRole: 'admin', body: 'Welcome to EatMate Bollima! How can we help with your order?', createdAt: new Date().toISOString(), readAt: null, deleted: false, reactions: {} }], settings: { businessName: 'EatMate Bollima', gcashNumber: '0917 123 4567', defaultCapacity: 5, deliveryFee: 30, targetMarginPct: 60, maxUploadMb: 3, bannerPath: null, bannerTitle: 'Delicious Food Delivered to You!', bannerSubtitle: 'Good Food. Good Mood.', deliveredBannerPath: null, chefPath: null }, feedback },
@@ -134,16 +137,17 @@ export function createDemoRepo(): Repo {
     async cancelOrder(id) { const d = await get(); const o = find(d, id); if (['delivered', 'cancelled'].includes(o.status)) throw new Error('Order cannot be cancelled.'); o.status = 'cancelled'; await save(); },
     async saveMenuItem(m) {
       const d = await get();
-      if (m.id) Object.assign(d.snap.menu.find(x => x.id === m.id)!, m);
-      else d.snap.menu.push({ ...m, id: uid(), sortOrder: d.snap.menu.length + 1 });
-      await save();
+      let id = m.id;
+      if (id) Object.assign(d.snap.menu.find(x => x.id === id)!, m);
+      else { id = uid(); d.snap.menu.push({ ...m, id, sortOrder: d.snap.menu.length + 1 }); }
+      await save(); return id;
     },
     async deleteMenuItem(id) { const d = await get(); d.snap.menu = d.snap.menu.filter(m => m.id !== id); d.snap.recipes = d.snap.recipes.filter(r => r.menuItemId !== id); await save(); },
     async submitFeedback(orderId, f) {
       const d = await get(); const u = await me(); const o = find(d, orderId);
       if (!u || o.customerId !== u.profile.id) throw new Error('Not your order.'); if (o.status !== 'delivered') throw new Error('You can rate an order after it is delivered.');
       if (d.snap.feedback.some(x => x.orderId === orderId)) throw new Error('You already rated this order.');
-      d.snap.feedback.unshift({ orderId, customerId: u.profile.id, customerName: u.profile.fullName.trim().replace(/^(\S+)\s+.*?(\S)\S*$/, '$1 $2.'), rating: Math.min(5, Math.max(1, Math.round(f.rating))), satisfaction: f.satisfaction, comment: f.comment.trim().slice(0, 300), createdAt: new Date().toISOString() }); await save();
+      d.snap.feedback.unshift({ orderId, customerId: u.profile.id, customerName: u.profile.fullName.trim().replace(/^(\S+)\s+.*?(\S)\S*$/, '$1 $2.'), itemIds: o.items.map(x => x.menuItemId).filter(Boolean) as string[], rating: Math.min(5, Math.max(1, Math.round(f.rating))), satisfaction: f.satisfaction, comment: f.comment.trim().slice(0, 300), createdAt: new Date().toISOString() }); await save();
     },
     async saveIngredient(i) { const d = await get(); if (i.id) Object.assign(d.snap.ingredients.find(x => x.id === i.id)!, i); else d.snap.ingredients.push({ ...i, id: uid() }); await save(); },
     async deleteIngredient(id) {

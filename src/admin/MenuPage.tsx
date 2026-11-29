@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Loader2, Pencil, Plus, Search, Tags, Trash2 } from 'lucide-react';
+import { Boxes, Layers, Loader2, Pencil, Plus, Search, Tags, Trash2, Utensils } from 'lucide-react';
 import { useApp } from '../data/store';
 import { commitMedia } from '../lib/media';
 import { marginOf, unitCostOf } from '../lib/costing';
@@ -7,12 +7,15 @@ import { peso } from '../lib/format';
 import { Field, ImagePicker, Sheet, StoredImage, Tag, TopBar } from '../ui/kit';
 import type { MenuItem } from '../types';
 import type { Nav } from './AdminApp';
+import { PackageSheet, SizeSetSheet } from './MenuSets';
 
 const DEFAULT_CATS = ['Meals', 'Pancit', 'Snacks', 'Drinks', 'Dessert'];   // only suggestions for an empty menu; categories are otherwise made by you
 
 export function MenuPage({ nav }: { nav: Nav }) {
   const { snap, repo, run, toast, refresh } = useApp();
   const [edit, setEdit] = useState<Partial<MenuItem> | null>(null); const [busy, setBusy] = useState(false);
+  const [add, setAdd] = useState(false); const [sizes, setSizes] = useState<string | null | undefined>(undefined); const [pkg, setPkg] = useState<MenuItem | null | undefined>(undefined);   // undefined = closed, null = new
+  const openItem = (m: MenuItem) => { if (m.bundle) setPkg(m); else if (m.groupName) setSizes(m.groupName); else setEdit(m); };
   const [q, setQ] = useState(''); const [cat, setCat] = useState('All'); const [newCat, setNewCat] = useState(''); const [cats, setCats] = useState(false); const [ren, setRen] = useState<Record<string, string>>({});
   const categories = useMemo(() => { const c = [...new Set(snap.menu.map(m => m.category).filter(Boolean))]; return c.length ? c : DEFAULT_CATS; }, [snap.menu]);
   const shown = snap.menu.filter(m => (cat === 'All' || m.category === cat) && m.name.toLowerCase().includes(q.toLowerCase()));
@@ -39,7 +42,7 @@ export function MenuPage({ nav }: { nav: Nav }) {
   }
   return (
     <>
-      <TopBar title="Menu Management" onBack={() => nav.go({ more: null })} right={<button className="iconbtn" onClick={() => { setNewCat(''); setEdit({ available: true, category: cat !== 'All' ? cat : categories[0], price: 0, imagePath: null }); }} aria-label="Add dish"><Plus size={18} /></button>} />
+      <TopBar title="Menu Management" onBack={() => nav.go({ more: null })} right={<button className="iconbtn" onClick={() => setAdd(true)} aria-label="Add dish"><Plus size={18} /></button>} />
       <div className="scroll !pt-4">
         <div className="relative"><Search size={17} className="absolute inset-y-0 left-3.5 my-auto text-black/40" /><input className="input !pl-10" placeholder="Search dishes…" value={q} onChange={e => setQ(e.target.value)} /></div>
         <div className="-mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 pb-1">
@@ -50,11 +53,20 @@ export function MenuPage({ nav }: { nav: Nav }) {
         <div className="mt-3" />
         {shown.map(m => { const c = unitCostOf(m.id, snap.recipes, snap.ingredients); const g = marginOf(m.price, c); return (
           <div key={m.id} className="card mb-3 flex items-center gap-3 !p-3">
-            <button onClick={() => setEdit(m)} className="flex min-w-0 flex-1 items-center gap-3 text-left"><StoredImage bucket="menu-images" path={m.imagePath} category={m.category} className="h-16 w-16 flex-none rounded-xl" />
-              <span className="min-w-0"><b className="block truncate">{m.name}</b><span className="text-[13px]">{peso(m.price)}</span>{c > 0 ? <span className="ml-2"><Tag tone={g.marginPct >= snap.settings.targetMarginPct ? 'green' : g.marginPct >= snap.settings.targetMarginPct * .7 ? 'gold' : 'red'}>{g.marginPct.toFixed(0)}% margin</Tag></span> : <small className="ml-2 text-[11px] text-[color:var(--muted)]">no recipe</small>}</span></button>
-            <button className="iconbtn !h-8 !w-8" onClick={() => setEdit(m)} aria-label={`Edit ${m.name}`}><Pencil size={14} /></button><button className="iconbtn !h-8 !w-8 !text-red-700" onClick={() => void remove(m)} aria-label={`Delete ${m.name}`}><Trash2 size={14} /></button><label className="flex flex-col items-center text-[10px] font-bold text-[color:var(--muted)]"><input type="checkbox" className="h-5 w-5 accent-yellow-500" checked={m.available} onChange={e => run(() => repo.saveMenuItem({ ...m, available: e.target.checked }))} />{m.available ? 'ON' : 'SOLD OUT'}</label>
+            <button onClick={() => openItem(m)} className="flex min-w-0 flex-1 items-center gap-3 text-left"><StoredImage bucket="menu-images" path={m.imagePath} category={m.category} className="h-16 w-16 flex-none rounded-xl" />
+              <span className="min-w-0"><b className="block truncate">{m.name}</b><span className="text-[13px]">{peso(m.price)}</span>{m.bundle && <span className="ml-2 rounded-full bg-red-600 px-2 py-px text-[10px] font-extrabold text-white">PACKAGE</span>}{m.portion && <small className="ml-2 text-[11px] text-[color:var(--muted)]">{m.portion}</small>}{c > 0 ? <span className="ml-2"><Tag tone={g.marginPct >= snap.settings.targetMarginPct ? 'green' : g.marginPct >= snap.settings.targetMarginPct * .7 ? 'gold' : 'red'}>{g.marginPct.toFixed(0)}% margin</Tag></span> : <small className="ml-2 text-[11px] text-[color:var(--muted)]">no recipe</small>}</span></button>
+            <button className="iconbtn !h-8 !w-8" onClick={() => openItem(m)} aria-label={`Edit ${m.name}`}><Pencil size={14} /></button><button className="iconbtn !h-8 !w-8 !text-red-700" onClick={() => void remove(m)} aria-label={`Delete ${m.name}`}><Trash2 size={14} /></button><label className="flex flex-col items-center text-[10px] font-bold text-[color:var(--muted)]"><input type="checkbox" className="h-5 w-5 accent-yellow-500" checked={m.available} onChange={e => run(() => repo.saveMenuItem({ ...m, available: e.target.checked }))} />{m.available ? 'ON' : 'SOLD OUT'}</label>
           </div>); })}
       </div>
+      {add && (
+        <Sheet title="Add to menu" onClose={() => setAdd(false)}>
+          {([['single', 'Single dish', 'One dish with one price', <Utensils size={22} />], ['sizes', 'Dish with sizes', 'Small / Medium / Large bilao — set how many it serves', <Layers size={22} />], ['package', 'Package / promo', 'Bundle dishes + drinks at one promo price', <Boxes size={22} />]] as const).map(([k, t, sub, ic]) => (
+            <button key={k} className="card mb-2 flex w-full items-center gap-3 text-left !p-3" onClick={() => { setAdd(false); if (k === 'single') { setNewCat(''); setEdit({ available: true, category: cat !== 'All' ? cat : categories[0], price: 0, imagePath: null }); } else if (k === 'sizes') setSizes(null); else setPkg(null); }}>
+              <span className="grid h-11 w-11 flex-none place-items-center rounded-2xl bg-gold/15 text-gold-dark">{ic}</span><span className="flex-1"><b className="block">{t}</b><small className="text-[12px] text-[color:var(--muted)]">{sub}</small></span></button>))}
+        </Sheet>
+      )}
+      {sizes !== undefined && <SizeSetSheet group={sizes ?? undefined} onClose={() => setSizes(undefined)} />}
+      {pkg !== undefined && <PackageSheet item={pkg ?? undefined} onClose={() => setPkg(undefined)} />}
       {edit && (
         <Sheet title={edit.id ? 'Edit dish' : 'New dish'} onClose={() => setEdit(null)}>
           <ImagePicker bucket="menu-images" value={edit.imagePath ?? null} onChange={p => setEdit({ ...edit, imagePath: p })} category={edit.category} label="Add dish photo" />

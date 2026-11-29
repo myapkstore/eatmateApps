@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
-import { LayoutGrid, Plus, Search, Star, ShoppingBag, ShoppingCart } from 'lucide-react';
+import { LayoutGrid, Plus, Search, Star, ShoppingBag, ShoppingCart, Users } from 'lucide-react';
 import { useApp } from '../data/store';
 import { EMOJI, peso } from '../lib/format';
+import { bundleRegular } from '../lib/bundles';
 import { Logo, Sheet, Stepper, StoredImage, TopBar } from '../ui/kit';
 import { StatusStage } from '../ui/Anim';
 import { Chef, NotifyBell } from '../ui/blocks';
@@ -10,9 +11,36 @@ import type { MenuItem, Order } from '../types';
 export type Cart = Record<string, number>;
 const ACTIVE = ['pending', 'ongoing', 'preparing', 'packing', 'delivery'];
 
+/** One menu card: a single dish, a dish with sizes (tap a size), or a package/promo. */
+function DishCard({ items, menu, rating, inCart, onAdd, onView }: { items: MenuItem[]; menu: MenuItem[]; rating: { avg: number; n: number } | null; inCart: number; onAdd: (m: MenuItem) => void; onView: (m: MenuItem) => void }) {
+  const sized = items.length > 1 || !!items[0].groupName;
+  const [selId, setSelId] = useState(() => (items.find(i => i.available) ?? items[0]).id);
+  const m = items.find(i => i.id === selId) ?? items[0];
+  const title = sized ? m.groupName! : m.name; const regular = m.bundle ? bundleRegular(m.bundle, menu) : 0; const saves = Math.max(0, regular - m.price);
+  const anyAvail = items.some(i => i.available);
+  return (
+    <article className={'relative flex gap-3 overflow-hidden rounded-[24px] border bg-white p-2.5 ' + (anyAvail ? '' : 'opacity-55')} style={{ borderColor: '#F1DFC6', boxShadow: '0 8px 20px rgba(150,90,20,.12)' }}>
+      {m.bundle && <span className="absolute left-0 top-3 z-10 rounded-r-full bg-gradient-to-r from-[#E8281E] to-[#B80F0A] px-3 py-0.5 text-[11px] font-black uppercase tracking-wider text-white shadow">Promo</span>}
+      <button className="flex-none self-stretch" onClick={() => onView(m)} aria-label={`View ${title}`}><StoredImage bucket="menu-images" path={m.imagePath} category={m.category} className="h-full min-h-[142px] w-[132px] rounded-[18px]" alt={title} /></button>
+      <div className="flex min-w-0 flex-1 flex-col py-0.5">
+        <button className="text-left" onClick={() => onView(m)}><b className="line-clamp-2 font-display text-[21px] font-black leading-tight">{title}</b>
+          <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-ink/75">{m.description}</p></button>
+        {sized && <div className="mt-1.5 flex flex-wrap gap-1.5">{items.map(i => <button key={i.id} disabled={!i.available} onClick={() => setSelId(i.id)} className={'rounded-full border px-2.5 py-1 text-[12px] font-extrabold ' + (i.id === m.id ? 'border-gold bg-gold text-white' : 'border-[#F1DFC6] bg-[#FFF8EE] text-ink') + (i.available ? '' : ' line-through opacity-50')}>{i.sizeLabel}</button>)}</div>}
+        {sized && m.portion && <p className="mt-1 flex items-center gap-1 text-[12px] font-semibold text-gold-dark"><Users size={13} />{m.portion}</p>}
+        {m.bundle && <p className="mt-1 line-clamp-2 text-[12px] leading-snug text-ink/70">Includes: {m.bundle.map(p => `${p.qty > 1 ? p.qty + '× ' : ''}${menu.find(x => x.id === p.id)?.name ?? 'item'}`).join(' + ')}</p>}
+        {!m.bundle && <span className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-[#FFF0D6] px-2.5 py-1 text-[12.5px] font-extrabold"><Star size={14} className="fill-[#F29A0E] text-[#F29A0E]" />{rating ? <>{rating.avg.toFixed(1)} <span className="font-medium text-ink/70">({rating.n} review{rating.n > 1 ? 's' : ''})</span></> : <span className="font-semibold text-ink/60">New</span>}</span>}
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+          <span><b className="block font-display text-[22px] font-black leading-none">{peso(m.price)}</b>{saves > 0 && <small className="text-[11px] font-bold text-green-700">Save {peso(saves)} <s className="font-medium text-ink/45">{peso(regular)}</s></small>}</span>
+          <button disabled={!m.available} className="inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-[15px] font-extrabold text-white shadow-lg active:scale-95 disabled:!bg-black/15 disabled:shadow-none" style={{ background: 'linear-gradient(180deg,#FF8A2A,#F0560E)' }} onClick={() => onAdd(m)}>{m.available ? <><ShoppingCart size={16} strokeWidth={2.6} /> Add{inCart > 0 && <span className="ml-0.5 rounded-full bg-white/25 px-1.5 text-[11px]">{inCart}</span>}</> : 'Sold out'}</button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
 export function Home({ cart, setCart, openCart, openOrder, openChat }: { cart: Cart; setCart: (c: Cart) => void; openCart: () => void; openOrder: (o: Order) => void; openChat: () => void }) {
   const { snap, profile, unread } = useApp();
-  const ratingOf = (id: string) => { const rs = snap.feedback.filter(f => snap.orders.find(o => o.id === f.orderId)?.items.some(i => i.menuItemId === id)); return rs.length ? { avg: rs.reduce((a, f) => a + f.rating, 0) / rs.length, n: rs.length } : null; };
+  const ratingOf = (ids: string[]) => { const rs = snap.feedback.filter(f => f.itemIds?.some(i => ids.includes(i))); return rs.length ? { avg: rs.reduce((a, f) => a + f.rating, 0) / rs.length, n: rs.length } : null; };
   const avg = snap.feedback.length ? snap.feedback.reduce((a, f) => a + f.rating, 0) / snap.feedback.length : 0;
   const menuTop = useRef<HTMLDivElement>(null);
   const [q, setQ] = useState(''); const [cat, setCat] = useState('All'); const [view, setView] = useState<MenuItem | null>(null);
@@ -23,6 +51,8 @@ export function Home({ cart, setCart, openCart, openOrder, openChat }: { cart: C
   const live = snap.orders.find(o => ACTIVE.includes(o.status));
   const firstName = (profile?.fullName.split(' ')[0] || 'Friend').replace(/^./, c => c.toUpperCase());
   const goMenu = () => menuTop.current?.scrollIntoView({ behavior: 'smooth' });
+  // sizes (Small/Medium/Large) of one dish become ONE card; packages stay single cards
+  const cards = useMemo(() => { const seen = new Set<string>(); const out: MenuItem[][] = []; for (const m of list) { if (m.groupName) { if (seen.has(m.groupName)) continue; seen.add(m.groupName); out.push(list.filter(x => x.groupName === m.groupName).sort((x, y) => x.price - y.price)); } else out.push([m]); } return out; }, [list]);
   const add = (m: MenuItem, n = 1) => setCart({ ...cart, [m.id]: Math.min(50, (cart[m.id] || 0) + n) });
 
   return (
@@ -83,16 +113,7 @@ export function Home({ cart, setCart, openCart, openOrder, openChat }: { cart: C
 
         {!list.length && <p className="py-10 text-center text-[14px] font-semibold text-[color:var(--muted)]">{snap.menu.length ? 'No dishes match your search.' : 'No dishes available yet — please check back soon.'}</p>}
         <div className="mt-3 flex flex-col gap-3.5">
-          {list.map(m => { const r = ratingOf(m.id); return (
-            <article key={m.id} className={'menu-item-card flex gap-3 p-2.5 ' + (m.available ? '' : 'opacity-55')} style={{ borderColor: '#F1DFC6', boxShadow: '0 8px 20px rgba(150,90,20,.12)' }}>
-              <button className="flex-none self-stretch" onClick={() => setView(m)} aria-label={`View ${m.name}`}><StoredImage bucket="menu-images" path={m.imagePath} category={m.category} className="h-full min-h-[142px] w-[132px] rounded-[18px]" alt={m.name} /></button>
-              <div className="flex min-w-0 flex-1 flex-col py-0.5">
-                <button className="text-left" onClick={() => setView(m)}><b className="line-clamp-2 font-display text-[21px] font-black leading-tight">{m.name}</b><p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-ink/75">{m.description}</p></button>
-                <span className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-[#FFF0D6] px-2.5 py-1 text-[12.5px] font-extrabold"><Star size={14} className="fill-[#F29A0E] text-[#F29A0E]" />{r ? <>{r.avg.toFixed(1)} <span className="font-medium text-ink/70">({r.n} review{r.n > 1 ? 's' : ''})</span></> : <span className="font-semibold text-ink/60">New</span>}</span>
-                <div className="mt-auto flex items-center justify-between gap-2 pt-2"><b className="font-display text-[22px] font-black leading-none">{peso(m.price)}</b>
-                  <button disabled={!m.available} className="inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-[15px] font-extrabold text-white shadow-lg active:scale-95 disabled:!bg-black/15 disabled:shadow-none" style={{ background: 'linear-gradient(180deg,#FF8A2A,#F0560E)' }} onClick={() => add(m)}>{m.available ? <><ShoppingCart size={16} strokeWidth={2.6} /> Add</> : 'Sold out'}</button></div>
-              </div>
-            </article>); })}
+          {cards.map(items => <DishCard key={items[0].groupName ?? items[0].id} items={items} menu={snap.menu} rating={ratingOf(items.map(i => i.id))} inCart={items.reduce((a, i) => a + (cart[i.id] || 0), 0)} onAdd={add} onView={setView} />)}
         </div>
       </div>
 

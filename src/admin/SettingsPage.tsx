@@ -3,6 +3,7 @@ import { CloudUpload, Database, Trash2, ShieldCheck, Eye, EyeOff, Pencil } from 
 import { useApp } from '../data/store';
 import { cacheStats, clearMediaCache, commitMedia, flushUploads, mb } from '../lib/media';
 import { APP_VERSION } from '../env';
+import { AppFooter } from '../ui/AppFooter';
 import { isVersion } from '../lib/version';
 import type { Release } from '../types';
 import { Field, ImagePicker, StoredImage, TopBar } from '../ui/kit';
@@ -10,21 +11,24 @@ import type { Nav } from './AdminApp';
 
 function PublishUpdate() {
   const { repo, run, toast } = useApp();
-  const [f, setF] = useState<Release>({ app: 'client', latestVersion: '', minVersion: '1.0.0', apkUrl: '', notes: '', forceUpdate: true });
+  const [f, setF] = useState<Release>({ app: 'client', latestVersion: '', minVersion: '1.0.0', apkUrl: '', notes: '', forceUpdate: false, latestBuild: null, apkSha256: null });
   const [cur, setCur] = useState<Record<string, string>>({});
   useEffect(() => { void Promise.all((['client', 'admin'] as const).map(a => repo.latestRelease(a).then(r => [a, r?.latestVersion ?? '—'] as const))).then(x => setCur(Object.fromEntries(x))); }, [repo]);
   async function publish() {
     if (!isVersion(f.latestVersion) || !isVersion(f.minVersion)) return toast('Versions must look like 1.2.0', 'err');
-    if (!/^https:\/\//.test(f.apkUrl.trim())) return toast('APK link must start with https://', 'err');
-    await run(() => repo.publishRelease({ ...f, apkUrl: f.apkUrl.trim() }), `Update v${f.latestVersion} published for ${f.app}`);
+    if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/download\/\S+\.apk$/.test(f.apkUrl.trim())) return toast('For safety the APK link must be a GitHub release download ending in .apk', 'err');
+    if (f.apkSha256 && !/^[0-9a-f]{64}$/i.test(f.apkSha256.trim())) return toast('SHA-256 must be 64 hex characters (or leave it empty).', 'err');
+    await run(() => repo.publishRelease({ ...f, apkUrl: f.apkUrl.trim(), apkSha256: f.apkSha256?.trim().toLowerCase() || null }), `Update v${f.latestVersion} published for ${f.app}`);
   }
   return (
     <div className="card mt-4">
       <b className="font-display text-[17px]">Publish app update</b>
-      <p className="mt-1 text-[12px] text-[color:var(--muted)]">Live now — Client: <b>{cur.client ?? '…'}</b> · Admin: <b>{cur.admin ?? '…'}</b>. This phone: v{APP_VERSION}. Phones show the popup only when the new version is higher than the one installed.</p>
+      <p className="mt-1 text-[12px] text-[color:var(--muted)]">Live now — Client: <b>{cur.client ?? '…'}</b> · Admin: <b>{cur.admin ?? '…'}</b>. This phone: v{APP_VERSION}. Phones show the update popup when the version — or, for the same version, the build number — is higher than the one installed. GitHub can publish this automatically (see docs/AUTO_UPDATE.md).</p>
       <Field label="App"><select className="input" value={f.app} onChange={e => setF({ ...f, app: e.target.value as Release['app'] })}><option value="client">Client app</option><option value="admin">Admin app</option></select></Field>
       <div className="grid grid-cols-2 gap-3"><Field label="New version"><input className="input" placeholder="1.2.0" value={f.latestVersion} onChange={e => setF({ ...f, latestVersion: e.target.value })} /></Field><Field label="Minimum allowed"><input className="input" placeholder="1.0.0" value={f.minVersion} onChange={e => setF({ ...f, minVersion: e.target.value })} /></Field></div>
+      <Field label="Build number (optional — lets you release without changing the version)"><input className="input" type="number" inputMode="numeric" min="1" placeholder="107" value={f.latestBuild ?? ''} onChange={e => setF({ ...f, latestBuild: e.target.value === '' ? null : Math.round(Number(e.target.value)) })} /></Field>
       <Field label="APK download link (https)"><input className="input" inputMode="url" placeholder="https://github.com/…/EatMate-Client-v1.2.0.apk" value={f.apkUrl} onChange={e => setF({ ...f, apkUrl: e.target.value })} /></Field>
+      <Field label="SHA-256 of the APK (optional, extra safety)"><input className="input font-mono text-[12px]" value={f.apkSha256 ?? ''} onChange={e => setF({ ...f, apkSha256: e.target.value })} placeholder="auto-filled when GitHub publishes it" /></Field>
       <Field label="What's new"><input className="input" value={f.notes} onChange={e => setF({ ...f, notes: e.target.value })} placeholder="Faster ordering, bug fixes" /></Field>
       <label className="mt-3 flex items-center gap-2 text-[14px]"><input type="checkbox" className="h-5 w-5 accent-yellow-500" checked={f.forceUpdate} onChange={e => setF({ ...f, forceUpdate: e.target.checked })} /> Force update (users cannot skip)</label>
       <button className="btn mt-4" onClick={publish}>Publish update</button>
@@ -103,7 +107,7 @@ export function SettingsPage({ nav }: { nav: Nav }) {
             <button className="btn-line btn-sm" onClick={async () => { if (confirm('Create a new code? The old one stops working.')) { try { setCode(await repo.regenerateAdminCode()); setShowCode(true); toast('New admin code created', 'ok'); } catch (e) { toast(e instanceof Error ? e.message : 'Failed', 'err'); } } }}>New code</button></div>
         </div>
         <button className="btn-danger mt-4" onClick={signOut}>Logout</button>
-        <p className="mt-4 text-center text-[11px] text-[color:var(--muted)]">EatMate Admin · v{APP_VERSION}</p>
+        <AppFooter className="mt-4 text-[color:var(--muted)]" check />
       </div>
     </>
   );

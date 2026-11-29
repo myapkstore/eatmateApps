@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
-    tags: [ 'v*' ]          # pushing a tag like v1.2.0 also publishes a GitHub Release with both APKs
+    tags: [ 'v*' ]          # a tag like v1.2.0 keeps its own name; every other build is released as build-<number>
 
 permissions:
   contents: write           # needed only for the Release job
@@ -86,13 +86,45 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
     needs: build-apk
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: apks, merge-multiple: true }
+
+      # every successful build becomes a GitHub Release with a stable download link (tags v* keep their own name)
+      - name: Work out the release tag
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "TAG=$GITHUB_REF_NAME" >> "$GITHUB_ENV"; else echo "TAG=build-${{ github.run_number }}" >> "$GITHUB_ENV"; fi
+          echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.TAG }}
+          name: EatMate ${{ env.TAG }}
           files: apks/*.apk
           generate_release_notes: true
+
+      # AUTO-UPDATE: tell the phones a new build is ready. Needs the secret SUPABASE_SERVICE_ROLE_KEY (see docs/AUTO_UPDATE.md).
+      - name: Publish the update to the apps
+        env:
+          SB_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SB_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          REPO: ${{ github.repository }}
+          BUILD: ${{ github.run_number }}
+        run: |
+          if [ -z "$SB_URL" ] || [ -z "$SB_KEY" ]; then
+            echo "::warning::Secret SUPABASE_SERVICE_ROLE_KEY is missing - phones will NOT be notified automatically. Publish from Settings > Publish app update instead."
+            exit 0
+          fi
+          for APP in client admin; do
+            if [ "$APP" = admin ]; then LABEL=Admin; else LABEL=Client; fi
+            APK="https://github.com/$REPO/releases/download/$TAG/EatMate-$LABEL-v$VERSION.apk"
+            SHA=$(sha256sum "apks/EatMate-$LABEL-v$VERSION.apk" | cut -d' ' -f1)
+            curl -sS -f -X POST "$SB_URL/rest/v1/app_releases?on_conflict=app" \
+              -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" \
+              -H "Content-Type: application/json" -H "Prefer: resolution=merge-duplicates,return=minimal" \
+              -d "{\"app\":\"$APP\",\"latest_version\":\"$VERSION\",\"latest_build\":$BUILD,\"apk_url\":\"$APK\",\"apk_sha256\":\"$SHA\",\"force_update\":false,\"notes\":\"Build $BUILD\",\"published_at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" \
+              && echo "Published $APP build $BUILD" || echo "::warning::Could not publish the $APP update"
+          done

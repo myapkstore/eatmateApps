@@ -10,7 +10,9 @@ export type Bucket = 'menu-images' | 'user-uploads';
 export type Satisfaction = 'satisfied' | 'love' | 'good';
 
 export interface Profile { id: string; role: Role; email: string; fullName: string; mobile: string; location: string; address: string; avatarPath: string | null }
-export interface MenuItem { id: string; name: string; description: string; category: string; price: number; imagePath: string | null; available: boolean; sortOrder: number }
+export interface BundleLine { id: string; qty: number }
+/** groupName/sizeLabel/portion: one product sold in sizes (Small/Medium/Large). bundle: a package/promo made of other dishes. */
+export interface MenuItem { id: string; name: string; description: string; category: string; price: number; imagePath: string | null; available: boolean; sortOrder: number; groupName?: string | null; sizeLabel?: string | null; portion?: string | null; bundle?: BundleLine[] | null }
 export interface Ingredient { id: string; name: string; unit: string; unitCost: number }
 export interface RecipeLine { menuItemId: string; ingredientId: string; qty: number }
 export interface Expense { id: string; spentOn: string; label: string; category: string; amount: number }
@@ -23,7 +25,7 @@ export interface Order {
   note: string; createdAt: string; deliveredAt: string | null; cashReceived: number | null; changeGiven: number | null; items: OrderItem[]; pendingSync?: boolean;
 }
 /** Customer rating of a delivered order (one per order). */
-export interface Feedback { orderId: string; customerId: string; customerName: string; rating: number; satisfaction: Satisfaction; comment: string; createdAt: string }
+export interface Feedback { orderId: string; customerId: string; customerName: string; itemIds: string[]; rating: number; satisfaction: Satisfaction; comment: string; createdAt: string }
 export interface DayInfo { day: string; capacity: number; booked: number; closed: boolean }
 export interface Message { id: string; customerId: string; orderId: string | null; senderRole: Role; body: string; createdAt: string; readAt: string | null; deleted: boolean; reactions: Record<string, string> }
 export interface Settings { businessName: string; gcashNumber: string; defaultCapacity: number; deliveryFee: number; targetMarginPct: number; maxUploadMb: number; bannerPath: string | null; bannerTitle: string; bannerSubtitle: string; deliveredBannerPath: string | null; chefPath: string | null }
@@ -31,7 +33,7 @@ export interface Snapshot {
   menu: MenuItem[]; ingredients: Ingredient[]; recipes: RecipeLine[]; expenses: Expense[];
   orders: Order[]; customers: Profile[]; messages: Message[]; settings: Settings; feedback: Feedback[];
 }
-export interface Release { app: 'client' | 'admin'; latestVersion: string; minVersion: string; apkUrl: string; notes: string; forceUpdate: boolean }
+export interface Release { app: 'client' | 'admin'; latestVersion: string; minVersion: string; apkUrl: string; notes: string; forceUpdate: boolean; latestBuild?: number | null; apkSha256?: string | null }
 export interface OrderDraft { key: string; date: string; time: string; method: PayMethod; note: string; items: { id: string; qty: number }[]; proofPath?: string | null }
 
 export interface Repo {
@@ -57,7 +59,8 @@ export interface Repo {
   respondReschedule(id: string, accept: boolean): Promise<void>;
   confirmSchedule(id: string): Promise<void>;
   cancelOrder(id: string): Promise<void>;
-  saveMenuItem(m: Omit<MenuItem, 'id' | 'sortOrder'> & { id?: string }): Promise<void>;
+  /** Creates or updates a dish and returns its id. */
+  saveMenuItem(m: Omit<MenuItem, 'id' | 'sortOrder'> & { id?: string }): Promise<string>;
   /** Removes a dish. Past orders keep its name; its recipe lines are removed with it. */
   deleteMenuItem(id: string): Promise<void>;
   /** Customer rates a delivered order (once). */
