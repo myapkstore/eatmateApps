@@ -22,7 +22,7 @@ function DishCard({ items, menu, rating, inCart, onAdd, onView }: { items: MenuI
   return (
     <article className={'menu-card-modern relative flex gap-3 overflow-hidden rounded-[24px] border bg-white p-2.5 ' + (anyAvail ? '' : 'opacity-55')}>
       {m.bundle && <span className="absolute left-0 top-3 z-10 rounded-r-full bg-gradient-to-r from-[#E8281E] to-[#B80F0A] px-3 py-0.5 text-[11px] font-black uppercase tracking-wider text-white shadow">Promo</span>}
-      <button className="flex-none self-stretch" onClick={() => onView(m)} aria-label={`View ${title}`}><StoredImage bucket="menu-images" path={m.imagePath} category={m.category} className="h-full min-h-[142px] w-[132px] rounded-[18px]" alt={title} /></button>
+      <button className="flex-none self-start" onClick={() => onView(m)} aria-label={`View ${title}`}><StoredImage bucket="menu-images" path={m.imagePath} category={m.category} className="h-[112px] w-[112px] rounded-[18px]" alt={title} /></button>
       <div className="flex min-w-0 flex-1 flex-col py-0.5">
         <button className="text-left" onClick={() => onView(m)}><b className="line-clamp-2 font-display text-[21px] font-black leading-tight">{title}</b>
           <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-ink/75">{m.description}</p></button>

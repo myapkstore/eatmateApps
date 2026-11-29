@@ -1,6 +1,6 @@
 // Shared building blocks for the refreshed client + admin UI (chef hero card, stars, delivered banner, admin top bar).
-import { useState, type ReactNode } from 'react';
-import { Bell, ChevronDown, LogOut, Settings as Cog, Star } from 'lucide-react';
+import { type ReactNode } from 'react';
+import { Bell, Star } from 'lucide-react';
 import chef from '../assets/chef.png';
 import { useApp } from '../data/store';
 import { Logo, StoredImage } from './kit';
@@ -66,24 +66,12 @@ export function IconTile({ children, tone = 'orange', size = 40 }: { children: R
 }
 
 /** Admin header: logo + name + Admin Panel pill, notification bell and ADMIN dropdown. Logo is unchanged. */
-export function AdminBar({ onBell, bell, onSettings }: { onBell: () => void; bell: number; onSettings: () => void }) {
-  const { profile, signOut } = useApp(); const [open, setOpen] = useState(false);
+export function AdminBar({ onBell, bell }: { onBell: () => void; bell: number; onSettings?: () => void }) {
   return (
     <header className="topbar !z-[8]">
       <Logo size={40} />
       <div className="min-w-0 flex-1 leading-tight"><h1 className="plain !flex-none !text-[19px]">EatMate Bollima</h1><span className="mt-0.5 inline-block rounded-full bg-gradient-to-r from-[#FF8A2A] to-[#F0560E] px-2.5 py-px text-[10px] font-extrabold uppercase tracking-wider text-white">Admin Panel</span></div>
       <NotifyBell count={bell} onClick={onBell} />
-      <div className="relative">
-        <button onClick={() => setOpen(!open)} className="flex h-9 items-center gap-1 rounded-full bg-ink px-3 text-[12px] font-extrabold tracking-wider text-white">ADMIN <ChevronDown size={14} /></button>
-        {open && <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-11 z-20 w-48 overflow-hidden rounded-2xl border bg-white p-1.5 shadow-xl" style={{ borderColor: 'var(--line)' }}>
-            <p className="truncate px-3 py-1.5 text-[12px] font-semibold text-[color:var(--muted)]">{profile?.fullName || profile?.email}</p>
-            <button className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-[14px] font-semibold active:bg-black/5" onClick={() => { setOpen(false); onSettings(); }}><Cog size={16} /> Settings</button>
-            <button className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-[14px] font-semibold text-red-700 active:bg-red-50" onClick={() => void signOut()}><LogOut size={16} /> Logout</button>
-          </div>
-        </>}
-      </div>
     </header>
   );
 }

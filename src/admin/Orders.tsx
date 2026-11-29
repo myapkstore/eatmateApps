@@ -41,19 +41,16 @@ export function OrderQueue({ nav }: { nav: Nav }) {
           return (
             <article key={o.id} className="order-card relative overflow-hidden">
               {o.status === 'preparing' && <span className="absolute inset-x-0 top-0 h-1 stripe" />}
+              <div className="order-history-head"><small className="order-code break-all">#{o.code}</small><Pill status={o.status} /></div>
               <div className="order-history-layout">
                 <StoredImage bucket="menu-images" path={menuPhoto?.imagePath ?? null} category={menuPhoto?.category} className="order-history-photo" alt={firstItem?.name ?? 'Food order'} />
                 <div className="order-history-content min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <small className="order-code break-all">#{o.code}</small>
-                    <Pill status={o.status} />
-                  </div>
                   <div className="order-history-meta"><b>Items Qty:</b> {o.items.reduce((sum, item) => sum + item.qty, 0)}</div>
-                  <div className="order-history-meta"><b>Products:</b> <span className="break-words">{o.items.map(i => `${i.name} ×${i.qty}`).join(', ')}</span></div>
-                  <div className="order-history-meta"><CalendarClock size={13} className="flex-none"/><span><b>Ordered:</b> {prettyDate(o.createdAt.slice(0, 10))}</span></div>
-                  <div className="order-history-meta"><CalendarClock size={13} className="flex-none"/><span><b>Schedule:</b> {prettyDate(o.scheduledDate)} · {o.scheduledTime}</span></div>
+                  <div className="order-history-meta"><CalendarClock size={14} className="flex-none"/><span><b>Ordered:</b> {prettyDate(o.createdAt.slice(0, 10))}</span></div>
+                  <div className="order-history-meta"><CalendarClock size={14} className="flex-none"/><span><b>Schedule:</b> {prettyDate(o.scheduledDate)} · {o.scheduledTime}</span></div>
                 </div>
               </div>
+              <div className="order-history-products"><b>Products</b>{o.items.map((i,k)=><div key={k} className="order-product-line"><span>{i.name}</span><b>× {i.qty}</b></div>)}</div>
               <div className="order-list-actions">
                 <button className="btn btn-sm order-list-button order-list-button-single" onClick={() => nav.go({ orderId: o.id })}>{statusAction}<ChevronRight size={15}/></button>
               </div>

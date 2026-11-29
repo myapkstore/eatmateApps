@@ -30,19 +30,18 @@ export function Orders({ onOpen }: { onOpen: (o: Order) => void }) {
           const firstItem = o.items[0];
           const menuPhoto = firstItem ? snap.menu.find(m => m.id === firstItem.menuItemId) : undefined;
           const totalQty = o.items.reduce((sum, item) => sum + item.qty, 0);
-          const products = o.items.map(i => `${i.name} ×${i.qty}`).join(', ');
           return (
             <button key={o.id} className="card order-history-card mb-3 block w-full text-left" onClick={() => onOpen(o)}>
+              <div className="order-history-head"><small className="order-code break-all">#{o.code}</small><Pill status={o.status} /></div>
               <div className="order-history-layout">
                 <StoredImage bucket="menu-images" path={menuPhoto?.imagePath ?? null} category={menuPhoto?.category} className="order-history-photo" alt={firstItem?.name ?? 'Food order'} />
                 <div className="order-history-content">
-                  <div className="flex items-start justify-between gap-2"><small className="order-code break-all">#{o.code}</small><Pill status={o.status} /></div>
                   <div className="order-history-meta"><b>Items Qty:</b> {totalQty}</div>
-                  <div className="order-history-meta"><b>Products:</b> <span className="break-words">{products}</span></div>
-                  <div className="order-history-meta"><CalendarDays size={13} className="flex-none"/><span><b>Ordered:</b> {prettyDate(o.createdAt.slice(0, 10))}</span></div>
-                  <div className="order-history-meta"><Clock size={13} className="flex-none"/><span><b>Schedule:</b> {prettyDate(o.scheduledDate)} · {o.scheduledTime}</span></div>
+                  <div className="order-history-meta"><CalendarDays size={14} className="flex-none"/><span><b>Ordered:</b> {prettyDate(o.createdAt.slice(0, 10))}</span></div>
+                  <div className="order-history-meta"><Clock size={14} className="flex-none"/><span><b>Schedule:</b> {prettyDate(o.scheduledDate)} · {o.scheduledTime}</span></div>
                 </div>
               </div>
+              <div className="order-history-products"><b>Products</b>{o.items.map((i,k)=><div key={k} className="order-product-line"><span>{i.name}</span><b>× {i.qty}</b></div>)}</div>
               {o.status !== 'cancelled' && <div className="order-history-progress">{STATUS_FLOW.map((s, i) => <i key={s} className={'h-1.5 flex-1 rounded-full ' + (i <= idx ? (s === 'preparing' ? 'bg-ember' : 'bg-gold') : 'bg-black/10')} />)}</div>}
               {o.proposedDate && <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[12px] font-bold text-amber-800">The store proposed a new schedule — tap to respond</p>}
             </button>
