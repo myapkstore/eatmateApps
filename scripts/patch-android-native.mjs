@@ -192,7 +192,9 @@ console.log('[native] MainActivity + ApkInstallerPlugin written in', dirname(fil
 const manifest = process.env.ANDROID_MANIFEST || join(root, 'android', 'app', 'src', 'main', 'AndroidManifest.xml');
 if (existsSync(manifest)) {
   let m = readFileSync(manifest, 'utf8');
-  if (!m.includes('REQUEST_INSTALL_PACKAGES')) { m = m.replace('</manifest>', '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>'); console.log('[native] added REQUEST_INSTALL_PACKAGES'); }
+  // NOTE: REQUEST_INSTALL_PACKAGES is deliberately NOT added (and is removed if present). Apps that can install other APKs are flagged
+  // "Harmful app blocked" by Google Play Protect when sideloaded. Updates now open the APK download link in the browser instead.
+  if (m.includes('REQUEST_INSTALL_PACKAGES')) { m = m.replace(/\s*<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"\s*\/>/g, ''); console.log('[native] removed REQUEST_INSTALL_PACKAGES'); }
   if (!m.includes('.fileprovider')) {
     m = m.replace('</application>', `        <provider android:name="androidx.core.content.FileProvider" android:authorities="\${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />

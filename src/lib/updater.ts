@@ -19,12 +19,14 @@ export async function installedBuild(): Promise<number | null> {
   return buildCache;
 }
 
+const IN_APP_INSTALL = false;
 export type InstallResult = 'started' | 'needs-permission';
 /** Downloads the APK (reporting progress) and hands it to Android's installer. */
 /** Only GitHub release downloads are installed inside the app (anything else is opened in the browser for the user to judge). */
 export const isTrustedApkUrl = (u: string) => /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/download\/\S+\.apk$/.test(u);
 export async function downloadAndInstall(url: string, onProgress: (pct: number) => void, sha256?: string | null): Promise<InstallResult> {
-  if (!isAndroidApp() || !isTrustedApkUrl(url)) { const w = window.open(url, '_system'); if (!w) window.location.href = url; return 'started'; }
+  // In-app silent install needs REQUEST_INSTALL_PACKAGES, which makes Google Play Protect block sideloaded APKs. So the download always opens in the browser.
+  if (!IN_APP_INSTALL || !isAndroidApp() || !isTrustedApkUrl(url)) { const w = window.open(url, '_system'); if (!w) window.location.href = url; return 'started'; }
   const h = await Native.addListener('progress', e => onProgress(e.percent));
   try { await Native.install({ url, sha256: sha256 || undefined }); return 'started'; }
   catch (e) { if (e instanceof Error && e.message.includes('NEEDS_PERMISSION')) return 'needs-permission'; throw e; }

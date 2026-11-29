@@ -40,7 +40,7 @@ function DishCard({ items, menu, rating, inCart, onAdd, onView }: { items: MenuI
 
 
 /** Add-to-cart popup: pick a size, set quantity, and tick other sizes of the same dish to add several at once. */
-function AddSheet({ items, cart, setCart, rating, onClose }: { items: MenuItem[]; cart: Cart; setCart: (c: Cart) => void; rating: { avg: number; n: number } | null; onClose: () => void }) {
+function AddSheet({ items, cart, setCart, rating, onClose, onBuy }: { items: MenuItem[]; cart: Cart; setCart: (c: Cart) => void; rating: { avg: number; n: number } | null; onClose: () => void; onBuy: () => void }) {
   const sized = items.length > 1 || !!items[0].groupName;
   const first = items.find(i => i.available) ?? items[0];
   const [sel, setSel] = useState(first.id);
@@ -51,10 +51,11 @@ function AddSheet({ items, cart, setCart, rating, onClose }: { items: MenuItem[]
   const pickSize = (id: string) => { setSel(id); if (!(qtys[id] > 0)) set(id, 1); };
   const count = items.reduce((a, i) => a + (qtys[i.id] || 0), 0);
   const total = items.reduce((a, i) => a + i.price * (qtys[i.id] || 0), 0);
-  const addToCart = () => {
+  const canAdd = items.some(i => i.available && (qtys[i.id] || 0) > 0);
+  const addToCart = (buy = false) => {
     const next = { ...cart };
     for (const i of items) { const n = qtys[i.id] || 0; if (n > 0 && i.available) next[i.id] = Math.min(50, (next[i.id] || 0) + n); }
-    setCart(next); onClose();
+    setCart(next); onClose(); if (buy) onBuy();
   };
   return (
     <div className="overlay" onClick={onClose}>
@@ -81,33 +82,34 @@ function AddSheet({ items, cart, setCart, rating, onClose }: { items: MenuItem[]
           </div>
         </>}
 
-        <div className="mt-3 flex items-center justify-between rounded-2xl bg-[#FFF1DC] px-3 py-2">
-          <b className="text-[15px]">Quantity{sized && cur.sizeLabel ? ` (${cur.sizeLabel})` : ''}</b>
+        <div className="mt-3 flex items-center gap-2 rounded-2xl bg-[#FFF1DC] px-3 py-2">
+          <b className="min-w-0 flex-1 text-[14px] leading-tight">Quantity{sized && cur.sizeLabel ? <span className="block text-[12px] font-semibold text-ink/60">{cur.sizeLabel}</span> : null}</b>
           <Stepper value={qtys[sel] || 0} min={0} onChange={n => set(sel, n)} />
-          <b className="font-display text-[18px]">{peso(cur.price * (qtys[sel] || 0))}</b>
+          <b className="w-[78px] flex-none text-right font-display text-[16px]">{peso(cur.price * (qtys[sel] || 0))}</b>
         </div>
 
         {sized && items.length > 1 && <>
           <p className="mt-4 flex items-center gap-2 text-[14px] font-bold"><span className="grid h-5 w-5 place-items-center rounded-full bg-[#F0560E] text-white"><Check size={13} /></span>Add More Items <span className="font-medium text-ink/60">(Multiple Select)</span></p>
           <div className="mt-2 flex flex-col gap-1.5">
             {items.map(i => { const n = qtys[i.id] || 0; const on = n > 0; return (
-              <div key={i.id} className={'flex items-center gap-2.5 rounded-xl p-2 ' + (on ? 'bg-[#FFE6CC]' : 'bg-white')}>
-                <button disabled={!i.available} aria-label={on ? 'Remove' : 'Select'} onClick={() => on ? set(i.id, 0) : pickSize(i.id)} className={'grid h-6 w-6 flex-none place-items-center rounded-md border-2 disabled:opacity-40 ' + (on ? 'border-[#F0560E] bg-[#F0560E] text-white' : 'border-black/30 bg-white')}>{on && <Check size={14} strokeWidth={3} />}</button>
+              <div key={i.id} className={'flex items-center gap-2 rounded-xl p-2 ' + (on ? 'bg-[#FFE6CC]' : 'bg-white')}>
+                <button disabled={!i.available} aria-label={on ? 'Remove' : 'Select'} onClick={() => on ? set(i.id, 0) : set(i.id, 1)} className={'grid h-6 w-6 flex-none place-items-center rounded-md border-2 disabled:opacity-40 ' + (on ? 'border-[#F0560E] bg-[#F0560E] text-white' : 'border-black/30 bg-white')}>{on && <Check size={14} strokeWidth={3} />}</button>
                 <StoredImage bucket="menu-images" path={i.imagePath} category={i.category} className="h-10 w-10 flex-none rounded-lg" alt="" />
-                <div className="min-w-0 flex-1 leading-tight"><b className="block truncate text-[14px]">{i.name.includes(' - ') ? i.name : `${i.groupName ?? i.name} - ${i.sizeLabel ?? ''}`}</b><small className="text-[12px] text-ink/60">{peso(i.price)} each</small></div>
-                <div className="flex items-center gap-1.5">
-                  <button disabled={n <= 0} onClick={() => set(i.id, n - 1)} aria-label="Less" className="grid h-6 w-6 place-items-center rounded-full bg-[#F0560E]/20 text-[#F0560E] disabled:opacity-40"><Minus size={13} /></button>
-                  <b className="w-4 text-center text-[14px]">{n}</b>
-                  <button disabled={!i.available || n >= 50} onClick={() => set(i.id, n + 1)} aria-label="More" className="grid h-6 w-6 place-items-center rounded-full bg-[#F0560E] text-white disabled:opacity-40"><Plus size={13} /></button>
+                <div className="min-w-0 flex-1 leading-tight"><b className="block text-[14px]">{i.sizeLabel ?? i.name}</b><small className="text-[11.5px] text-ink/60">{peso(i.price)} each{!i.available ? ' · sold out' : ''}</small></div>
+                <div className="flex flex-none items-center gap-1">
+                  <button disabled={n <= 0} onClick={() => set(i.id, n - 1)} aria-label="Less" className="grid h-7 w-7 place-items-center rounded-full bg-[#F0560E]/20 text-[#F0560E] disabled:opacity-40"><Minus size={14} /></button>
+                  <b className="w-5 text-center text-[14px]">{n}</b>
+                  <button disabled={!i.available || n >= 50} onClick={() => set(i.id, n + 1)} aria-label="More" className="grid h-7 w-7 place-items-center rounded-full bg-[#F0560E] text-white disabled:opacity-40"><Plus size={14} /></button>
                 </div>
-                <b className="w-[68px] text-right font-display text-[14px]">{peso(i.price * n)}</b>
+                <b className="w-[62px] flex-none text-right font-display text-[13px]">{peso(i.price * n)}</b>
               </div>); })}
           </div>
         </>}
 
-        <div className="mt-4 flex items-center gap-3">
-          <div className="flex-1 rounded-2xl bg-[#FFE6C2] px-3 py-2 leading-tight"><b className="text-[14px]">Total Amount</b><div className="flex items-baseline justify-between"><b className="font-display text-[22px] text-[#D91E18]">{peso(total)}</b><small className="text-[11px] text-ink/60">({count} item{count === 1 ? '' : 's'})</small></div></div>
-          <button disabled={count === 0 || !cur.available && !items.some(i => i.available && qtys[i.id] > 0)} onClick={addToCart} className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-[16px] font-extrabold text-white shadow-lg active:scale-95 disabled:opacity-40" style={{ background: 'linear-gradient(180deg,#FF8A2A,#F0560E)' }}><ShoppingCart size={18} strokeWidth={2.6} />Add to Cart</button>
+        <div className="mt-4 rounded-2xl bg-[#FFE6C2] px-3 py-2 leading-tight"><div className="flex items-baseline justify-between"><b className="text-[14px]">Total Amount <small className="font-medium text-ink/60">({count} item{count === 1 ? '' : 's'})</small></b><b className="font-display text-[24px] text-[#D91E18]">{peso(total)}</b></div></div>
+        <div className="mt-3 flex gap-2.5">
+          <button disabled={!canAdd} onClick={() => addToCart(false)} aria-label="Add to Cart" className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-[#F0560E] bg-white px-3 py-3 text-[15px] font-extrabold text-[#F0560E] active:scale-95 disabled:opacity-40"><ShoppingCart size={19} strokeWidth={2.6} />Add to Cart<span className="ml-0.5 grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[12px] font-extrabold bg-[#F0560E] text-white">{count}</span></button>
+          <button disabled={!canAdd} onClick={() => addToCart(true)} className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl px-3 py-3 text-[15px] font-extrabold text-white shadow-lg active:scale-95 disabled:opacity-40" style={{ background: 'linear-gradient(180deg,#FF8A2A,#F0560E)' }}><ShoppingBag size={19} strokeWidth={2.6} />Buy Now<span className="ml-0.5 grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[12px] font-extrabold bg-white text-[#D91E18]">{count}</span></button>
         </div>
       </div>
     </div>
@@ -196,7 +198,7 @@ export function Home({ cart, setCart, openCart, openOrder, openChat }: { cart: C
       {qty > 0 && <button className="absolute inset-x-4 bottom-[92px] z-10 flex items-center gap-3 rounded-full bg-[#4B260F] px-5 py-3 text-[#FFC27A] shadow-2xl ring-1 ring-[#E9A15D]/50" style={{ marginBottom: 'env(safe-area-inset-bottom)' }} onClick={openCart}>
         <ShoppingBag size={20} /><b>View cart</b><span className="grid h-6 min-w-6 place-items-center rounded-full bg-gold px-1 text-[12px] font-extrabold text-ink">{qty}</span><b className="ml-auto">{peso(total)}</b></button>}
 
-      {adding && <AddSheet key={adding[0].id} items={adding} cart={cart} setCart={setCart} rating={ratingOf(adding.map(i => i.id))} onClose={() => setAdding(null)} />}
+      {adding && <AddSheet key={adding[0].id} items={adding} cart={cart} setCart={setCart} rating={ratingOf(adding.map(i => i.id))} onClose={() => setAdding(null)} onBuy={openCart} />}
 
       {view && (
         <Sheet title={view.name} onClose={() => setView(null)}>
