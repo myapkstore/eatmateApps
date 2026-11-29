@@ -27,3 +27,5 @@ No database, order, payment or scheduling logic changed. Prices per size are set
 - Options now include PCS: quick chips 1 pc / 3 pcs / 6 pcs / 12 pcs / 24 pcs / Box (plus "Other" for any name) in the New dish form and in the size sheet. Client popup label is "Select Size / Pcs".
 
 - Size sheet: new rows left without a price are ignored on save (unused default Small/Medium/Large/Extra Large no longer block "Save sizes"). Existing sizes still must have a price.
+
+- AddSheet: removed the top Quantity row for dishes with several sizes; each size chip now shows a red count badge (same number as its counter in the list). Dishes without sizes / single-size / packages keep a Quantity row so they still have a counter.

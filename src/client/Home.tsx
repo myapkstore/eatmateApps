@@ -75,20 +75,21 @@ function AddSheet({ items, cart, setCart, rating, onClose, onBuy }: { items: Men
 
         {sized && <>
           <p className="mt-4 flex items-center gap-2 text-[14px] font-bold"><UtensilsCrossed size={16} className="text-[#F0560E]" />Select Size / Pcs</p>
-          <div className="mt-2 grid grid-cols-2 gap-2 min-[400px]:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-x-2.5 gap-y-3 min-[400px]:grid-cols-4">
             {items.map(i => (
               <button key={i.id} disabled={!i.available} onClick={() => pickSize(i.id)} className={'relative rounded-2xl border px-2 py-2 text-center leading-tight disabled:opacity-40 ' + (i.id === sel ? 'border-transparent text-white shadow-md' : 'border-[#F1DFC6] bg-[#FFF8EE] text-ink')} style={i.id === sel ? { background: 'linear-gradient(180deg,#FF8A2A,#F0560E)' } : undefined}>
-                {i.id === sel && <Check size={13} className="absolute right-1 top-1 rounded-full bg-white/30 p-0.5" />}
+                {(qtys[i.id] || 0) > 0 && <span className="absolute -right-1.5 -top-2 grid h-6 min-w-6 place-items-center rounded-full border-2 border-white bg-[#D91E18] px-1 text-[12px] font-extrabold leading-none text-white shadow">{qtys[i.id]}</span>}
                 <b className="block text-[14px]">{i.sizeLabel ?? i.name}</b><span className="text-[13px] font-semibold">{peso(i.price)}</span>
               </button>))}
           </div>
         </>}
 
-        <div className="mt-3 flex items-center gap-2 rounded-2xl bg-[#FFF1DC] px-3 py-2">
-          <b className="min-w-0 flex-1 text-[14px] leading-tight">Quantity{sized && cur.sizeLabel ? <span className="block text-[12px] font-semibold text-ink/60">{cur.sizeLabel}</span> : null}</b>
-          <Stepper value={qtys[sel] || 0} min={0} onChange={n => set(sel, n)} />
-          <b className="w-[78px] flex-none text-right font-display text-[16px]">{peso(cur.price * (qtys[sel] || 0))}</b>
-        </div>
+        {!(sized && items.length > 1) && (
+          <div className="mt-4 flex items-center gap-2 rounded-2xl bg-[#FFF1DC] px-3 py-2">
+            <b className="min-w-0 flex-1 text-[14px]">Quantity</b>
+            <Stepper value={qtys[sel] || 0} min={0} onChange={n => set(sel, n)} />
+            <b className="w-[78px] flex-none text-right font-display text-[16px]">{peso(cur.price * (qtys[sel] || 0))}</b>
+          </div>)}
 
         {sized && items.length > 1 && <>
           <p className="mt-4 flex items-center gap-2 text-[14px] font-bold"><span className="grid h-5 w-5 place-items-center rounded-full bg-[#F0560E] text-white"><Check size={13} /></span>Add More Items <span className="font-medium text-ink/60">(Multiple Select)</span></p>
