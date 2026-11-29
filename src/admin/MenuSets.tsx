@@ -30,9 +30,12 @@ export function SizeSetSheet({ group, from, onClose }: { group?: string; from?: 
   const [rows, setRows] = useState<SizeRow[]>(sibs.length ? sibs.map(m => ({ id: m.id, size: m.sizeLabel ?? '', portion: m.portion ?? '', price: String(m.price) })) : [{ id: from?.id, size: 'Small', portion: 'Good for 8–10 pax', price: from ? String(from.price) : '' }, { size: 'Medium', portion: 'Good for 12–15 pax', price: '' }, { size: 'Large', portion: 'Good for 18–20 pax', price: '' }, { size: 'Extra Large', portion: 'Good for 25–30 pax', price: '' }]);
   const set = (i: number, p: Partial<SizeRow>) => setRows(rows.map((r, k) => (k === i ? { ...r, ...p } : r)));
   async function save() {
-    const n = name.trim(); const ok = rows.filter(r => r.size.trim());
+    const n = name.trim();
+    // a NEW row left with no price is simply not offered (so unused defaults like Small/Medium/Large don't block saving); existing sizes keep their check
+    const ok = rows.filter(r => r.size.trim() && (r.id || r.price !== ''));
     if (!n) return toast('Enter the dish name (e.g. Pancit Bilao).', 'err');
-    if (!ok.length || ok.some(r => !(Number(r.price) >= 0) || r.price === '')) return toast('Every size needs a name and a price.', 'err');
+    if (rows.some(r => !r.size.trim() && r.price !== '')) return toast('A row has a price but no size/pcs name.', 'err');
+    if (!ok.length || ok.some(r => r.price === '' || !(Number(r.price) >= 0))) return toast('Add at least one size with a name and a price.', 'err');
     if (new Set(ok.map(r => r.size.trim().toLowerCase())).size !== ok.length) return toast('Two sizes have the same name.', 'err');
     setBusy(true);
     try {

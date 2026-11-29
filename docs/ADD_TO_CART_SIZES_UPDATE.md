@@ -25,3 +25,5 @@ No database, order, payment or scheduling logic changed. Prices per size are set
 - `src/admin/MenuPage.tsx`: the New dish form has a "Sizes / Options" box (quick chips Small / Medium / Large / Extra Large / Box / Other, each with its own price and "good for"). If any option is added, Save creates a dish with sizes (one grouped card); the single price is not used.
 
 - Options now include PCS: quick chips 1 pc / 3 pcs / 6 pcs / 12 pcs / 24 pcs / Box (plus "Other" for any name) in the New dish form and in the size sheet. Client popup label is "Select Size / Pcs".
+
+- Size sheet: new rows left without a price are ignored on save (unused default Small/Medium/Large/Extra Large no longer block "Save sizes"). Existing sizes still must have a price.
