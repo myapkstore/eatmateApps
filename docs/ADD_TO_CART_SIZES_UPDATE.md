@@ -7,3 +7,5 @@
 No database, order, payment or scheduling logic changed. Prices per size are set in Admin > Menu > dish with sizes.
 
 - `src/admin/MenuPage.tsx` + `MenuSets.tsx`: single dishes now have an "Add sizes (Small / Medium / Large…)" button in Edit dish. It opens the size sheet pre-filled with the dish; the dish becomes the first size (same id, so its recipe/costing is kept) and the other sizes are added.
+
+- `src/admin/MenuPage.tsx`: Admin Menu list shows ONE card per dish with sizes (a list of Small/Medium/Large… with price and pax). Pencil opens the size sheet; trash deletes all sizes (with confirm); ON/SOLD OUT toggles all sizes. Single dishes and packages keep their own cards.

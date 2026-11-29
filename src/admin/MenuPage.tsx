@@ -51,7 +51,18 @@ export function MenuPage({ nav }: { nav: Nav }) {
         </div>
         {!shown.length && <p className="py-10 text-center text-[14px] text-[color:var(--muted)]">{snap.menu.length ? 'No dishes match.' : 'No dishes yet. Tap + to add your first dish.'}</p>}
         <div className="mt-3" />
-        {shown.map(m => { const c = unitCostOf(m.id, snap.recipes, snap.ingredients); const g = marginOf(m.price, c); return (
+        {(() => { const seen = new Set<string>(); return shown.filter(m => { if (!m.groupName) return false; if (seen.has(m.groupName)) return false; seen.add(m.groupName); return true; }).map(f => {
+          const g = snap.menu.filter(x => x.groupName === f.groupName).sort((a, b) => a.price - b.price); const on = g.some(x => x.available); const name = f.groupName!;
+          return (
+            <div key={'grp:' + name} className="card mb-3 flex items-start gap-3 !p-3">
+              <button onClick={() => openItem(f)} className="flex min-w-0 flex-1 items-start gap-3 text-left"><StoredImage bucket="menu-images" path={f.imagePath} category={f.category} className="h-16 w-16 flex-none rounded-xl" />
+                <span className="min-w-0 flex-1"><b className="block truncate">{name}</b><small className="text-[11px] text-[color:var(--muted)]">{g.length} sizes · {f.category}</small>
+                  <span className="mt-1 block divide-y divide-black/5">{g.map(x => <span key={x.id} className={'flex items-center justify-between gap-2 py-0.5 text-[13px] ' + (x.available ? '' : 'opacity-50 line-through')}><span className="min-w-0 truncate"><b>{x.sizeLabel}</b>{x.portion && <small className="ml-1.5 text-[11px] text-[color:var(--muted)]">{x.portion}</small>}</span><b className="flex-none">{peso(x.price)}</b></span>)}</span></span></button>
+              <button className="iconbtn !h-8 !w-8" onClick={() => openItem(f)} aria-label={`Edit ${name}`}><Pencil size={14} /></button>
+              <button className="iconbtn !h-8 !w-8 !text-red-700" aria-label={`Delete ${name}`} onClick={() => { if (confirm(`Delete “${name}” and all its sizes? Past orders keep their names.`)) void run(async () => { for (const x of g) await repo.deleteMenuItem(x.id); }, 'Deleted'); }}><Trash2 size={14} /></button>
+              <label className="flex flex-col items-center text-[10px] font-bold text-[color:var(--muted)]"><input type="checkbox" className="h-5 w-5 accent-yellow-500" checked={on} onChange={e => run(async () => { for (const x of g) await repo.saveMenuItem({ ...x, available: e.target.checked }); })} />{on ? 'ON' : 'SOLD OUT'}</label>
+            </div>); }); })()}
+        {shown.filter(m => !m.groupName).map(m => { const c = unitCostOf(m.id, snap.recipes, snap.ingredients); const g = marginOf(m.price, c); return (
           <div key={m.id} className="card mb-3 flex items-center gap-3 !p-3">
             <button onClick={() => openItem(m)} className="flex min-w-0 flex-1 items-center gap-3 text-left"><StoredImage bucket="menu-images" path={m.imagePath} category={m.category} className="h-16 w-16 flex-none rounded-xl" />
               <span className="min-w-0"><b className="block truncate">{m.name}</b><span className="text-[13px]">{peso(m.price)}</span>{m.bundle && <span className="ml-2 rounded-full bg-red-600 px-2 py-px text-[10px] font-extrabold text-white">PACKAGE</span>}{m.portion && <small className="ml-2 text-[11px] text-[color:var(--muted)]">{m.portion}</small>}{c > 0 ? <span className="ml-2"><Tag tone={g.marginPct >= snap.settings.targetMarginPct ? 'green' : g.marginPct >= snap.settings.targetMarginPct * .7 ? 'gold' : 'red'}>{g.marginPct.toFixed(0)}% margin</Tag></span> : <small className="ml-2 text-[11px] text-[color:var(--muted)]">no recipe</small>}</span></button>
