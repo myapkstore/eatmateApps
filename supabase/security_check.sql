@@ -29,5 +29,5 @@ select id, public, file_size_limit, allowed_mime_types from storage.buckets;
 -- 8) Who is an admin? -> should be only people you trust
 select id, full_name, mobile, created_at from public.profiles where role = 'admin';
 
--- 9) Published update links -> must be github.com release downloads you control
-select app, latest_version, latest_build, apk_url, apk_sha256, force_update from public.app_releases;
+-- 9) Published update links (apk_url must be a github.com release download you control)
+select * from public.app_releases;

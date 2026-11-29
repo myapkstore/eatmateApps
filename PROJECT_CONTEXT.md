@@ -76,4 +76,5 @@ Inspect the existing repository first. Preserve completed screens and approved v
 - Costing: add ingredients right inside the recipe sheet; visible Add buttons; packages are costed automatically (src/lib/bundles.ts).
 - Welcome screen: Login (top) + Sign up. Footer everywhere: version (+build) and "System Developer: Dexter M. Mornaol".
 - One-tap updates: src/lib/updater.ts + native ApkInstaller plugin written by scripts/patch-android-native.mjs; CI publishes releases and writes app_releases (docs/AUTO_UPDATE.md). Package ids: com.eatmatebollima.client / .admin.
+- EXISTING database: run supabase/upgrade_0009_to_0013.sql (NOT setup_all.sql, which is for a brand-new project).
 - Security: migration 0013 (private feedback + anonymised view, APK link/checksum rules, input limits); supabase/security_check.sql lists the live project's settings.
