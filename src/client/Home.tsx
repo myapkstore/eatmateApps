@@ -20,7 +20,7 @@ function DishCard({ items, menu, rating, inCart, onAdd, onView }: { items: MenuI
   const title = sized ? m.groupName! : m.name; const regular = m.bundle ? bundleRegular(m.bundle, menu) : 0; const saves = Math.max(0, regular - m.price);
   const anyAvail = items.some(i => i.available);
   return (
-    <article className={'relative flex gap-3 overflow-hidden rounded-[24px] border bg-white p-2.5 ' + (anyAvail ? '' : 'opacity-55')} style={{ borderColor: '#F1DFC6', boxShadow: '0 8px 20px rgba(150,90,20,.12)' }}>
+    <article className={'menu-card-modern relative flex gap-3 overflow-hidden rounded-[24px] border bg-white p-2.5 ' + (anyAvail ? '' : 'opacity-55')}>
       {m.bundle && <span className="absolute left-0 top-3 z-10 rounded-r-full bg-gradient-to-r from-[#E8281E] to-[#B80F0A] px-3 py-0.5 text-[11px] font-black uppercase tracking-wider text-white shadow">Promo</span>}
       <button className="flex-none self-stretch" onClick={() => onView(m)} aria-label={`View ${title}`}><StoredImage bucket="menu-images" path={m.imagePath} category={m.category} className="h-full min-h-[142px] w-[132px] rounded-[18px]" alt={title} /></button>
       <div className="flex min-w-0 flex-1 flex-col py-0.5">
@@ -173,8 +173,8 @@ export function Home({ cart, setCart, openCart, openOrder, openChat }: { cart: C
 
         {live && <button className="mt-4 block w-full text-left" onClick={() => openOrder(live)}><div className="mb-1 text-[11px] font-bold uppercase tracking-widest text-gold-dark">Your order · tap to track</div><StatusStage status={live.status} compact /></button>}
 
-        <div className="relative mt-4"><Search size={17} className="absolute inset-y-0 left-3.5 my-auto text-black/40" /><input className="input !pl-10" placeholder="Search menu…" value={q} onChange={e => setQ(e.target.value)} /></div>
-        <div className="mt-5 flex items-center gap-3.5" ref={menuTop}>
+        <div className="client-menu-search relative mt-4"><Search size={17} className="absolute inset-y-0 left-3.5 my-auto text-black/40" /><input className="input !pl-10" placeholder="Search menu…" value={q} onChange={e => setQ(e.target.value)} /></div>
+        <div className="client-menu-heading mt-5 flex items-center gap-3.5" ref={menuTop}>
           <span className="grid h-[78px] w-[78px] flex-none place-items-center rounded-full shadow-xl" style={{ background: 'radial-gradient(circle at 30% 25%,#FF9A3C,#F0560E 75%)' }}>
             <svg viewBox="0 0 48 48" className="h-[46px] w-[46px]" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="10" fill="rgba(255,255,255,.18)" /><circle cx="24" cy="24" r="6" /><path d="M8 8v9a3 3 0 0 0 3 3v20M14 8v12M11 8v12" /><path d="M40 8c-4 2-6 7-6 12 0 3 2 4 4 4h2v16" /></svg>
           </span>
@@ -185,7 +185,7 @@ export function Home({ cart, setCart, openCart, openOrder, openChat }: { cart: C
             <svg viewBox="0 0 220 10" className="-mt-0.5 h-2.5 w-[88%]" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7 Q55 1 110 5 T218 3" fill="none" stroke="#F0560E" strokeWidth="3.4" strokeLinecap="round" /></svg>
           </div>
         </div>
-        <div className="-mx-4 mt-4 flex gap-2.5 overflow-x-auto px-4 pb-1.5">
+        <div className="client-category-strip -mx-4 mt-4 flex gap-2.5 overflow-x-auto px-4 pb-1.5">
           {cats.map(c => (
             <button key={c} onClick={() => setCat(c)} className={'flex flex-none items-center gap-2 rounded-full border px-4 py-2.5 text-[15px] font-extrabold shadow-md transition active:scale-95 ' + (cat === c ? 'border-transparent text-white' : 'border-[#F1DFC6] bg-white text-ink')} style={cat === c ? { background: 'linear-gradient(180deg,#FF8A2A,#F0560E)' } : undefined}>
               {c === 'All' ? <LayoutGrid size={19} strokeWidth={2.6} /> : <span className="text-[21px] leading-none">{EMOJI[c] ?? '🍴'}</span>}{c}
@@ -193,7 +193,7 @@ export function Home({ cart, setCart, openCart, openOrder, openChat }: { cart: C
         </div>
 
         {!list.length && <p className="py-10 text-center text-[14px] font-semibold text-[color:var(--muted)]">{snap.menu.length ? 'No dishes match your search.' : 'No dishes available yet — please check back soon.'}</p>}
-        <div className="mt-3 flex flex-col gap-3.5">
+        <div className="client-menu-list mt-3 flex flex-col gap-3.5">
           {cards.map(items => <DishCard key={items[0].groupName ?? items[0].id} items={items} menu={snap.menu} rating={ratingOf(items.map(i => i.id))} inCart={items.reduce((a, i) => a + (cart[i.id] || 0), 0)} onAdd={setAdding} onView={setView} />)}
         </div>
       </div>
