@@ -49,7 +49,7 @@ export function SettingsPage({ nav }: { nav: Nav }) {
         <div className="card">
           <b className="font-display text-[17px]">Business</b>
           <Field label="Business name"><input className="input" value={s.businessName} onChange={e => setS({ ...s, businessName: e.target.value })} /></Field>
-          <Field label="GCash number (shown to customers)"><input className="input" inputMode="tel" value={s.gcashNumber} onChange={e => setS({ ...s, gcashNumber: e.target.value })} /></Field>
+          <p className="mt-2 rounded-xl bg-black/[.04] p-3 text-[12.5px] text-[color:var(--muted)]">GCash number, QR and cash options are now in <b>More → Payment options</b>.</p>
           <div className="grid grid-cols-2 gap-3"><Field label="Delivery fee (₱)"><input className="input" type="number" min="0" inputMode="decimal" value={s.deliveryFee} onChange={n('deliveryFee')} /></Field><Field label="Default orders / day"><input className="input" type="number" min="0" inputMode="numeric" value={s.defaultCapacity} onChange={n('defaultCapacity')} /></Field></div>
           <Field label={`Target profit margin: ${s.targetMarginPct}%`}><input type="range" min="10" max="90" step="5" className="w-full accent-yellow-500" value={s.targetMarginPct} onChange={n('targetMarginPct')} /></Field>
         </div>

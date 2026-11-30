@@ -81,7 +81,7 @@ function Propose({ o, onClose }: { o: Order; onClose: () => void }) {
 /** Shown when tapping "Mark delivered" on an unpaid order: choose Cash or GCash, work out the total and the change. */
 function CollectSheet({ o, onClose, onDone }: { o: Order; onClose: () => void; onDone: (p: { method: 'cash' | 'gcash'; received: number; change: number }) => Promise<void> }) {
   const [method, setMethod] = useState<'cash' | 'gcash'>(o.paymentMethod === 'gcash' ? 'gcash' : 'cash');
-  const [rx, setRx] = useState(''); const [sure, setSure] = useState(false); const [busy, setBusy] = useState(false);
+  const [rx, setRx] = useState(o.cashFor ? String(o.cashFor) : ''); const [sure, setSure] = useState(false); const [busy, setBusy] = useState(false);
   const received = Number(rx) || 0; const change = Math.round(Math.max(0, received - o.total) * 100) / 100;
   const quick = [...new Set([o.total, ...[50, 100, 200, 500, 1000].map(n => Math.ceil(o.total / n) * n)])].filter(n => n >= o.total).slice(0, 4);
   const ok = method === 'gcash' ? sure : received >= o.total;
@@ -173,7 +173,8 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
           {!closed && o.scheduleStatus !== 'confirmed' && <div className="mt-3 flex gap-2"><button className="btn btn-sm" onClick={() => run(() => repo.confirmSchedule(o.id), 'Schedule confirmed ✓')}>Confirm schedule</button><button className="btn-line btn-sm" onClick={() => setPropose(true)}><CalendarClock size={15} /> Propose other</button></div>}
           {!closed && o.scheduleStatus === 'confirmed' && <button className="btn-line btn-sm mt-3" onClick={() => setPropose(true)}><CalendarClock size={15} /> Reschedule</button>}</div>
 
-        <div className="card mt-3"><div className="flex items-center justify-between"><b>Payment · {o.paymentMethod === 'cod' ? 'COD' : o.paymentMethod === 'gcash' ? 'GCash' : 'Cash'}</b><Tag tone={pt}>{ptxt}</Tag></div>
+        <div className="card mt-3"><div className="flex items-center justify-between"><b>Payment · {o.paymentMethod === 'cod' ? 'Cash on Delivery' : o.paymentMethod === 'gcash' ? 'GCash' : 'Cash'}</b><Tag tone={pt}>{ptxt}</Tag></div>
+          {o.cashFor != null && o.paymentStatus !== 'paid' && <div className="mt-2 rounded-xl bg-amber-50 p-2.5 text-[13px] font-semibold text-amber-900">Customer will hand over <b>{peso(o.cashFor)}</b> → bring change <b>{peso(o.cashFor - o.total)}</b></div>}
           {o.cashReceived != null && <div className="mt-2 grid grid-cols-2 gap-2 text-[13px]"><div className="rounded-xl bg-black/[.04] p-2">Cash received<b className="block text-[16px]">{peso(o.cashReceived)}</b></div><div className="rounded-xl bg-green-50 p-2 text-green-800">Change given<b className="block text-[16px]">{peso(o.changeGiven ?? 0)}</b></div></div>}
           {o.paymentProofPath && <div className="mt-3"><small className="text-[11px] font-bold uppercase text-[color:var(--muted)]">GCash screenshot from customer</small><StoredImage bucket="user-uploads" path={o.paymentProofPath} className="mt-1 max-h-72 w-full rounded-xl bg-black/5" alt="Payment proof" /></div>}
           {o.paymentMethod === 'gcash' && !o.paymentProofPath && o.paymentStatus === 'unpaid' && <p className="mt-2 text-[12.5px] text-[color:var(--muted)]">No screenshot yet. Check your GCash app before marking paid.</p>}

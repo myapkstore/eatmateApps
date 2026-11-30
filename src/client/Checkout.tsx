@@ -1,17 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Loader2, Smartphone, Trash2, Wallet, Banknote } from 'lucide-react';
+import { Check, Loader2, Smartphone, Trash2, Banknote } from 'lucide-react';
 import { useApp } from '../data/store';
 import { addDays, errMsg, iso, longDate, peso, todayISO, uid } from '../lib/format';
-import { Calendar, ImagePicker, Stepper, StoredImage, TimeChips, TopBar } from '../ui/kit';
+import { PayAccountView } from '../ui/PayAccount';
+import { Calendar, Field, ImagePicker, Stepper, StoredImage, TimeChips, TopBar } from '../ui/kit';
 import type { DayInfo, Order, PayMethod } from '../types';
 import type { Cart } from './Home';
 import { useBackClose } from '../lib/backStack';
 
-const PAY: { id: PayMethod; label: string; hint: string; icon: React.ReactNode }[] = [
-  { id: 'gcash', label: 'GCash', hint: 'Pay by GCash — the store verifies your payment', icon: <Smartphone size={20} /> },
-  { id: 'cod', label: 'Cash on Delivery', hint: 'Pay the rider when your order arrives', icon: <Banknote size={20} /> },
-  { id: 'cash', label: 'Cash', hint: 'Pay in cash', icon: <Wallet size={20} /> },
-];
+/** Cash on delivery: the customer says how much they will hand over, so the rider brings the right change. */
+function CashPanel({ total, value, onChange }: { total: number; value: number | null; onChange: (n: number | null) => void }) {
+  const quick = [...new Set([...[100, 500, 1000].map(n => Math.ceil(total / n) * n), Math.ceil(total / 1000) * 1000 + 1000])].filter(n => n > total).slice(0, 3);
+  const bad = value != null && value < total;
+  return (
+    <div className="card">
+      <b>Cash on Delivery</b>
+      <p className="mt-1 text-[13px] text-[color:var(--muted)]">Pay the rider in cash when your order arrives. Tell us how much you will hand over so we bring your change.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" className={'chip ' + (value == null ? '!border-gold !bg-gold/15 font-extrabold' : '')} onClick={() => onChange(null)}>Exact ({peso(total)})</button>
+        {quick.map(n => <button key={n} type="button" className={'chip ' + (value === n ? '!border-gold !bg-gold/15 font-extrabold' : '')} onClick={() => onChange(n)}>{peso(n)}</button>)}
+      </div>
+      <Field label="Or type the amount you will hand over (₱)"><input className="input" type="number" inputMode="decimal" min={total} placeholder={String(total)} value={value ?? ''} onChange={e => onChange(e.target.value === '' ? null : Number(e.target.value))} /></Field>
+      <div className={'mt-3 flex items-center justify-between rounded-2xl p-3 ' + (bad ? 'bg-red-50 text-red-800' : 'bg-green-50 text-green-800')}>
+        <b>{bad ? 'Must be at least the total' : 'Change we will bring'}</b><b className="text-[20px]">{bad ? peso(total) : peso(Math.max(0, (value ?? total) - total))}</b>
+      </div>
+    </div>
+  );
+}
 
 export function Checkout({ cart, setCart, onClose, onPlaced }: { cart: Cart; setCart: (c: Cart) => void; onClose: () => void; onPlaced: (o: Order | null) => void }) {
   const { snap, profile, repo, submitOrder, toast } = useApp();
@@ -19,8 +34,10 @@ export function Checkout({ cart, setCart, onClose, onPlaced }: { cart: Cart; set
   const [date, setDate] = useState(addDays(todayISO(), 1)); const [time, setTime] = useState('10:00 AM');
   const [month, setMonth] = useState(new Date(date + 'T12:00:00'));
   const [days, setDays] = useState<Map<string, DayInfo>>(new Map());
-  const [method, setMethod] = useState<PayMethod>('gcash'); const [proof, setProof] = useState<string | null>(null); const [note, setNote] = useState('');
+  const canCash = snap.settings.payCashEnabled, canGcash = snap.settings.payGcashEnabled;
+  const [method, setMethod] = useState<PayMethod>(canCash ? 'cod' : 'gcash'); const [cashFor, setCashFor] = useState<number | null>(null); const [proof, setProof] = useState<string | null>(null); const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  useEffect(() => { if (method === 'gcash' && !canGcash) setMethod('cod'); else if (method !== 'gcash' && !canCash) setMethod('gcash'); }, [canCash, canGcash, method]);   // the store may switch an option off while you shop
   useBackClose(true, onClose);                 // Back on the cart step closes checkout
   useBackClose(step >= 1, () => setStep(0));    // Back on Schedule -> Cart
   useBackClose(step >= 2, () => setStep(1));    // Back on Payment -> Schedule
@@ -33,12 +50,13 @@ export function Checkout({ cart, setCart, onClose, onPlaced }: { cart: Cart; set
   const slots = info ? Math.max(0, info.capacity - info.booked) : null;
   const unavailable = lines.filter(m => !m.available);
   const profileOk = !!profile && profile.fullName && profile.mobile && profile.address;
-  const valid = useMemo(() => lines.length > 0 && unavailable.length === 0 && date >= todayISO(), [lines.length, unavailable.length, date]);
+  const cashBad = method !== 'gcash' && cashFor != null && cashFor < total;
+  const valid = useMemo(() => lines.length > 0 && unavailable.length === 0 && date >= todayISO() && !cashBad, [lines.length, unavailable.length, date, cashBad]);
 
   async function place() {
     if (busy || !valid) return; setBusy(true);
     try {
-      const o = await submitOrder({ key: key.current, date, time, method, note: note.trim(), proofPath: method === 'gcash' ? proof : null, items: lines.map(m => ({ id: m.id, qty: cart[m.id] })) }, lines.map(m => `${m.name} × ${cart[m.id]}`).join(', '), total);
+      const o = await submitOrder({ key: key.current, date, time, method, cashFor: method !== 'gcash' && cashFor && cashFor > total ? cashFor : null, note: note.trim(), proofPath: method === 'gcash' ? proof : null, items: lines.map(m => ({ id: m.id, qty: cart[m.id] })) }, lines.map(m => `${m.name} × ${cart[m.id]}`).join(', '), total);
       setCart({}); onPlaced(o);
     } catch (e) { toast(errMsg(e), 'err'); } finally { setBusy(false); }
   }
@@ -97,20 +115,16 @@ export function Checkout({ cart, setCart, onClose, onPlaced }: { cart: Cart; set
         </>}
 
         {step === 2 && <>
-          {PAY.map(p => (
-            <button key={p.id} onClick={() => setMethod(p.id)} className={'card mb-2.5 flex w-full items-center gap-3 text-left ' + (method === p.id ? '!border-gold ring-2 ring-gold/40' : '')}>
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-ink text-gold">{p.icon}</span>
-              <span className="flex-1"><b className="block">{p.label}</b><small className="text-[12px] text-[color:var(--muted)]">{p.hint}</small></span>
-              <span className={'grid h-5 w-5 place-items-center rounded-full border-2 ' + (method === p.id ? 'border-gold bg-gold' : 'border-black/20')}>{method === p.id && <Check size={12} />}</span>
-            </button>
-          ))}
-          {method === 'gcash' && (
-            <div className="card mt-3 !border-blue-200 !bg-blue-50">
-              <b className="text-blue-900">Pay with GCash</b>
-              <p className="mt-1 text-[13px] text-blue-900/80">Send <b>{peso(total)}</b> to <b>{snap.settings.gcashNumber || 'the store’s GCash number'}</b>, then attach your screenshot (you can also do this later from My Orders). Your order is only marked paid after the store verifies it.</p>
-              <div className="mt-3"><ImagePicker bucket="user-uploads" ownerFolder={profile?.id} value={proof} onChange={setProof} label="Attach screenshot" /></div>
-            </div>
-          )}
+          <div className="mb-3 grid gap-2 rounded-2xl bg-black/[.05] p-1" style={{ gridTemplateColumns: `repeat(${(canCash ? 1 : 0) + (canGcash ? 1 : 0)}, minmax(0, 1fr))` }} role="tablist" aria-label="Payment method">
+            {canCash && <button type="button" role="tab" aria-selected={method !== 'gcash'} onClick={() => setMethod('cod')} className={'flex items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-extrabold ' + (method !== 'gcash' ? 'bg-white shadow ring-2 ring-gold/40' : 'text-[color:var(--muted)]')}><Banknote size={18} /> Cash on Delivery</button>}
+            {canGcash && <button type="button" role="tab" aria-selected={method === 'gcash'} onClick={() => setMethod('gcash')} className={'flex items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-extrabold ' + (method === 'gcash' ? 'bg-white shadow ring-2 ring-gold/40' : 'text-[color:var(--muted)]')}><Smartphone size={18} /> GCash</button>}
+          </div>
+          {method !== 'gcash' && <CashPanel total={total} value={cashFor} onChange={setCashFor} />}
+          {method === 'gcash' && (<>
+            <PayAccountView amount={total} />
+            <div className="card mt-3"><b>Attach your payment screenshot</b><p className="mt-1 text-[12.5px] text-[color:var(--muted)]">After you pay, attach the GCash screenshot (you can also do this later from My Orders).</p>
+              <div className="mt-3"><ImagePicker bucket="user-uploads" ownerFolder={profile?.id} value={proof} onChange={setProof} label="Attach screenshot" /></div></div>
+          </>)}
           <div className="card mt-4 text-[14px]">
             <div className="flex justify-between"><span>Subtotal</span><b>{peso(sub)}</b></div><div className="mt-1 flex justify-between"><span>Delivery fee</span><b>{peso(fee)}</b></div>
             <div className="mt-2 flex justify-between border-t pt-2 text-[17px]"><b>Total</b><b>{peso(total)}</b></div>

@@ -38,7 +38,7 @@ function seed(): DB {
       id: 'o-' + k + '-' + j, code: `EMB${addDays(t, -k).replaceAll('-', '')}-${String(j + 1).padStart(3, '0')}`, customerId: customer.id, customerName: customer.fullName, mobile: customer.mobile, address: customer.address,
       scheduledDate: addDays(t, -k), scheduledTime: '10:00 AM', proposedDate: null, proposedTime: null, status: k === 0 && j === 0 ? 'preparing' : k === 0 ? 'pending' : 'delivered',
       scheduleStatus: k === 0 && j > 0 ? 'requested' : 'confirmed', paymentMethod: (['gcash', 'cash', 'cod'] as const)[(n + j) % 3], paymentStatus: k === 0 ? 'unpaid' : 'paid', paymentProofPath: null,
-      subtotal: sub, deliveryFee: 30, total: sub + 30, cogs: c * qty, note: '', createdAt: new Date(Date.now() - k * 864e5).toISOString(), cashReceived: null, changeGiven: null, deliveredAt: k === 0 ? null : new Date(Date.now() - k * 864e5 + 36e5).toISOString(),
+      subtotal: sub, deliveryFee: 30, total: sub + 30, cogs: c * qty, note: '', createdAt: new Date(Date.now() - k * 864e5).toISOString(), cashReceived: null, changeGiven: null, cashFor: null, deliveredAt: k === 0 ? null : new Date(Date.now() - k * 864e5 + 36e5).toISOString(),
       items: [{ menuItemId: mm.id, name: mm.name, qty, unitPrice: mm.price, unitCost: c }],
     });
   }
@@ -46,7 +46,7 @@ function seed(): DB {
   const feedback = orders.filter(o => o.status === 'delivered').slice(0, 5).map((o, i) => ({ orderId: o.id, customerId: o.customerId, customerName: o.customerName, itemIds: o.items.map(x => x.menuItemId).filter(Boolean) as string[], rating: i === 3 ? 4 : 5, satisfaction: sat[i % 3], comment: words[i % 4], createdAt: o.deliveredAt ?? o.createdAt }));
   return {
     users: [{ email: admin.email, password: 'admin123', profile: admin }, { email: customer.email, password: 'client123', profile: customer }], session: null,
-    snap: { menu, ingredients: ing, recipes, expenses: [{ id: 'e1', spentOn: addDays(t, -3), label: 'LPG refill', category: 'Utilities', amount: 950 }, { id: 'e2', spentOn: addDays(t, -1), label: 'Packaging (boxes)', category: 'Supplies', amount: 620 }], orders, messages: [{ id: 'g1', customerId: customer.id, orderId: null, senderRole: 'admin', body: 'Welcome to EatMate Bollima! How can we help with your order?', createdAt: new Date().toISOString(), readAt: null, deleted: false, reactions: {} }], settings: { businessName: 'EatMate Bollima', gcashNumber: '0917 123 4567', defaultCapacity: 5, deliveryFee: 30, targetMarginPct: 60, maxUploadMb: 3, bannerPath: null, bannerTitle: 'Delicious Food Delivered to You!', bannerSubtitle: 'Good Food. Good Mood.', deliveredBannerPath: null, chefPath: null }, feedback },
+    snap: { menu, ingredients: ing, recipes, expenses: [{ id: 'e1', spentOn: addDays(t, -3), label: 'LPG refill', category: 'Utilities', amount: 950 }, { id: 'e2', spentOn: addDays(t, -1), label: 'Packaging (boxes)', category: 'Supplies', amount: 620 }], orders, messages: [{ id: 'g1', customerId: customer.id, orderId: null, senderRole: 'admin', body: 'Welcome to EatMate Bollima! How can we help with your order?', createdAt: new Date().toISOString(), readAt: null, deleted: false, reactions: {} }], settings: { businessName: 'EatMate Bollima', gcashNumber: '0917 123 4567', defaultCapacity: 5, deliveryFee: 30, targetMarginPct: 60, maxUploadMb: 3, bannerPath: null, bannerTitle: 'Delicious Food Delivered to You!', bannerSubtitle: 'Good Food. Good Mood.', deliveredBannerPath: null, chefPath: null, payCashEnabled: true, payGcashEnabled: true, gcashName: 'EatMate Bollima', gcashQr: '' }, feedback },
     days: {},
   };
 }
@@ -112,7 +112,7 @@ export function createDemoRepo(): Repo {
       const o: Order = {
         id: 'k-' + dr.key, code: `${prefix}-${String(d.snap.orders.filter(x => x.code.startsWith(prefix)).length + 1).padStart(3, '0')}`, customerId: u.profile.id, customerName: u.profile.fullName, mobile: u.profile.mobile, address: u.profile.address,
         scheduledDate: dr.date, scheduledTime: dr.time, proposedDate: null, proposedTime: null, status: 'pending', scheduleStatus: sched, paymentMethod: dr.method, paymentStatus: dr.proofPath ? 'pending_verification' : 'unpaid', paymentProofPath: dr.proofPath ?? null,
-        subtotal: sub, deliveryFee: d.snap.settings.deliveryFee, total: sub + d.snap.settings.deliveryFee, cogs: items.reduce((a, i) => a + i.qty * i.unitCost, 0), note: dr.note, createdAt: new Date().toISOString(), deliveredAt: null, cashReceived: null, changeGiven: null, items,
+        subtotal: sub, deliveryFee: d.snap.settings.deliveryFee, total: sub + d.snap.settings.deliveryFee, cogs: items.reduce((a, i) => a + i.qty * i.unitCost, 0), note: dr.note, createdAt: new Date().toISOString(), deliveredAt: null, cashReceived: null, changeGiven: null, cashFor: dr.method !== 'gcash' ? (dr.cashFor ?? null) : null, items,
       };
       d.snap.orders.unshift(o); await save(); return o;
     },
@@ -181,6 +181,8 @@ export function createDemoRepo(): Repo {
     async saveGraphics(g) { const d = await get(); Object.assign(d.snap.settings, g); await save(); },
     async saveBanner(b) { const d = await get(); Object.assign(d.snap.settings, { bannerPath: b.path, bannerTitle: b.title, bannerSubtitle: b.subtitle }); await save(); },
     async saveSettings(s) { const d = await get(); Object.assign(d.snap.settings, s); await save(); },
+    async savePayment(x) { const d = await get(); if (!x.payCashEnabled && !x.payGcashEnabled) throw new Error('Keep at least one payment option on.'); Object.assign(d.snap.settings, x); await save(); },
+    async setCashFor(id, amount) { const d = await get(); find(d, id).cashFor = amount; await save(); },
     async uploadMedia() { /* demo: the phone cache IS the storage */ },
     async mediaUrl() { return null; },
     async latestRelease() { return null; },          // updates are a live (Supabase) feature

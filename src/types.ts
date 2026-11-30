@@ -5,6 +5,7 @@ export type Role = 'client' | 'admin';
 export type OrderStatus = 'pending' | 'ongoing' | 'preparing' | 'packing' | 'delivery' | 'delivered' | 'cancelled';
 export type ScheduleStatus = 'requested' | 'confirmed' | 'for_negotiation';
 export type PayMethod = 'gcash' | 'cash' | 'cod';
+export interface PaymentOptions { payCashEnabled: boolean; payGcashEnabled: boolean; gcashName: string; gcashNumber: string; gcashQr: string }
 export type PayStatus = 'unpaid' | 'pending_verification' | 'paid' | 'refunded';
 export type Bucket = 'menu-images' | 'user-uploads';
 export type Satisfaction = 'satisfied' | 'love' | 'good';
@@ -22,19 +23,19 @@ export interface Order {
   scheduledDate: string; scheduledTime: string; proposedDate: string | null; proposedTime: string | null;
   status: OrderStatus; scheduleStatus: ScheduleStatus; paymentMethod: PayMethod; paymentStatus: PayStatus;
   paymentProofPath: string | null; subtotal: number; deliveryFee: number; total: number; cogs: number;
-  note: string; createdAt: string; deliveredAt: string | null; cashReceived: number | null; changeGiven: number | null; items: OrderItem[]; pendingSync?: boolean;
+  note: string; createdAt: string; deliveredAt: string | null; cashReceived: number | null; changeGiven: number | null; cashFor: number | null; items: OrderItem[]; pendingSync?: boolean;
 }
 /** Customer rating of a delivered order (one per order). */
 export interface Feedback { orderId: string; customerId: string; customerName: string; itemIds: string[]; rating: number; satisfaction: Satisfaction; comment: string; createdAt: string }
 export interface DayInfo { day: string; capacity: number; booked: number; closed: boolean }
 export interface Message { id: string; customerId: string; orderId: string | null; senderRole: Role; body: string; createdAt: string; readAt: string | null; deleted: boolean; reactions: Record<string, string> }
-export interface Settings { businessName: string; gcashNumber: string; defaultCapacity: number; deliveryFee: number; targetMarginPct: number; maxUploadMb: number; bannerPath: string | null; bannerTitle: string; bannerSubtitle: string; deliveredBannerPath: string | null; chefPath: string | null }
+export interface Settings { businessName: string; gcashNumber: string; defaultCapacity: number; deliveryFee: number; targetMarginPct: number; maxUploadMb: number; bannerPath: string | null; bannerTitle: string; bannerSubtitle: string; deliveredBannerPath: string | null; chefPath: string | null; payCashEnabled: boolean; payGcashEnabled: boolean; gcashName: string; gcashQr: string }
 export interface Snapshot {
   menu: MenuItem[]; ingredients: Ingredient[]; recipes: RecipeLine[]; expenses: Expense[];
   orders: Order[]; customers: Profile[]; messages: Message[]; settings: Settings; feedback: Feedback[];
 }
 export interface Release { app: 'client' | 'admin'; latestVersion: string; minVersion: string; apkUrl: string; notes: string; forceUpdate: boolean; latestBuild?: number | null; apkSha256?: string | null }
-export interface OrderDraft { key: string; date: string; time: string; method: PayMethod; note: string; items: { id: string; qty: number }[]; proofPath?: string | null }
+export interface OrderDraft { key: string; date: string; time: string; method: PayMethod; cashFor?: number | null; note: string; items: { id: string; qty: number }[]; proofPath?: string | null }
 
 export interface Repo {
   mode: 'supabase' | 'demo';
@@ -55,6 +56,8 @@ export interface Repo {
   /** Admin collects payment at the door: how it was really paid, cash received and change given. Marks the order paid. */
   collectPayment(id: string, p: { method: 'cash' | 'gcash'; received: number; change: number }): Promise<void>;
   attachProof(id: string, path: string): Promise<void>;
+  /** Customer (cash on delivery): how much they will hand over, so the rider brings change. null clears it. */
+  setCashFor(id: string, amount: number | null): Promise<void>;
   proposeReschedule(id: string, date: string, time: string): Promise<void>;
   respondReschedule(id: string, accept: boolean): Promise<void>;
   confirmSchedule(id: string): Promise<void>;
@@ -79,6 +82,8 @@ export interface Repo {
   /** React with an emoji (same emoji again, or null, removes my reaction). */
   reactMessage(id: string, emoji: string | null): Promise<void>;
   saveSettings(s: Settings): Promise<void>;
+  /** Admin: which payment options customers see, and the store's GCash name, number and QR text. */
+  savePayment(p: PaymentOptions): Promise<void>;
   saveGraphics(g: { deliveredBannerPath: string | null; chefPath: string | null }): Promise<void>;
   saveBanner(b: { path: string | null; title: string; subtitle: string }): Promise<void>;
   uploadMedia(bucket: Bucket, path: string, blob: Blob): Promise<void>;

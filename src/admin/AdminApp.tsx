@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useBackClose } from '../lib/backStack';
-import { Check, Mail, BarChart3, CalendarDays, ChefHat, ClipboardList, Eye, EyeOff, LayoutDashboard, Loader2, LogOut, MessageSquare, MoreHorizontal, Settings as Cog, Share2, ShieldCheck, Star, Users, Utensils, Calculator } from 'lucide-react';
+import { Check, Mail, BarChart3, CalendarDays, ChefHat, ClipboardList, Eye, EyeOff, LayoutDashboard, Loader2, LogOut, MessageSquare, MoreHorizontal, Settings as Cog, Share2, Wallet, ShieldCheck, Star, Users, Utensils, Calculator } from 'lucide-react';
 import logo from '../assets/logo.png';
 import { useApp } from '../data/store';
 import { DEMO_ADMIN } from '../data/demoRepo';
@@ -18,10 +18,11 @@ import { Costing } from './Costing';
 import { Messages } from './Messages';
 import { SettingsPage } from './SettingsPage';
 import { ShareAppsPage } from '../ui/ShareApps';
+import { PaymentOptionsPage } from './PaymentOptions';
 import { FeedbackPage } from './Feedback';
 
 export type AdminTab = 'dashboard' | 'orders' | 'schedule' | 'reports' | 'more';
-export type MoreRoute = null | 'customers' | 'menu' | 'costing' | 'messages' | 'settings' | 'feedback' | 'share';
+export type MoreRoute = null | 'customers' | 'menu' | 'costing' | 'messages' | 'settings' | 'feedback' | 'share' | 'payments';
 export interface Nav { tab: AdminTab; more: MoreRoute; orderId: string | null; thread: string | null; go: (p: Partial<{ tab: AdminTab; more: MoreRoute; orderId: string | null; thread: string | null }>) => void }
 
 function AdminLogin() {
@@ -102,6 +103,7 @@ function MoreMenu({ nav }: { nav: Nav }) {
     { id: 'customers', label: 'Customers', sub: 'Contacts & history', icon: <Users size={24} /> }, { id: 'menu', label: 'Menu', sub: 'Dishes, photos, prices', icon: <Utensils size={24} /> },
     { id: 'costing', label: 'Costing', sub: 'Recipes, margins, expenses', icon: <Calculator size={24} /> }, { id: 'messages', label: 'Messages', sub: 'Customer chat', icon: <MessageSquare size={24} /> },
     { id: 'feedback', label: 'Feedback', sub: 'Ratings & reviews', icon: <Star size={24} /> }, { id: 'settings', label: 'Settings', sub: 'Limits, store info', icon: <Cog size={24} /> },
+    { id: 'payments', label: 'Payment options', sub: 'Cash, GCash & QR', icon: <Wallet size={24} /> },
     { id: 'share', label: 'Share apps', sub: 'QR & download links', icon: <Share2 size={24} /> },
   ];
   return (<><TopBar title="More" left={<span className="iconbtn"><ChefHat size={18} /></span>} /><div className="scroll">
@@ -141,6 +143,7 @@ export default function AdminApp() {
   else if (tab === 'more' && more === 'feedback') body = <FeedbackPage nav={nav} />;
   else if (tab === 'more' && more === 'settings') body = <SettingsPage nav={nav} />;
   else if (tab === 'more' && more === 'share') body = <ShareAppsPage nav={nav} />;
+  else if (tab === 'more' && more === 'payments') body = <PaymentOptionsPage nav={nav} />;
   else if (tab === 'more') body = <MoreMenu nav={nav} />;
   else if (tab === 'orders') body = <OrderQueue nav={nav} />;
   else if (tab === 'schedule') body = <SchedulePage nav={nav} />;

@@ -3,6 +3,7 @@ import { CalendarDays, Clock, Loader2, MapPin, Truck, MessageCircle, ReceiptText
 import { useApp } from '../data/store';
 import { commitMedia } from '../lib/media';
 import { longDate, peso, prettyDate, clock } from '../lib/format';
+import { PayAccountView } from '../ui/PayAccount';
 import { Empty, Field, ImagePicker, Pill, Sheet, StoredImage, Tag, TopBar } from '../ui/kit';
 import { DeliveredBanner, SAT, Stars, ratingWord } from '../ui/blocks';
 import { OrderTracker, STATUS_FLOW, STATUS_LABEL, StatusStage } from '../ui/Anim';
@@ -120,8 +121,10 @@ export function OrderDetail({ id, onBack, onChat }: { id: string; onBack: () => 
         <div className="card mt-3">
           <div className="flex items-center justify-between"><b>Payment · {o.paymentMethod === 'cod' ? 'Cash on Delivery' : o.paymentMethod === 'gcash' ? 'GCash' : 'Cash'}</b><Tag tone={pTone}>{pText}</Tag></div>
           {o.paymentMethod === 'gcash' && o.paymentStatus === 'unpaid' && o.status !== 'cancelled' && (
-            <div className="mt-3"><p className="mb-2 text-[12.5px] text-[color:var(--muted)]">Send {peso(o.total)} to {snap.settings.gcashNumber || 'the store'} then attach your screenshot.</p>{busy ? <Loader2 className="animate-spin text-gold" /> : <ImagePicker bucket="user-uploads" ownerFolder={o.customerId} value={proof} onChange={sendProof} label="Attach screenshot" />}</div>
+            <div className="mt-3"><PayAccountView amount={o.total} />
+              <p className="mb-2 mt-3 text-[12.5px] text-[color:var(--muted)]">After you pay, attach your screenshot.</p>{busy ? <Loader2 className="animate-spin text-gold" /> : <ImagePicker bucket="user-uploads" ownerFolder={o.customerId} value={proof} onChange={sendProof} label="Attach screenshot" />}</div>
           )}
+          {o.paymentMethod !== 'gcash' && o.paymentStatus === 'unpaid' && o.status !== 'cancelled' && <p className="mt-2 text-[12.5px] text-[color:var(--muted)]">{o.cashFor ? <>You will hand over <b>{peso(o.cashFor)}</b>. Change to bring: <b>{peso(o.cashFor - o.total)}</b>.</> : <>Pay the rider <b>{peso(o.total)}</b> in cash when your order arrives.</>}</p>}
         </div>
 
         <div className="card mt-3 text-[14px]">

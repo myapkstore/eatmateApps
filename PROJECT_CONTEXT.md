@@ -78,3 +78,11 @@ Inspect the existing repository first. Preserve completed screens and approved v
 - One-tap updates: src/lib/updater.ts + native ApkInstaller plugin written by scripts/patch-android-native.mjs; CI publishes releases and writes app_releases (docs/AUTO_UPDATE.md). Package ids: com.eatmatebollima.client / .admin.
 - EXISTING database: run supabase/upgrade_0009_to_0013.sql (NOT setup_all.sql, which is for a brand-new project).
 - Security: migration 0013 (private feedback + anonymised view, APK link/checksum rules, input limits); supabase/security_check.sql lists the live project's settings.
+
+## Revision 5 — Payment options (same logic as the Paluwagan app)
+- Admin: More → **Payment options** (`src/admin/PaymentOptions.tsx`) with two tabs: **Cash on delivery** (customer hands cash, rider gives change) and **GCash / QR** (store GCash name + number + QR read from a screenshot of its own "Receive Money" QR; only the QR text is saved). Each option has an on/off switch; at least one must stay on (also enforced by the database).
+- Client: Checkout → Payment now shows the same two tabs. Cash tab: customer picks how much they will hand over (`orders.cash_for`) and sees the change. GCash tab: store name, number (Copy), QR (Download QR → upload inside GCash), then attach the screenshot. My Orders shows the same GCash panel for unpaid GCash orders.
+- Admin order detail shows "Customer will hand over ₱X → bring change ₱Y"; "Mark delivered" opens Collect payment (cash received prefilled, change computed) as before.
+- New files: `src/ui/PayAccount.tsx`, `src/admin/PaymentOptions.tsx`, `src/lib/qrph.ts` (QR Ph / CRC check), `src/lib/qr.ts` (decode + redraw + save QR). New deps: `jsqr`, `@capacitor/filesystem`.
+- Database: run `supabase/migrations/0014_payment_options.sql` ONCE on the existing project (also appended to setup_all.sql). It adds settings columns, `orders.cash_for`, `set_cash_for()`, a trigger that refuses a payment method the store switched off, and the new fields in `public_settings`.
+- The old "GCash number" field moved from System Settings to Payment options.

@@ -10,7 +10,7 @@ const mapOrder = (r: any): Order => ({
   scheduledDate: r.scheduled_date, scheduledTime: r.scheduled_time, proposedDate: r.proposed_date, proposedTime: r.proposed_time,
   status: r.status, scheduleStatus: r.schedule_status, paymentMethod: r.payment_method, paymentStatus: r.payment_status,
   paymentProofPath: r.payment_proof_path, subtotal: num(r.subtotal), deliveryFee: num(r.delivery_fee), total: num(r.total), cogs: num(r.order_costs?.cogs),
-  note: r.note, createdAt: r.created_at, deliveredAt: r.delivered_at ?? null, cashReceived: r.cash_received == null ? null : num(r.cash_received), changeGiven: r.change_given == null ? null : num(r.change_given),
+  note: r.note, createdAt: r.created_at, deliveredAt: r.delivered_at ?? null, cashReceived: r.cash_received == null ? null : num(r.cash_received), changeGiven: r.change_given == null ? null : num(r.change_given), cashFor: r.cash_for == null ? null : num(r.cash_for),
   items: ((r.order_items ?? []) as any[]).map((i): OrderItem => ({ menuItemId: i.menu_item_id, name: i.name, qty: i.qty, unitPrice: num(i.unit_price), unitCost: num(i.order_item_costs?.unit_cost) })),
 });
 const mapSettings = (r: any): Settings => ({
@@ -18,6 +18,7 @@ const mapSettings = (r: any): Settings => ({
   targetMarginPct: num(r.target_margin_pct ?? 60), maxUploadMb: r.max_upload_mb,
   bannerPath: r.banner_path ?? null, bannerTitle: r.banner_title ?? 'Delicious Food Delivered to You!', bannerSubtitle: r.banner_subtitle ?? 'Good Food. Good Mood.',
   deliveredBannerPath: r.delivered_banner_path ?? null, chefPath: r.chef_path ?? null,
+  payCashEnabled: r.pay_cash_enabled ?? true, payGcashEnabled: r.pay_gcash_enabled ?? true, gcashName: r.gcash_name ?? '', gcashQr: r.gcash_qr ?? '',
 });
 const mapFeedback = (r: any): Feedback => ({ orderId: r.order_id, customerId: r.customer_id, customerName: r.customer_name ?? 'Customer', itemIds: Array.isArray(r.item_ids) ? r.item_ids : [], rating: r.rating, satisfaction: r.satisfaction, comment: r.comment ?? '', createdAt: r.created_at });
 const ORDER_SELECT = '*, order_items(*, order_item_costs(unit_cost)), order_costs(cogs)';   // cost tables are admin-only (RLS): customers get null
@@ -103,6 +104,7 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
     },
     async placeOrder(d) {
       const row = await rpc('place_order', { p_key: d.key, p_date: d.date, p_time: d.time, p_method: d.method, p_note: d.note, p_items: d.items, p_proof: d.proofPath ?? null });
+      if (d.cashFor && d.method !== 'gcash') { try { await rpc('set_cash_for', { p_order: (row as any).id, p_amount: d.cashFor }); } catch { /* the order is placed; the amount is only a convenience for the rider */ } }
       const full = ok(await sb.from('orders').select(ORDER_SELECT).eq('id', (row as any).id).single());
       return mapOrder(full);
     },
@@ -141,9 +143,14 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
     async deleteMessage(id) { await rpc('delete_message', { p_id: id }); },
     async reactMessage(id, emoji) { await rpc('react_message', { p_id: id, p_emoji: emoji }); },
     async saveSettings(s) {
-      ok(await sb.from('app_settings').update({ business_name: s.businessName, gcash_number: s.gcashNumber, default_capacity: s.defaultCapacity, delivery_fee: s.deliveryFee, target_margin_pct: s.targetMarginPct }).eq('id', 1));
+      ok(await sb.from('app_settings').update({ business_name: s.businessName, default_capacity: s.defaultCapacity, delivery_fee: s.deliveryFee, target_margin_pct: s.targetMarginPct }).eq('id', 1));
       await rpc('set_upload_limit_mb', { p_mb: s.maxUploadMb });   // also updates the real bucket size limit
     },
+    async savePayment(x) {
+      if (!x.payCashEnabled && !x.payGcashEnabled) throw new Error('Keep at least one payment option on.');
+      ok(await sb.from('app_settings').update({ pay_cash_enabled: x.payCashEnabled, pay_gcash_enabled: x.payGcashEnabled, gcash_name: x.gcashName.trim(), gcash_number: x.gcashNumber.trim(), gcash_qr: x.gcashQr.trim() }).eq('id', 1));
+    },
+    async setCashFor(id, amount) { await rpc('set_cash_for', { p_order: id, p_amount: amount }); },
     async saveGraphics(g) { ok(await sb.from('app_settings').update({ delivered_banner_path: g.deliveredBannerPath, chef_path: g.chefPath }).eq('id', 1)); },
     async saveBanner(b) { ok(await sb.from('app_settings').update({ banner_path: b.path, banner_title: b.title, banner_subtitle: b.subtitle }).eq('id', 1)); },
     async uploadMedia(bucket: Bucket, path, blob) {
