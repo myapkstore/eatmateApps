@@ -20,20 +20,22 @@ function DishCard({ items, menu, rating, inCart, onAdd, onView }: { items: MenuI
   const title = sized ? m.groupName! : m.name; const regular = m.bundle ? bundleRegular(m.bundle, menu) : 0; const saves = Math.max(0, regular - m.price);
   const anyAvail = items.some(i => i.available);
   return (
-    <article className={'menu-card-modern relative flex gap-3 overflow-hidden rounded-[24px] border bg-white p-2.5 ' + (anyAvail ? '' : 'opacity-55')}>
+    <article className={'menu-card-modern relative overflow-hidden rounded-[24px] border bg-white p-3 ' + (anyAvail ? '' : 'opacity-55')}>
       {m.bundle && <span className="absolute left-0 top-3 z-10 rounded-r-full bg-gradient-to-r from-[#E8281E] to-[#B80F0A] px-3 py-0.5 text-[11px] font-black uppercase tracking-wider text-white shadow">Promo</span>}
-      <button className="flex-none self-start" onClick={() => onView(m)} aria-label={`View ${title}`}><StoredImage bucket="menu-images" path={m.imagePath} category={m.category} className="h-[112px] w-[112px] rounded-[18px]" alt={title} /></button>
-      <div className="flex min-w-0 flex-1 flex-col py-0.5">
-        <button className="text-left" onClick={() => onView(m)}><b className="line-clamp-2 font-display text-[21px] font-black leading-tight">{title}</b>
-          <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-ink/75">{m.description}</p></button>
-        {sized && <div className="mt-1.5 flex flex-wrap gap-1.5">{items.map(i => <button key={i.id} disabled={!i.available} onClick={() => setSelId(i.id)} className={'rounded-full border px-2.5 py-1 text-[12px] font-extrabold ' + (i.id === m.id ? 'border-gold bg-gold text-white' : 'border-[#F1DFC6] bg-[#FFF8EE] text-ink') + (i.available ? '' : ' line-through opacity-50')}>{i.sizeLabel}</button>)}</div>}
-        {sized && m.portion && <p className="mt-1 flex items-center gap-1 text-[12px] font-semibold text-gold-dark"><Users size={13} />{m.portion}</p>}
-        {m.bundle && <p className="mt-1 line-clamp-2 text-[12px] leading-snug text-ink/70">Includes: {m.bundle.map(p => `${p.qty > 1 ? p.qty + '× ' : ''}${menu.find(x => x.id === p.id)?.name ?? 'item'}`).join(' + ')}</p>}
-        {!m.bundle && <span className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-[#FFF0D6] px-2.5 py-1 text-[12.5px] font-extrabold"><Star size={14} className="fill-[#F29A0E] text-[#F29A0E]" />{rating ? <>{rating.avg.toFixed(1)} <span className="font-medium text-ink/70">({rating.n} review{rating.n > 1 ? 's' : ''})</span></> : <span className="font-semibold text-ink/60">New</span>}</span>}
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-          <span><b className="block font-display text-[22px] font-black leading-none">{peso(m.price)}</b>{saves > 0 && <small className="text-[11px] font-bold text-green-700">Save {peso(saves)} <s className="font-medium text-ink/45">{peso(regular)}</s></small>}</span>
-          <button disabled={!m.available} className="inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-[15px] font-extrabold text-white shadow-lg active:scale-95 disabled:!bg-black/15 disabled:shadow-none" style={{ background: 'linear-gradient(180deg,#FF8A2A,#F0560E)' }} onClick={() => onAdd(items)}>{m.available ? <><ShoppingCart size={16} strokeWidth={2.6} /> Add{inCart > 0 && <span className="ml-0.5 rounded-full bg-white/25 px-1.5 text-[11px]">{inCart}</span>}</> : 'Sold out'}</button>
+      <button className="block w-full text-left" onClick={() => onView(m)}><b className="block break-words font-display text-[21px] font-black leading-tight">{title}</b></button>
+      <div className="mt-2 flex items-start gap-3">
+        <button className="flex-none self-start" onClick={() => onView(m)} aria-label={`View ${title}`}><StoredImage bucket="menu-images" path={m.imagePath} category={m.category} className="h-[112px] w-[112px] rounded-[18px]" alt={title} /></button>
+        <div className="min-w-0 flex-1">
+          <p className="line-clamp-3 text-[13px] leading-snug text-ink/75">{m.description}</p>
+          {sized && <div className="mt-1.5 flex flex-wrap gap-1.5">{items.map(i => <button key={i.id} disabled={!i.available} onClick={() => setSelId(i.id)} className={'rounded-full border px-2.5 py-1 text-[12px] font-extrabold ' + (i.id === m.id ? 'border-gold bg-gold text-white' : 'border-[#F1DFC6] bg-[#FFF8EE] text-ink') + (i.available ? '' : ' line-through opacity-50')}>{i.sizeLabel}</button>)}</div>}
+          {sized && m.portion && <p className="mt-1 flex items-center gap-1 text-[12px] font-semibold text-gold-dark"><Users size={13} />{m.portion}</p>}
+          {m.bundle && <p className="mt-1 line-clamp-3 text-[12px] leading-snug text-ink/70">Includes: {m.bundle.map(p => `${p.qty > 1 ? p.qty + '× ' : ''}${menu.find(x => x.id === p.id)?.name ?? 'item'}`).join(' + ')}</p>}
+          {!m.bundle && <span className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-[#FFF0D6] px-2.5 py-1 text-[12.5px] font-extrabold"><Star size={14} className="fill-[#F29A0E] text-[#F29A0E]" />{rating ? <>{rating.avg.toFixed(1)} <span className="font-medium text-ink/70">({rating.n} review{rating.n > 1 ? 's' : ''})</span></> : <span className="font-semibold text-ink/60">New</span>}</span>}
         </div>
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#F1DFC6] pt-2">
+        <span><b className="block font-display text-[22px] font-black leading-none">{peso(m.price)}</b>{saves > 0 && <small className="text-[11px] font-bold text-green-700">Save {peso(saves)} <s className="font-medium text-ink/45">{peso(regular)}</s></small>}</span>
+        <button disabled={!m.available} className="inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-[15px] font-extrabold text-white shadow-lg active:scale-95 disabled:!bg-black/15 disabled:shadow-none" style={{ background: 'linear-gradient(180deg,#FF8A2A,#F0560E)' }} onClick={() => onAdd(items)}>{m.available ? <><ShoppingCart size={16} strokeWidth={2.6} /> Add{inCart > 0 && <span className="ml-0.5 rounded-full bg-white/25 px-1.5 text-[11px]">{inCart}</span>}</> : 'Sold out'}</button>
       </div>
     </article>
   );
