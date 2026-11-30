@@ -24,7 +24,7 @@ function DishCard({ items, menu, rating, inCart, onAdd, onView }: { items: MenuI
       {m.bundle && <span className="absolute left-0 top-3 z-10 rounded-r-full bg-gradient-to-r from-[#E8281E] to-[#B80F0A] px-3 py-0.5 text-[11px] font-black uppercase tracking-wider text-white shadow">Promo</span>}
       <button className="block w-full text-left" onClick={() => onView(m)}><b className="block break-words font-display text-[21px] font-black leading-tight">{title}</b></button>
       <div className="mt-2 flex items-start gap-3">
-        <button className="flex-none self-start" onClick={() => onView(m)} aria-label={`View ${title}`}><StoredImage bucket="menu-images" path={m.imagePath} category={m.category} className="h-[112px] w-[112px] rounded-[18px]" alt={title} /></button>
+        <button className="menu-card-image flex-none self-start" onClick={() => onView(m)} aria-label={`View ${title}`}><StoredImage bucket="menu-images" path={m.imagePath} category={m.category} className="h-[112px] w-[112px] rounded-[18px]" alt={title} /></button>
         <div className="min-w-0 flex-1">
           <p className="line-clamp-3 text-[13px] leading-snug text-ink/75">{m.description}</p>
           {sized && <div className="mt-1.5 flex flex-wrap gap-1.5">{items.map(i => <button key={i.id} disabled={!i.available} onClick={() => setSelId(i.id)} className={'rounded-full border px-2.5 py-1 text-[12px] font-extrabold ' + (i.id === m.id ? 'border-gold bg-gold text-white' : 'border-[#F1DFC6] bg-[#FFF8EE] text-ink') + (i.available ? '' : ' line-through opacity-50')}>{i.sizeLabel}</button>)}</div>}

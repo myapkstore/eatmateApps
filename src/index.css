@@ -197,3 +197,17 @@ body { background:radial-gradient(ellipse at top,#9C5A27 0%,#6B3A18 45%,#4A260F 
 .order-product-line b{flex:none;font-weight:900;}
 .order-history-card .order-history-progress{margin:0 12px 12px!important;padding:0!important;}
 @media(max-width:370px){.order-history-photo{width:76px!important;min-width:76px!important;height:76px!important}.order-history-meta{font-size:11.5px!important}.order-history-head{padding-inline:10px}.order-history-layout{padding-inline:10px!important}.order-history-products{margin-inline:10px}}
+
+/* V4: compact client menu card proportions; prevent title button/image selector collision */
+.menu-card-modern{width:100%;max-width:560px;margin-inline:auto;padding:12px!important;border-radius:22px!important;gap:0!important;}
+.menu-card-modern>button:first-child{width:auto!important;height:auto!important;flex:none!important;display:block!important;}
+.menu-card-modern .menu-card-image{width:112px!important;height:112px!important;flex:0 0 112px!important;overflow:hidden;border-radius:16px!important;}
+.menu-card-modern .menu-card-image img{display:block!important;width:112px!important;height:112px!important;object-fit:cover!important;border-radius:16px!important;}
+.menu-card-modern .mt-2.flex.items-start{gap:10px!important;}
+.menu-card-modern .mt-2.flex.items-start>div{min-width:0!important;}
+.menu-card-modern .mt-2.flex.items-start p{font-size:12px!important;}
+.menu-card-modern .mt-2.flex.items-start button{padding:6px 9px!important;font-size:12px!important;}
+.menu-card-modern .mt-3.flex.items-center.justify-between{margin-top:10px!important;padding-top:9px!important;}
+.menu-card-modern .mt-3.flex.items-center.justify-between b.font-display{font-size:21px!important;}
+.menu-card-modern .mt-3.flex.items-center.justify-between button{padding:9px 12px!important;border-radius:14px!important;font-size:14px!important;}
+@media(max-width:390px){.menu-card-modern{padding:10px!important}.menu-card-modern .menu-card-image,.menu-card-modern .menu-card-image img{width:100px!important;height:100px!important}.menu-card-modern .menu-card-image{flex-basis:100px!important}.menu-card-modern .mt-2.flex.items-start{gap:9px!important}.menu-card-modern .mt-2.flex.items-start button{padding:5px 7px!important;font-size:11px!important;}}
