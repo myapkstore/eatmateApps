@@ -6,6 +6,7 @@ import { initials } from '../lib/format';
 import { AppFooter } from '../ui/AppFooter';
 import { Field, ImagePicker, StoredImage, TopBar } from '../ui/kit';
 import { validMobile } from './Auth';
+import { ShareCard } from '../ui/ShareApps';
 
 export function ProfileScreen() {
   const { profile, repo, setProfile, signOut, toast, snap } = useApp();
@@ -45,6 +46,7 @@ export function ProfileScreen() {
           <div className="row"><Database size={20} className="text-gold-dark" /><div className="flex-1"><b>Photo storage on this phone</b><p className="text-[12.5px] text-[color:var(--muted)]">{cache.files} photos · {mb(cache.bytes)}{cache.pending ? ` · ${cache.pending} waiting to upload` : ''}. Photos load instantly from here and are safely stored in the cloud.</p></div></div>
           <button className="btn-line btn-sm mt-3" onClick={async () => { await clearMediaCache(); setCache(await cacheStats()); toast('Phone photo cache cleared', 'ok'); }}><Trash2 size={15} /> Clear cache</button>
         </div>
+        <ShareCard app="client" title="Share EatMate with friends" />
         <button className="btn-danger mt-4" onClick={signOut}><LogOut size={18} /> Logout</button>
         <AppFooter className="mt-4 text-[color:var(--muted)]" check extra={`${repo.mode === 'demo' ? 'Demo mode' : 'Live'} · uploads up to ${snap.settings.maxUploadMb} MB`} />
       </div>
