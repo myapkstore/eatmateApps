@@ -86,7 +86,6 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
     needs: build-apk
     runs-on: ubuntu-latest
     steps:
@@ -95,4 +94,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: apks/*.apk
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build-{0}', github.run_number) }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('EatMate build {0}', github.run_number) }}
+          make_latest: true
           generate_release_notes: true
