@@ -34,7 +34,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
   const [pct, setPct] = useState<number | null>(null);
   const [note, setNote] = useState('');
   const [latest, setLatest] = useState(false);
-  const [success, setSuccess] = useState(false);
+  const [handoff, setHandoff] = useState(false);
   const manual = useRef(false);
 
   useEffect(() => {
@@ -49,36 +49,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
       else { setRel(null); if (wasManual) setLatest(true); }
     };
     void check();
-    // After Android replaces the APK, the app is relaunched. Compare the installed
-    // versionCode with the one saved immediately before handing off to Android.
-    const confirmInstalledUpdate = async () => {
-      const before = Number(store.get('upd-before-build') || 0);
-      if (!before) return;
-      const now = await installedBuild();
-      if (now != null && now > before) {
-        store.set('upd-before-build', '');
-        store.set('upd-handoff-at', '');
-        setPct(null);
-        setSuccess(true);
-        setRel(null);
-        setHidden(true);
-      } else {
-        const handoffAt = Number(store.get('upd-handoff-at') || 0);
-        if (handoffAt && Date.now() - handoffAt > 1500) {
-          // The user cancelled Android's installer; return to the update screen.
-          store.set('upd-before-build', '');
-          store.set('upd-handoff-at', '');
-          setPct(null);
-        }
-      }
-    };
-    void confirmInstalledUpdate();
-    const onVis = () => {
-      if (document.visibilityState === 'visible') {
-        void confirmInstalledUpdate();
-        if (Date.now() - Number(store.get('upd-last') || 0) > RECHECK_MS) void check();
-      }
-    };
+    const onVis = () => { if (document.visibilityState === 'visible' && Date.now() - Number(store.get('upd-last') || 0) > RECHECK_MS) void check(); };
     const onManual = () => { manual.current = true; setNote(''); setLatest(false); void check(); };
     document.addEventListener('visibilitychange', onVis); window.addEventListener('eatmate-check-update', onManual);
     return () => { alive = false; document.removeEventListener('visibilitychange', onVis); window.removeEventListener('eatmate-check-update', onManual); };
@@ -89,27 +60,13 @@ export function UpdateGate({ children }: { children: ReactNode }) {
 
   async function update() {
     if (!rel || pct !== null) return;
-    setNote(''); setPct(0);
+    setNote(''); setHandoff(false); setPct(0);
     try {
-      if (isAndroidApp()) {
-        const currentBuild = await installedBuild();
-        if (currentBuild != null) store.set('upd-before-build', String(currentBuild));
-      }
       const r = await downloadAndInstall(rel.apkUrl, p => setPct(Math.max(0, Math.min(100, Math.round(p)))), rel.apkSha256);
-      if (r === 'needs-permission') {
-        store.set('upd-before-build', '');
-        setNote('Allow EatMate to install unknown apps in Android settings, return here, then tap Update Now again.');
-        setPct(null);
-      } else if (!isAndroidApp()) setPct(null);
-      else store.set('upd-handoff-at', String(Date.now()));
-      // On Android, keep the progress state while the system installer takes over.
-      // A successful install replaces the app; the next launch shows the success screen.
-    } catch (e) {
-      store.set('upd-before-build', '');
-      store.set('upd-handoff-at', '');
-      setNote(e instanceof Error ? e.message : 'Could not download the update. Check your internet and try again.');
-      setPct(null);
-    }
+      if (r === 'needs-permission') setNote('Enable “Allow from this source” for EatMate, return here, then tap Update Now again.');
+      else if (isAndroidApp()) { setHandoff(true); setNote('The Android installer is ready. Review the update and tap Install to finish.'); }
+    } catch (e) { setNote(e instanceof Error ? e.message : 'Could not download the update. Check your internet and try again.'); }
+    setPct(null);
   }
 
   const close = () => { if (!forced) setHidden(true); };
@@ -142,23 +99,20 @@ export function UpdateGate({ children }: { children: ReactNode }) {
                 <strong className="mt-2 block text-xl tabular-nums text-cyan-100">{pct}%</strong>
                 <p className="mt-1 text-xs text-blue-100/80">Downloading and preparing update…</p>
               </div>
+            ) : handoff ? (
+              <div className="mt-5 rounded-2xl border border-cyan-300/50 bg-blue-950/40 p-4">
+                <CheckCircle2 size={52} className="mx-auto text-emerald-300"/>
+                <h3 className="mt-2 text-lg font-extrabold">Update Ready to Install</h3>
+                <p className="mt-1 text-xs text-blue-100/85">Android will ask you to confirm installation. Tap Install in the system prompt.</p>
+                <button className="mt-4 w-full rounded-full border border-cyan-200 bg-gradient-to-r from-cyan-400 to-blue-500 px-5 py-3 font-extrabold text-white shadow-lg" onClick={() => setHidden(true)}>OK</button>
+              </div>
             ) : (
               <button className="mt-5 flex w-full items-center justify-center gap-3 rounded-full border border-cyan-200 bg-gradient-to-r from-cyan-400 via-blue-500 to-blue-600 px-5 py-4 text-[18px] font-extrabold text-white shadow-[0_7px_25px_rgba(0,210,255,.35)] active:scale-[.98]" onClick={() => void update()}><Download size={25}/> Update Now</button>
             )}
             {note && <p className="mt-3 rounded-xl bg-white/10 p-3 text-[12px] font-semibold text-yellow-100">{note}</p>}
-            {pct === null && !note && <p className="mt-3 text-[11px] text-blue-100/70">{isAndroidApp() ? 'Download securely; Android will open its installer when ready.' : 'Open the downloaded APK and tap Install.'}</p>}
+            {pct === null && !handoff && !note && <p className="mt-3 text-[11px] text-blue-100/70">{isAndroidApp() ? 'Download securely, then confirm Install in Android.' : 'Open the downloaded APK and tap Install.'}</p>}
             {forced && <p className="mt-3 text-[11px] font-bold text-yellow-200">This update is required to continue.</p>}
-            {!forced && pct === null && <button className="mt-3 text-[13px] font-semibold text-white/65 underline underline-offset-4" onClick={() => { store.set('upd-skip', `${rel.latestVersion}:${rel.latestBuild ?? ''}:${new Date().toISOString().slice(0, 10)}`); setHidden(true); }}>Later</button>}
-          </div>
-        </div>
-      )}
-      {success && (
-        <div className="fixed inset-0 z-[70] grid place-items-center bg-black/75 p-6" role="alertdialog" aria-modal="true">
-          <div className="w-full max-w-[330px] rounded-3xl border border-cyan-200 bg-gradient-to-br from-blue-700 to-blue-950 p-6 text-center text-white shadow-2xl">
-            <CheckCircle2 size={58} className="mx-auto text-emerald-300"/>
-            <h3 className="mt-3 text-xl font-extrabold">System Update Successful!</h3>
-            <p className="mt-2 text-sm text-blue-100">{APP_NAME} is now updated to v{APP_VERSION}.</p>
-            <button className="mt-5 w-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 px-5 py-3 font-bold" onClick={() => setSuccess(false)}>Done</button>
+            {!forced && pct === null && !handoff && <button className="mt-3 text-[13px] font-semibold text-white/65 underline underline-offset-4" onClick={() => { store.set('upd-skip', `${rel.latestVersion}:${rel.latestBuild ?? ''}:${new Date().toISOString().slice(0, 10)}`); setHidden(true); }}>Later</button>}
           </div>
         </div>
       )}

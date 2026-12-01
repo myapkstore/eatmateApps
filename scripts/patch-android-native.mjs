@@ -89,30 +89,12 @@ public class ApkInstallerPlugin extends Plugin {
                         out.delete();
                         throw new Exception("the file does not match its checksum - not installed");
                     }
-                    // Notify the web UI that the file is complete before handing off to Android.
-                    JSObject done = new JSObject();
-                    done.put("percent", 100);
-                    notifyListeners("progress", done);
-
-                    final Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", out);
-                    // ACTION_INSTALL_PACKAGE is the Android package-installer contract. Include
-                    // ClipData as well as the URI grant so the installer can read the FileProvider APK.
-                    final Intent i = new Intent(Intent.ACTION_INSTALL_PACKAGE);
-                    i.setData(uri);
+                    Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", out);
+                    Intent i = new Intent(Intent.ACTION_VIEW);
+                    i.setDataAndType(uri, "application/vnd.android.package-archive");
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                    i.setClipData(android.content.ClipData.newRawUri("EatMate update", uri));
-                    // Launch from the Activity's main thread. This avoids OEM Android builds
-                    // ignoring or delaying an installer launch initiated by the download thread.
-                    getActivity().runOnUiThread(new Runnable() {
-                        @Override public void run() {
-                            try {
-                                getActivity().startActivity(i);
-                                call.resolve();
-                            } catch (Exception launchError) {
-                                call.reject("APK downloaded, but Android could not open the installer: " + launchError.getMessage());
-                            }
-                        }
-                    });
+                    ctx.startActivity(i);
+                    call.resolve();
                 } catch (Exception e) {
                     call.reject("Download failed: " + e.getMessage());
                 }
