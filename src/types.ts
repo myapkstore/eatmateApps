@@ -6,7 +6,8 @@ export type OrderStatus = 'pending' | 'ongoing' | 'preparing' | 'packing' | 'del
 export type ScheduleStatus = 'requested' | 'confirmed' | 'for_negotiation';
 export type PayMethod = 'gcash' | 'cash' | 'cod';
 /** What the customer types (or the app reads from the GCash receipt) when paying. */
-export interface GcashPayment { ref: string; amount: number; paidOn: string; wallet?: string; proofPath?: string | null }
+/** What the phone READ from the receipt (or the customer typed): only reference, amount and date are sent. The screenshot itself is never uploaded. */
+export interface GcashPayment { ref: string; amount: number; paidOn: string; wallet?: string }
 export interface PaymentOptions { payCashEnabled: boolean; payGcashEnabled: boolean; gcashName: string; gcashNumber: string; gcashQr: string }
 export type PayStatus = 'unpaid' | 'pending_verification' | 'paid' | 'refunded';
 export type Bucket = 'menu-images' | 'user-uploads';
@@ -25,7 +26,7 @@ export interface Order {
   scheduledDate: string; scheduledTime: string; proposedDate: string | null; proposedTime: string | null;
   status: OrderStatus; scheduleStatus: ScheduleStatus; paymentMethod: PayMethod; paymentStatus: PayStatus;
   paymentProofPath: string | null; subtotal: number; deliveryFee: number; total: number; cogs: number;
-  note: string; createdAt: string; deliveredAt: string | null; cashReceived: number | null; changeGiven: number | null; cashFor: number | null; paymentWallet: string | null; paymentRef: string | null; paymentAmount: number | null; paymentPaidOn: string | null; paymentRejectReason: string | null; items: OrderItem[]; pendingSync?: boolean;
+  note: string; createdAt: string; deliveredAt: string | null; cashReceived: number | null; changeGiven: number | null; cashFor: number | null; paymentWallet: string | null; paymentRef: string | null; paymentAmount: number | null; paymentPaidOn: string | null; paymentRejectReason: string | null; paymentRejectedRef: string | null; items: OrderItem[]; pendingSync?: boolean;
 }
 /** Customer rating of a delivered order (one per order). */
 export interface Feedback { orderId: string; customerId: string; customerName: string; itemIds: string[]; rating: number; satisfaction: Satisfaction; comment: string; createdAt: string }
@@ -56,13 +57,15 @@ export interface Repo {
   setOrderStatus(id: string, s: OrderStatus): Promise<void>;
   setPaymentStatus(id: string, s: PayStatus): Promise<void>;
   /** Admin collects payment at the door: how it was really paid, cash received and change given. Marks the order paid. */
-  collectPayment(id: string, p: { method: 'cash' | 'gcash'; received: number; change: number; ref?: string; wallet?: string; paidOn?: string; proofPath?: string | null }): Promise<void>;
+  collectPayment(id: string, p: { method: 'cash' | 'gcash'; received: number; change: number; ref?: string; wallet?: string; paidOn?: string }): Promise<void>;
+  /** Admin: approve a GCash payment that is waiting for review. Refused once it was rejected (the customer must send a new one). */
+  approvePayment(id: string): Promise<void>;
   attachProof(id: string, path: string): Promise<void>;
   /** Customer (cash on delivery): how much they will hand over, so the rider brings change. null clears it. */
   setCashFor(id: string, amount: number | null): Promise<void>;
-  /** Customer (GCash): reference number, amount and date of the payment (+ screenshot). Waits for the admin to approve. */
+  /** Customer (GCash): reference number, amount and date of the payment. Waits for the admin to approve. */
   submitPayment(id: string, p: GcashPayment): Promise<void>;
-  /** Admin: the GCash payment could not be verified; the order goes back to Unpaid. */
+  /** Admin: the GCash payment could not be verified. The reference is voided (cannot be reused), the order goes back to Unpaid and the customer gets the reason in the order and in Chat. */
   rejectPayment(id: string, reason: string): Promise<void>;
   proposeReschedule(id: string, date: string, time: string): Promise<void>;
   respondReschedule(id: string, accept: boolean): Promise<void>;

@@ -57,8 +57,8 @@ export function Checkout({ cart, setCart, onClose, onPlaced }: { cart: Cart; set
   async function place() {
     if (busy || !valid) return; setBusy(true);
     try {
-      const o = await submitOrder({ key: key.current, date, time, method, cashFor: method !== 'gcash' && cashFor && cashFor > total ? cashFor : null, note: note.trim(), pay: method === 'gcash' && payEntryActive(pay) ? toGcashPayment(pay) : null, proofPath: null, items: lines.map(m => ({ id: m.id, qty: cart[m.id] })) }, lines.map(m => `${m.name} × ${cart[m.id]}`).join(', '), total);
-      if (o && method === 'gcash' && payEntryActive(pay) && o.paymentStatus !== 'pending_verification') toast('Order placed, but the payment details were not accepted (for example the reference was already used). Open My Orders to send them again.', 'info');
+      const o = await submitOrder({ key: key.current, date, time, method, cashFor: method !== 'gcash' && cashFor && cashFor > total ? cashFor : null, note: note.trim(), pay: method === 'gcash' && payEntryActive(pay) ? toGcashPayment(pay) : null, items: lines.map(m => ({ id: m.id, qty: cart[m.id] })) }, lines.map(m => `${m.name} × ${cart[m.id]}`).join(', '), total);
+      if (o && method === 'gcash' && payEntryActive(pay) && o.paymentStatus !== 'pending_verification') toast('Order placed, but the payment details were not accepted (for example, that reference number was already used or rejected). Open My Orders to send the correct details.', 'info');
       setCart({}); onPlaced(o);
     } catch (e) { toast(errMsg(e), 'err'); } finally { setBusy(false); }
   }
@@ -122,7 +122,7 @@ export function Checkout({ cart, setCart, onClose, onPlaced }: { cart: Cart; set
             {canGcash && <button type="button" role="tab" aria-selected={method === 'gcash'} onClick={() => setMethod('gcash')} className={'flex items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-extrabold ' + (method === 'gcash' ? 'bg-white shadow ring-2 ring-gold/40' : 'text-[color:var(--muted)]')}><Smartphone size={18} /> GCash</button>}
           </div>
           {method !== 'gcash' && <CashPanel total={total} value={cashFor} onChange={setCashFor} />}
-          {method === 'gcash' && <ReceiptPayForm total={total} entry={pay} onChange={setPay} ownerFolder={profile?.id} />}
+          {method === 'gcash' && <ReceiptPayForm total={total} entry={pay} onChange={setPay} />}
           <div className="card mt-4 text-[14px]">
             <div className="flex justify-between"><span>Subtotal</span><b>{peso(sub)}</b></div><div className="mt-1 flex justify-between"><span>Delivery fee</span><b>{peso(fee)}</b></div>
             <div className="mt-2 flex justify-between border-t pt-2 text-[17px]"><b>Total</b><b>{peso(total)}</b></div>

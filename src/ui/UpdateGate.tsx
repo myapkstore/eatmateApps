@@ -57,7 +57,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
     setNote(''); setPct(0);
     try {
       const r = await downloadAndInstall(rel.apkUrl, p => setPct(p), rel.apkSha256);
-      setNote(r === 'needs-permission' ? 'Turn ON “Allow from this source” for this app, then come back here and tap Update now again.' : isAndroidApp() ? 'Almost done — tap Install on the screen that opened.' : '');
+      setNote(r === 'needs-permission' ? 'Turn ON “Allow from this source” for this app, then come back here and tap Update now again.' : isAndroidApp() ? 'Almost done — open the downloaded file and tap Install. If Android says “App not installed” or “conflicts with an existing package”, uninstall the old EatMate once, then install the new file (your account and orders are online, nothing is lost). Later updates install normally.' : '');
     } catch (e) { setNote(e instanceof Error ? e.message : 'Could not download the update. Check your internet and try again.'); }
     setPct(null);
   }
@@ -77,7 +77,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
                 <p className="mt-2 flex items-center justify-center gap-2 text-[13px] font-semibold text-white/80"><Loader2 size={15} className="animate-spin" /> Downloading… {pct}%</p></div>
             ) : <button className="btn mt-5" onClick={() => void update()}><Download size={18} /> Update now</button>}
             {note && <p className="mt-3 rounded-xl bg-white/10 p-2.5 text-[12px] font-semibold text-gold-2">{note}</p>}
-            {pct === null && !note && <p className="mt-2 text-[11px] text-white/45">{isAndroidApp() ? 'The update downloads here, then Android asks you to tap Install.' : 'Open the downloaded file and tap Install.'}</p>}
+            {pct === null && !note && <p className="mt-2 text-[11px] text-white/45">{isAndroidApp() ? 'The update downloads, then open it and tap Install. If Android reports a conflict, uninstall the old app once and install the new one.' : 'Open the downloaded file and tap Install.'}</p>}
             {forced ? <p className="mt-3 text-[11px] font-semibold text-gold-2">This update is required to continue.</p>
               : pct === null && <button className="mt-3 text-[13px] font-semibold text-white/60 underline" onClick={() => { store.set('upd-skip', `${rel.latestVersion}:${rel.latestBuild ?? ''}:${today}`); setHidden(true); }}>Later</button>}
           </div>

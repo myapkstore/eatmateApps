@@ -1,19 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Camera, CheckCircle2, Image as ImageIcon, TriangleAlert } from 'lucide-react';
-import { useApp } from '../data/store';
 import { addDays, peso, todayISO } from '../lib/format';
 import { cropImage } from '../lib/image';
 import { METHODS } from '../lib/receipt';
 import { scanReceipt } from '../lib/ocr';
-import { cacheImage, prepareImage } from '../lib/media';
 import { PayAccountView } from './PayAccount';
 import { Field } from './kit';
 import type { GcashPayment } from '../types';
 
-/** What the customer fills in (or the app reads from the GCash receipt). */
-export interface PayEntry { wallet: string; amount: string; reference: string; paidOn: string; proof: string | null }
-export const emptyPay = (): PayEntry => ({ wallet: 'GCash', amount: '', reference: '', paidOn: todayISO(), proof: null });
-export const payEntryActive = (e: PayEntry) => !!(e.reference.trim() || e.amount.trim() || e.proof);
+/** What the customer fills in (or the app reads from the GCash receipt). Only these four values are ever sent: the screenshot stays on the phone. */
+export interface PayEntry { wallet: string; amount: string; reference: string; paidOn: string }
+export const emptyPay = (): PayEntry => ({ wallet: 'GCash', amount: '', reference: '', paidOn: todayISO() });
+export const payEntryActive = (e: PayEntry) => !!(e.reference.trim() || e.amount.trim());
 export function payEntryError(e: PayEntry, total: number): string | null {
   if (!e.wallet) return 'Choose the bank or e-wallet you used.';
   if (e.reference.replace(/[^A-Za-z0-9]/g, '').length < 6) return 'Enter the reference number from your GCash receipt.';
@@ -24,15 +22,14 @@ export function payEntryError(e: PayEntry, total: number): string | null {
   if (e.paidOn < addDays(todayISO(), -7) || e.paidOn > todayISO()) return 'The payment date must be within the last 7 days.';
   return null;
 }
-export const toGcashPayment = (e: PayEntry): GcashPayment => ({ wallet: e.wallet, ref: e.reference.trim(), amount: Number(e.amount.replace(/,/g, '')), paidOn: e.paidOn, proofPath: e.proof });
+export const toGcashPayment = (e: PayEntry): GcashPayment => ({ wallet: e.wallet, ref: e.reference.trim(), amount: Number(e.amount.replace(/,/g, '')), paidOn: e.paidOn });
 
 function Overlay({ children }: { children: ReactNode }) { return <div className="fixed inset-0 z-[90] grid place-items-center bg-black/55 p-6"><div className="card w-full max-w-sm text-center">{children}</div></div>; }
 
-/** Same steps as the Paluwagan app: 1) send the money, 2) the app READS your GCash screenshot, 3) check amount, reference and date. The store then approves it. */
-export function ReceiptPayForm({ total, entry, onChange, ownerFolder, nested = false }: { total: number; entry: PayEntry; onChange: (e: PayEntry) => void; ownerFolder?: string; nested?: boolean }) {
+/** 1) send the money, 2) the app READS your GCash screenshot on the phone (the picture is NOT uploaded or saved), 3) check amount, reference and date. The store then approves it. */
+export function ReceiptPayForm({ total, entry, onChange, nested = false }: { total: number; entry: PayEntry; onChange: (e: PayEntry) => void; nested?: boolean }) {
   const box = nested ? 'mt-4 border-t pt-4' : 'card mt-3';   // inside another card the steps are plain sections, not cards in a card
-  const { snap, toast } = useApp(); const limit = snap.settings.maxUploadMb;
-  const cur = useRef(entry); cur.current = entry;
+    const cur = useRef(entry); cur.current = entry;
   const patch = (p: Partial<PayEntry>) => { const n = { ...cur.current, ...p }; cur.current = n; onChange(n); };
   const [preview, setPreview] = useState(''); const [crop, setCrop] = useState(''); const [whole, setWhole] = useState(false);
   const [reading, setReading] = useState(false); const [prog, setProg] = useState(0); const [shown, setShown] = useState(0);
@@ -45,8 +42,7 @@ export function ReceiptPayForm({ total, entry, onChange, ownerFolder, nested = f
   const pick = async (picked?: File) => {
     if (!picked) return;
     setMsg(''); setReading(true); setProg(0); clearPicture(); url.current = URL.createObjectURL(picked); setPreview(url.current);
-    // the screenshot is also kept for the store, so they can compare it with their GCash history
-    void (async () => { try { const { blob, ext } = await prepareImage(picked, limit, { maxDim: 1600 }); patch({ proof: await cacheImage('user-uploads', blob, ext, ownerFolder) }); } catch (e) { toast(e instanceof Error ? e.message : 'Could not use that photo', 'err'); } })();
+    // the picture is only used on this phone to read the numbers; it is never uploaded or stored
     try {
       const r = await scanReceipt(picked, setProg);
       if (r.focus) { try { cropUrl.current = URL.createObjectURL(await cropImage(picked, r.focus)); setCrop(cropUrl.current); } catch { /* keep the whole picture */ } }
@@ -63,7 +59,7 @@ export function ReceiptPayForm({ total, entry, onChange, ownerFolder, nested = f
     <div>
       <div className={nested ? '' : 'card'}><b>1. Send the money to the store</b><div className="mt-2"><PayAccountView amount={total} /></div></div>
       <div className={box} style={nested ? { borderColor: 'var(--line)' } : undefined}><b>2. Add the screenshot of your GCash receipt</b>
-        <p className="mt-1 text-[12.5px] text-[color:var(--muted)]">The app reads it and fills in the boxes below. The store also sees the picture to verify your payment.</p>
+        <p className="mt-1 text-[12.5px] text-[color:var(--muted)]">The app reads it on your phone and fills in the boxes below. <b>The picture is not uploaded.</b> Only the reference number, amount and date are sent to the store.</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button type="button" className="btn-line btn-sm !px-2 whitespace-nowrap" disabled={reading} onClick={() => cam.current?.click()}><Camera size={15} /> Take photo</button>
           <button type="button" className="btn-line btn-sm !px-2 whitespace-nowrap" disabled={reading} onClick={() => gal.current?.click()}><ImageIcon size={15} /> Choose</button>
@@ -81,7 +77,7 @@ export function ReceiptPayForm({ total, entry, onChange, ownerFolder, nested = f
         <Field label="Reference number"><input className="input" value={entry.reference} maxLength={40} autoCapitalize="characters" onChange={e => patch({ reference: e.target.value })} /></Field>
         <Field label="Date paid"><input className="input" type="date" min={addDays(todayISO(), -7)} max={todayISO()} value={entry.paidOn} onChange={e => patch({ paidOn: e.target.value })} /></Field>
         {err ? <p className="mt-3 flex items-start gap-2 rounded-xl bg-red-50 p-2.5 text-[12.5px] text-red-800"><TriangleAlert size={16} className="mt-0.5 flex-none" />{err}</p>
-          : <p className="mt-3 text-[12px] text-[color:var(--muted)]">The store checks the reference number in their GCash history and approves it. Then your order shows as <b>Paid</b>.</p>}
+          : <p className="mt-3 text-[12px] text-[color:var(--muted)]">The store checks the reference number in their GCash history and approves it. Then your order shows as <b>Paid</b>. A reference number can be used only once.</p>}
       </div>
       {reading && <Overlay><b className="text-[17px]">Reading your receipt…</b><p className="mt-1 text-[13px] text-[color:var(--muted)]">Please wait. The boxes fill in by themselves.</p>
         <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-black/10"><div className="h-full rounded-full bg-gold transition-all" style={{ width: `${Math.round(Math.max(prog, shown) * 100)}%` }} /></div></Overlay>}

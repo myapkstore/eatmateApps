@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Copy, Download, Loader2, QrCode, ScanLine } from 'lucide-react';
+import { Camera, Copy, Download, Loader2, QrCode, ScanLine } from 'lucide-react';
 import { useApp } from '../data/store';
 import { peso } from '../lib/format';
 import { Field } from './kit';
+import { QrScanSheet } from './QrScanner';
 import { checkQrPayload } from '../lib/qrph';
 import { copyText } from '../lib/share';
 import { decodeQrImage, qrDataUrl, saveQr } from '../lib/qr';
@@ -41,27 +42,32 @@ export function PayAccountView({ amount, account }: { amount?: number; account?:
   );
 }
 
-/** Admin: type the GCash name + number once and read the QR from a screenshot of the store's own "Receive Money" QR. Only the QR text is saved. */
+/** Admin: type the GCash name + number once and add the store's own "Receive Money" QR: scan it with the camera or upload a screenshot. Only the QR text is saved. */
 export function GcashSetup({ value, onChange }: { value: GcashAccount; onChange: (v: GcashAccount) => void }) {
-  const { toast } = useApp(); const img = useQrImage(value.qr); const file = useRef<HTMLInputElement>(null); const [busy, setBusy] = useState(false); const [qrName, setQrName] = useState('');
+  const { toast } = useApp(); const img = useQrImage(value.qr); const file = useRef<HTMLInputElement>(null); const [busy, setBusy] = useState(false); const [qrName, setQrName] = useState(''); const [scan, setScan] = useState(false);
+  const accept = (text: string) => {
+    const c = checkQrPayload(text); if (!c.ok) { toast(c.error, 'err'); return; }
+    setQrName(c.name ?? ''); onChange({ ...value, qr: text, name: value.name.trim() ? value.name : (c.name ?? '') });
+    toast('QR read. Check the name and number, then Save.', 'ok');
+  };
   const read = async (f?: File) => {
     if (!f) return; setBusy(true);
-    try {
-      const text = await decodeQrImage(f); if (!text) return toast('No QR found in that picture. Use a clear screenshot of your Receive Money QR.', 'err');
-      const c = checkQrPayload(text); if (!c.ok) return toast(c.error, 'err');
-      setQrName(c.name ?? ''); onChange({ ...value, qr: text, name: value.name.trim() ? value.name : (c.name ?? '') });
-      toast('QR read. Check the name and number, then Save.', 'ok');
-    } catch (e) { toast(e instanceof Error ? e.message : 'Could not read the picture', 'err'); } finally { setBusy(false); }
+    try { const text = await decodeQrImage(f); if (!text) return toast('No QR found in that picture. Use a clear screenshot of your Receive Money QR.', 'err'); accept(text); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Could not read the picture', 'err'); } finally { setBusy(false); }
   };
   return (
     <div>
       <Field label="GCash account name"><input className="input" maxLength={80} placeholder="Juan Dela Cruz" value={value.name} onChange={e => onChange({ ...value, name: e.target.value })} /></Field>
       <Field label="GCash mobile number"><input className="input" inputMode="tel" maxLength={30} placeholder="09XX XXX XXXX" value={value.number} onChange={e => onChange({ ...value, number: e.target.value })} /></Field>
-      <button type="button" className="btn-line btn-sm mt-3" disabled={busy} onClick={() => file.current?.click()}>{busy ? <Loader2 className="animate-spin" size={16} /> : <ScanLine size={16} />} {value.qr ? 'Replace QR' : 'Add my QR from a screenshot'}</button>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button type="button" className="btn-line btn-sm !px-2" disabled={busy} onClick={() => setScan(true)}><Camera size={16} /> {value.qr ? 'Scan again' : 'Scan QR'}</button>
+        <button type="button" className="btn-line btn-sm !px-2" disabled={busy} onClick={() => file.current?.click()}>{busy ? <Loader2 className="animate-spin" size={16} /> : <ScanLine size={16} />} {value.qr ? 'Replace picture' : 'Upload QR'}</button>
+      </div>
       <input ref={file} type="file" accept="image/*" hidden onChange={e => { void read(e.target.files?.[0]); e.target.value = ''; }} />
+      {scan && <QrScanSheet title="Scan your GCash QR" hint="Open GCash → QR → Receive Money on another phone, or print it, and point this camera at it. Or upload a screenshot instead." onResult={accept} onClose={() => setScan(false)} />}
       {img ? <div className="mt-3 text-center"><img src={img} alt="QR preview" className="mx-auto h-48 w-48 rounded-2xl bg-white p-2 ring-1 ring-black/10" />{qrName && <small className="mt-1 block text-[12px] text-[color:var(--muted)]">This QR belongs to: <b>{qrName}</b></small>}
         <button type="button" className="btn-line btn-sm mt-2" onClick={() => { setQrName(''); onChange({ ...value, qr: '' }); }}>Remove QR</button></div>
-        : <p className="mt-3 rounded-xl bg-black/[.04] p-3 text-[12.5px] leading-relaxed text-[color:var(--muted)]">In GCash open <b>QR → Receive Money → Save / Screenshot</b>, then add it here. A QR cannot be made from the number alone, because GCash codes carry data only your own app can give. EatMate checks the QR and redraws it clean for customers. Only its text is saved, never your picture.</p>}
+        : <p className="mt-3 rounded-xl bg-black/[.04] p-3 text-[12.5px] leading-relaxed text-[color:var(--muted)]">In GCash open <b>QR → Receive Money</b>. Scan it with the camera here, or save a screenshot and upload it. A QR cannot be made from the number alone, because GCash codes carry data only your own app can give. EatMate checks the QR and redraws it clean for customers. Only its text is saved, never your picture.</p>}
     </div>
   );
 }

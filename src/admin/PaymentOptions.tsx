@@ -18,7 +18,7 @@ function Switch({ on, onChange, label, hint }: { on: boolean; onChange: (v: bool
   );
 }
 
-/** Admin → More → Payment options. Two tabs: Cash on delivery (hand over cash, rider gives change) and GCash (QR + customer sends a screenshot). */
+/** Admin → More → Payment options. Two tabs: Cash on delivery (hand over cash, rider gives change) and GCash (QR + the customer's receipt details). */
 export function PaymentOptionsPage({ nav }: { nav: Nav }) {
   const { snap, repo, run, toast } = useApp(); const s = snap.settings;
   const [tab, setTab] = useState<Tab>('cash');
@@ -67,7 +67,7 @@ export function PaymentOptionsPage({ nav }: { nav: Nav }) {
 
         {tab === 'gcash' && (
           <div className="card mt-3">
-            <Switch on={gcashOn} onChange={v => flip('gcash', v)} label="Accept GCash" hint="The customer sends the amount, then attaches the screenshot. You verify it in the order." />
+            <Switch on={gcashOn} onChange={v => flip('gcash', v)} label="Accept GCash" hint="The customer sends the money, then the app reads their receipt (reference, amount, date). You verify it in the order." />
             <div className="mt-3"><GcashSetup value={acct} onChange={setAcct} /></div>
             <b className="mt-4 block text-[14px]">What customers see</b>
             <div className="mt-2 opacity-95"><PayAccountView account={acct} amount={350} /></div>

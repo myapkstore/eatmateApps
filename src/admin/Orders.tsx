@@ -1,29 +1,34 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarClock, Check, ChevronRight, ClipboardList, Copy, MapPin, MessageSquare, Phone, Search, Star, Undo2 } from 'lucide-react';
+import { CalendarClock, Check, ChefHat, ChevronRight, ClipboardList, Copy, Inbox, MapPin, MessageSquare, Phone, Search, ShieldCheck, Star, Truck, Undo2 } from 'lucide-react';
 import { useApp } from '../data/store';
 import { marginOf } from '../lib/costing';
 import { addDays, clock, longDate, peso, prettyDate, todayISO, iso } from '../lib/format';
 import { AdminHeader, DeliveredBanner, SAT, Stars, ratingWord } from '../ui/blocks';
-import { commitMedia } from '../lib/media';
 import { METHODS } from '../lib/receipt';
-import { Calendar, Empty, Field, ImagePicker, Pill, Sheet, StoredImage, Tag, TimeChips, TopBar } from '../ui/kit';
+import { OrderTabs } from '../ui/OrderTabs';
+import { Calendar, Empty, Field, Pill, Sheet, StoredImage, Tag, TimeChips, TopBar } from '../ui/kit';
 import { OrderTracker, STATUS_FLOW, STATUS_LABEL, StatusStage } from '../ui/Anim';
 import type { DayInfo, Order, OrderStatus, PayStatus } from '../types';
 import type { Nav } from './AdminApp';
 
-const FILTERS: { id: string; label: string; test: (o: Order) => boolean }[] = [
-  { id: 'all', label: 'All', test: () => true },
-  { id: 'active', label: 'Active', test: o => !['delivered', 'cancelled'].includes(o.status) },
-  { id: 'pending', label: 'Pending', test: o => o.status === 'pending' }, { id: 'ongoing', label: 'Ongoing', test: o => o.status === 'ongoing' },
-  { id: 'preparing', label: 'Preparing 🔥', test: o => o.status === 'preparing' }, { id: 'packing', label: 'Packing 📦', test: o => o.status === 'packing' },
-  { id: 'delivery', label: 'Delivery 🛵', test: o => o.status === 'delivery' }, { id: 'delivered', label: 'Delivered ✅', test: o => o.status === 'delivered' },
-  { id: 'cancelled', label: 'Cancelled', test: o => o.status === 'cancelled' },
-];
+/** Shopee-style tabs for the store. "To Verify" is a work list (payments waiting for the admin) and may also appear in another tab; the rest are by order status. */
+type ATabId = 'all' | 'verify' | 'new' | 'prepare' | 'deliver' | 'done' | 'cancelled';
+const GROUPS: Record<Exclude<ATabId, 'all'>, (o: Order) => boolean> = {
+  verify: o => o.paymentStatus === 'pending_verification' && o.status !== 'cancelled',
+  new: o => o.status === 'pending',
+  prepare: o => ['ongoing', 'preparing', 'packing'].includes(o.status),
+  deliver: o => o.status === 'delivery',
+  done: o => o.status === 'delivered',
+  cancelled: o => o.status === 'cancelled',
+};
+const inTab = (id: ATabId, o: Order) => id === 'all' || GROUPS[id](o);
+const EMPTY: Record<ATabId, string> = { all: 'No orders here.', verify: 'No payments waiting for you.', new: 'No new orders.', prepare: 'Nothing being prepared.', deliver: 'Nothing out for delivery.', done: 'No delivered orders yet.', cancelled: 'No cancelled orders.' };
 const PAYTONE: Record<PayStatus, ['gold' | 'red' | 'green', string]> = { unpaid: ['gold', 'Unpaid'], pending_verification: ['red', 'Verify payment'], paid: ['green', 'Paid'], refunded: ['red', 'Refunded'] };
 
 export function OrderQueue({ nav }: { nav: Nav }) {
-  const { snap } = useApp(); const [f, setF] = useState('all'); const [q, setQ] = useState('');
-  const list = useMemo(() => { const t = FILTERS.find(x => x.id === f)!.test; const s = q.trim().toLowerCase(); return snap.orders.filter(o => t(o) && (!s || o.code.toLowerCase().includes(s) || o.customerName.toLowerCase().includes(s) || o.mobile.includes(s))).sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate) || a.scheduledTime.localeCompare(b.scheduledTime)); }, [snap.orders, f, q]);
+  const { snap } = useApp(); const [f, setF] = useState<ATabId>('all'); const [q, setQ] = useState('');
+  const count = (id: ATabId) => snap.orders.filter(o => inTab(id, o)).length;
+  const list = useMemo(() => { const s = q.trim().toLowerCase(); return snap.orders.filter(o => inTab(f, o) && (!s || o.code.toLowerCase().includes(s) || o.customerName.toLowerCase().includes(s) || o.mobile.includes(s))).sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate) || a.scheduledTime.localeCompare(b.scheduledTime)); }, [snap.orders, f, q]);
   return (
     <>
       <AdminHeader nav={nav} />
@@ -34,8 +39,11 @@ export function OrderQueue({ nav }: { nav: Nav }) {
           <span className="min-w-0 flex-1"><b className="block font-display text-[19px] leading-tight">All Orders</b><small className="mt-1 block text-[11px] font-semibold text-[#81502A]">Active {snap.orders.filter(o => !['delivered','cancelled'].includes(o.status)).length} · Delivered {snap.orders.filter(o => o.status === 'delivered').length} · Cancelled {snap.orders.filter(o => o.status === 'cancelled').length}</small></span>
           <span className="flex items-center gap-1 rounded-full bg-[#FFDCA9] px-3 py-1.5 text-[23px] font-black text-[#6D360F]">{snap.orders.length}<ChevronRight size={20} /></span>
         </button>
-        <div className="order-filter-grid mt-3">{FILTERS.map(x => <button key={x.id} className={'order-filter-card' + (f === x.id ? ' on' : '')} onClick={() => setF(x.id)}><span className="truncate">{x.label}</span><span className="count">{snap.orders.filter(x.test).length}</span></button>)}</div>
-        {!list.length && <Empty icon={<Check size={36} />} text="No orders here." />}
+        <div className="mt-3"><OrderTabs title="Orders" value={f} onChange={id => setF(id as ATabId)}
+          tabs={[{ id: 'verify', label: 'To Verify', icon: <ShieldCheck size={26} />, count: count('verify') }, { id: 'new', label: 'New', icon: <Inbox size={26} />, count: count('new') },
+            { id: 'prepare', label: 'To Prepare', icon: <ChefHat size={26} />, count: count('prepare') }, { id: 'deliver', label: 'To Deliver', icon: <Truck size={26} />, count: count('deliver') }]}
+          chips={[{ id: 'all', label: 'All', count: snap.orders.length }, { id: 'done', label: 'Delivered', count: count('done') }, { id: 'cancelled', label: 'Cancelled', count: count('cancelled') }]} /></div>
+        {!list.length && <Empty icon={<Check size={36} />} text={EMPTY[f]} />}
         <div className="mt-3 space-y-3">{list.map(o => {
           const firstItem = o.items[0];
           const menuPhoto = firstItem ? snap.menu.find(m => m.id === firstItem.menuItemId) : undefined;
@@ -53,6 +61,7 @@ export function OrderQueue({ nav }: { nav: Nav }) {
                 </div>
               </div>
               <div className="order-history-products"><b>Products</b>{o.items.map((i,k)=><div key={k} className="order-product-line"><span>{i.name}</span><b>× {i.qty}</b></div>)}</div>
+              {o.paymentStatus === 'pending_verification' && o.status !== 'cancelled' && <p className="mt-2 rounded-lg bg-red-50 px-2.5 py-1.5 text-[12px] font-bold text-red-800">Payment waiting for your approval · ref {o.paymentRef}</p>}
               <div className="order-list-actions">
                 <button className="btn btn-sm order-list-button order-list-button-single" onClick={() => nav.go({ orderId: o.id })}>{statusAction}<ChevronRight size={15}/></button>
               </div>
@@ -81,26 +90,24 @@ function Propose({ o, onClose }: { o: Order; onClose: () => void }) {
 }
 
 /** Shown when tapping "Mark delivered" on an unpaid order: choose Cash or GCash, work out the total and the change. */
-type GcRecord = { wallet: string; ref: string; paidOn: string; proof: string | null };
-const emptyRec = (): GcRecord => ({ wallet: 'GCash', ref: '', paidOn: todayISO(), proof: null });
+type GcRecord = { wallet: string; ref: string; paidOn: string };
+const emptyRec = (): GcRecord => ({ wallet: 'GCash', ref: '', paidOn: todayISO() });
 const refOk = (r: string) => r.replace(/[^A-Za-z0-9]/g, '').length >= 6;
 
-/** The admin keeps a copy of the GCash payment: wallet, REFERENCE number, date and (optional) screenshot. Not only "I received it". */
-function GcashRecordFields({ rec, onChange, folder }: { rec: GcRecord; onChange: (r: GcRecord) => void; folder?: string }) {
+/** The admin keeps a record of the GCash payment: wallet, REFERENCE number and date. No screenshot is stored. */
+function GcashRecordFields({ rec, onChange }: { rec: GcRecord; onChange: (r: GcRecord) => void }) {
   return (<div className="mt-3 rounded-2xl border bg-white p-3" style={{ borderColor: 'var(--line)' }}>
     <b className="text-[14px]">GCash payment record</b>
     <Field label="Bank or e-wallet"><select className="input" value={rec.wallet} onChange={e => onChange({ ...rec, wallet: e.target.value })}>{METHODS.map(m => <option key={m}>{m}</option>)}</select></Field>
-    <Field label="Reference number (from the GCash receipt)"><input className="input" value={rec.ref} maxLength={40} autoCapitalize="characters" placeholder="e.g. 9017 864 730207" onChange={e => onChange({ ...rec, ref: e.target.value })} /></Field>
+    <Field label="Reference number (from your GCash history)"><input className="input" value={rec.ref} maxLength={40} autoCapitalize="characters" placeholder="e.g. 9017 864 730207" onChange={e => onChange({ ...rec, ref: e.target.value })} /></Field>
     <Field label="Date paid"><input className="input" type="date" max={todayISO()} value={rec.paidOn} onChange={e => onChange({ ...rec, paidOn: e.target.value })} /></Field>
-    <div className="mt-3"><small className="text-[11px] font-bold uppercase text-[color:var(--muted)]">Screenshot of the receipt (keep a copy)</small>
-      <div className="mt-1"><ImagePicker bucket="user-uploads" ownerFolder={folder} value={rec.proof} onChange={p => onChange({ ...rec, proof: p })} label="Attach screenshot" /></div></div>
     {rec.ref && !refOk(rec.ref) && <p className="mt-2 text-[12px] text-red-700">The reference number must have at least 6 letters or digits.</p>}
+    <p className="mt-2 text-[11.5px] text-[color:var(--muted)]">A reference number can be used only once. A rejected (void) reference is refused.</p>
   </div>);
 }
-type PayOut = { method: 'cash' | 'gcash'; received: number; change: number; ref?: string; wallet?: string; paidOn?: string; proofPath?: string | null };
+type PayOut = { method: 'cash' | 'gcash'; received: number; change: number; ref?: string; wallet?: string; paidOn?: string };
 
 function CollectSheet({ o, onClose, onDone }: { o: Order; onClose: () => void; onDone: (p: PayOut) => Promise<void> }) {
-  const { profile } = useApp();
   const [method, setMethod] = useState<'cash' | 'gcash'>(o.paymentMethod === 'gcash' ? 'gcash' : 'cash');
   const [rx, setRx] = useState(o.cashFor ? String(o.cashFor) : ''); const [sure, setSure] = useState(false); const [busy, setBusy] = useState(false);
   const [rec, setRec] = useState<GcRecord>(emptyRec()); const has = !!o.paymentRef;
@@ -109,7 +116,7 @@ function CollectSheet({ o, onClose, onDone }: { o: Order; onClose: () => void; o
   const ok = method === 'gcash' ? sure && (has || refOk(rec.ref)) : received >= o.total;
   const go = async () => {
     setBusy(true);
-    try { await onDone(method === 'cash' ? { method, received, change } : { method, received: o.total, change: 0, ref: has ? o.paymentRef! : rec.ref, wallet: has ? (o.paymentWallet ?? 'GCash') : rec.wallet, paidOn: has ? (o.paymentPaidOn ?? undefined) : rec.paidOn, proofPath: has ? null : rec.proof }); }
+    try { await onDone(method === 'cash' ? { method, received, change } : { method, received: o.total, change: 0, ref: has ? o.paymentRef! : rec.ref, wallet: has ? (o.paymentWallet ?? 'GCash') : rec.wallet, paidOn: has ? (o.paymentPaidOn ?? undefined) : rec.paidOn }); }
     finally { setBusy(false); }
   };
   return (
@@ -132,8 +139,7 @@ function CollectSheet({ o, onClose, onDone }: { o: Order; onClose: () => void; o
         {has ? <div className="mt-3 rounded-2xl border bg-white p-3 text-[13px]" style={{ borderColor: 'var(--line)' }}>
           <b className="text-[14px]">Customer's payment</b>
           <div className="mt-2 grid grid-cols-3 gap-2"><div className="rounded-xl bg-black/[.04] p-2">{o.paymentWallet ?? 'GCash'} ref<b className="block break-all">{o.paymentRef}</b></div><div className="rounded-xl bg-black/[.04] p-2">Amount<b className="block">{o.paymentAmount != null ? peso(o.paymentAmount) : '—'}</b></div><div className="rounded-xl bg-black/[.04] p-2">Date<b className="block">{o.paymentPaidOn ? longDate(o.paymentPaidOn) : '—'}</b></div></div>
-          {o.paymentProofPath && <StoredImage bucket="user-uploads" path={o.paymentProofPath} className="mt-2 max-h-56 w-full rounded-xl bg-black/5 object-contain" alt="Payment proof" />}
-        </div> : <GcashRecordFields rec={rec} onChange={setRec} folder={profile?.id} />}
+        </div> : <GcashRecordFields rec={rec} onChange={setRec} />}
         <label className="mt-3 flex items-start gap-3 rounded-2xl border bg-white p-3 text-[14px]"><input type="checkbox" className="mt-1 h-5 w-5 accent-[#F0560E]" checked={sure} onChange={e => setSure(e.target.checked)} /><span>I checked the reference{has ? ` ${o.paymentRef}` : ''} and received <b>{peso(o.total)}</b> in my GCash.</span></label>
       </>)}
       <button className="btn mt-4" disabled={!ok || busy} onClick={go}>Confirm payment & mark delivered</button>
@@ -143,25 +149,44 @@ function CollectSheet({ o, onClose, onDone }: { o: Order; onClose: () => void; o
 
 /** Mark a GCash order as paid WITHOUT delivering (customer paid outside the app): the reference and proof are saved too. */
 function RecordPaymentSheet({ o, onClose, onDone }: { o: Order; onClose: () => void; onDone: (p: PayOut) => Promise<void> }) {
-  const { profile } = useApp(); const [rec, setRec] = useState<GcRecord>(emptyRec()); const [sure, setSure] = useState(false); const [busy, setBusy] = useState(false);
+  const [rec, setRec] = useState<GcRecord>(emptyRec()); const [sure, setSure] = useState(false); const [busy, setBusy] = useState(false);
   return (
     <Sheet title="Record GCash payment" onClose={onClose}>
-      <p className="text-[13px] text-[color:var(--muted)]">Save the reference number (and a screenshot) so you keep a copy of this payment of <b>{peso(o.total)}</b>.</p>
-      <GcashRecordFields rec={rec} onChange={setRec} folder={profile?.id} />
+      <p className="text-[13px] text-[color:var(--muted)]">Save the reference number and date so you keep a record of this payment of <b>{peso(o.total)}</b>.</p>
+      <GcashRecordFields rec={rec} onChange={setRec} />
       <label className="mt-3 flex items-start gap-3 rounded-2xl border bg-white p-3 text-[14px]"><input type="checkbox" className="mt-1 h-5 w-5 accent-[#F0560E]" checked={sure} onChange={e => setSure(e.target.checked)} /><span>I received <b>{peso(o.total)}</b> in my GCash.</span></label>
-      <button className="btn mt-4" disabled={!sure || !refOk(rec.ref) || busy} onClick={async () => { setBusy(true); try { await onDone({ method: 'gcash', received: o.total, change: 0, ref: rec.ref, wallet: rec.wallet, paidOn: rec.paidOn, proofPath: rec.proof }); } finally { setBusy(false); } }}>Save & mark paid</button>
+      <button className="btn mt-4" disabled={!sure || !refOk(rec.ref) || busy} onClick={async () => { setBusy(true); try { await onDone({ method: 'gcash', received: o.total, change: 0, ref: rec.ref, wallet: rec.wallet, paidOn: rec.paidOn }); } finally { setBusy(false); } }}>Save & mark paid</button>
+    </Sheet>
+  );
+}
+
+const REJECT_REASONS = ['Reference number not found in my GCash history', 'The amount received is less than the order total', 'The payment date does not match', 'Wrong or unreadable reference number'];
+
+/** Reject a GCash payment: pick or type the reason. The server voids the reference, puts the order back to Unpaid and tells the customer (order + Chat). */
+function RejectSheet({ o, onClose }: { o: Order; onClose: () => void }) {
+  const { repo, run } = useApp(); const [why, setWhy] = useState(REJECT_REASONS[0]); const [busy, setBusy] = useState(false);
+  const go = async () => { setBusy(true); let done = false; try { await run(async () => { await repo.rejectPayment(o.id, why); done = true; }, 'Payment rejected. The customer was told why.'); } finally { setBusy(false); } if (done) onClose(); };
+  return (
+    <Sheet title="Reject payment" onClose={onClose}>
+      <div className="rounded-2xl bg-black/[.04] p-3 text-[13px]">Reference <b className="break-all">{o.paymentRef}</b> · {o.paymentAmount != null ? peso(o.paymentAmount) : '—'}{o.paymentPaidOn ? ` · ${longDate(o.paymentPaidOn)}` : ''}</div>
+      <p className="label">Reason (the customer will see this)</p>
+      <div className="flex flex-wrap gap-2">{REJECT_REASONS.map(r => <button key={r} type="button" className={'chip !whitespace-normal text-left' + (why === r ? ' on' : '')} onClick={() => setWhy(r)}>{r}</button>)}</div>
+      <Field label="Or write your own"><textarea className="input" rows={2} maxLength={200} value={why} onChange={e => setWhy(e.target.value)} /></Field>
+      <div className="mt-3 rounded-xl bg-red-50 p-3 text-[12.5px] text-red-800"><b>What happens:</b> the reference is <b>voided</b> and can never be used again, the order goes back to <b>Unpaid</b>, and the customer gets this reason in the order and in Chat. They must send a new payment. There is no Approve button until they do.</div>
+      <button className="btn-danger mt-4 w-full" disabled={busy || why.trim().length < 3} onClick={go}>Reject & notify customer</button>
     </Sheet>
   );
 }
 
 export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
-  const { snap, repo, run, toast } = useApp(); const [propose, setPropose] = useState(false); const [collect, setCollect] = useState(false); const [record, setRecord] = useState(false);
+  const { snap, repo, run, toast } = useApp(); const [propose, setPropose] = useState(false); const [collect, setCollect] = useState(false); const [record, setRecord] = useState(false); const [reject, setReject] = useState(false);
   const o = snap.orders.find(x => x.id === id); const back = () => nav.go({ orderId: null });
   if (!o) return <><TopBar title="Order" onBack={back} /><div className="scroll"><Empty icon={<Check size={36} />} text="Order not found." /></div></>;
   const idx = STATUS_FLOW.indexOf(o.status); const next = STATUS_FLOW[idx + 1] as OrderStatus | undefined; const prev = STATUS_FLOW[idx - 1] as OrderStatus | undefined; const closed = o.status === 'delivered' || o.status === 'cancelled';
   const blocked = o.status === 'pending' && o.scheduleStatus === 'for_negotiation';
   const rev = o.items.reduce((a, i) => a + i.unitPrice * i.qty, 0); const cost = o.items.reduce((a, i) => a + i.unitCost * i.qty, 0); const m = marginOf(rev, cost);
   const [pt, ptxt] = PAYTONE[o.paymentStatus];
+  const gcash = o.paymentMethod === 'gcash'; const awaiting = gcash && o.paymentStatus === 'pending_verification' && !!o.paymentRef; const rejected = gcash && o.paymentStatus === 'unpaid' && !!o.paymentRejectReason;
   const verb: Record<string, string> = { ongoing: 'Accept order', preparing: 'Start cooking 🔥', packing: 'Start packing', delivery: 'Out for delivery', delivered: 'Mark delivered' };
 
   async function advance() {
@@ -172,8 +197,8 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
       await repo.setOrderStatus(o!.id, next);
     }, `${STATUS_LABEL[next]} ✓`);
   }
-  async function recordWith(p: PayOut) { await run(async () => { if (p.proofPath) await commitMedia(repo, 'user-uploads', p.proofPath); await repo.collectPayment(o!.id, p); }, 'Payment saved ✓'); setRecord(false); }
-  async function deliverWith(p: PayOut) { await run(async () => { if (p.proofPath) await commitMedia(repo, 'user-uploads', p.proofPath); await repo.collectPayment(o!.id, p); await repo.setOrderStatus(o!.id, 'delivered'); }, 'Delivered & paid ✓'); setCollect(false); }
+  async function recordWith(p: PayOut) { let done = false; await run(async () => { await repo.collectPayment(o!.id, p); done = true; }, 'Payment saved ✓'); if (done) setRecord(false); }   // the sheet stays open when the server refuses (for example a void or reused reference)
+  async function deliverWith(p: PayOut) { let done = false; await run(async () => { await repo.collectPayment(o!.id, p); await repo.setOrderStatus(o!.id, 'delivered'); done = true; }, 'Delivered & paid ✓'); if (done) setCollect(false); }
   const call = o.mobile.replace(/[^\d+]/g, ''); const fb = snap.feedback.find(f => f.orderId === o.id);
   return (
     <>
@@ -222,13 +247,17 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
         <div className="card mt-3"><div className="flex items-center justify-between"><b>Payment · {o.paymentMethod === 'cod' ? 'Cash on Delivery' : o.paymentMethod === 'gcash' ? 'GCash' : 'Cash'}</b><Tag tone={pt}>{ptxt}</Tag></div>
           {o.cashFor != null && o.paymentStatus !== 'paid' && <div className="mt-2 rounded-xl bg-amber-50 p-2.5 text-[13px] font-semibold text-amber-900">Customer will hand over <b>{peso(o.cashFor)}</b> → bring change <b>{peso(o.cashFor - o.total)}</b></div>}
           {o.cashReceived != null && <div className="mt-2 grid grid-cols-2 gap-2 text-[13px]"><div className="rounded-xl bg-black/[.04] p-2">Cash received<b className="block text-[16px]">{peso(o.cashReceived)}</b></div><div className="rounded-xl bg-green-50 p-2 text-green-800">Change given<b className="block text-[16px]">{peso(o.changeGiven ?? 0)}</b></div></div>}
-          {o.paymentRef && <div className="mt-3 grid grid-cols-3 gap-2 text-[12px]"><div className="rounded-xl bg-black/[.04] p-2">{o.paymentWallet ?? 'GCash'} ref<b className="block break-all text-[13px]">{o.paymentRef}</b></div><div className="rounded-xl bg-black/[.04] p-2">Amount sent<b className="block text-[14px]">{o.paymentAmount != null ? peso(o.paymentAmount) : '—'}</b></div><div className="rounded-xl bg-black/[.04] p-2">Date paid<b className="block text-[13px]">{o.paymentPaidOn ? longDate(o.paymentPaidOn) : '—'}</b></div></div>}
-          {o.paymentRejectReason && o.paymentStatus === 'unpaid' && <p className="mt-2 rounded-xl bg-red-50 p-2.5 text-[12.5px] text-red-800">Rejected: {o.paymentRejectReason}</p>}
-          {o.paymentProofPath && <div className="mt-3"><small className="text-[11px] font-bold uppercase text-[color:var(--muted)]">GCash screenshot from customer</small><StoredImage bucket="user-uploads" path={o.paymentProofPath} className="mt-1 max-h-72 w-full rounded-xl bg-black/5" alt="Payment proof" /></div>}
-          {o.paymentMethod === 'gcash' && !o.paymentProofPath && o.paymentStatus === 'unpaid' && <p className="mt-2 text-[12.5px] text-[color:var(--muted)]">No screenshot yet. Check your GCash app before marking paid.</p>}
-          <div className="mt-3 flex flex-wrap gap-2">{o.paymentStatus !== 'paid' && <button className="btn btn-sm" onClick={() => { if (o.paymentMethod === 'gcash' && !o.paymentRef) { setRecord(true); return; } if (o.paymentMethod !== 'gcash' || confirm(o.paymentRef ? `Approve this payment?\nReference ${o.paymentRef} · ${peso(o.paymentAmount ?? o.total)}\nCheck it in your GCash history first.` : `Confirm you received ${peso(o.total)} in GCash?`)) void run(() => repo.setPaymentStatus(o.id, 'paid'), 'Marked as paid ✓'); }}>{o.paymentMethod === 'gcash' ? 'Approve payment' : 'Mark paid'}</button>}
-            {o.paymentMethod === 'gcash' && o.paymentStatus === 'pending_verification' && <button className="btn-line btn-sm !border-red-300 !text-red-700" onClick={() => { const why = window.prompt('Why is the payment rejected? (the customer will see this)', 'Reference number not found in my GCash'); if (why !== null) void run(() => repo.rejectPayment(o.id, why), 'Payment rejected. The customer can send it again.'); }}>Reject</button>}
-            {o.paymentStatus === 'paid' && <button className="btn-line btn-sm" onClick={() => run(() => repo.setPaymentStatus(o.id, 'refunded'), 'Marked refunded')}>Refund</button>}{o.paymentStatus !== 'unpaid' && <button className="btn-line btn-sm" onClick={() => run(() => repo.setPaymentStatus(o.id, 'unpaid'), 'Set to unpaid')}>Set unpaid</button>}</div></div>
+          {o.paymentRef && <div className="mt-3 grid grid-cols-3 gap-2 text-[12px]"><div className="rounded-xl bg-black/[.04] p-2">{o.paymentWallet ?? 'GCash'} reference<b className="block break-all text-[13px]">{o.paymentRef}</b></div><div className="rounded-xl bg-black/[.04] p-2">Amount<b className="block text-[14px]">{o.paymentAmount != null ? peso(o.paymentAmount) : '—'}</b></div><div className="rounded-xl bg-black/[.04] p-2">Date of payment<b className="block text-[13px]">{o.paymentPaidOn ? longDate(o.paymentPaidOn) : '—'}</b></div></div>}
+          {awaiting && <p className="mt-2 rounded-xl bg-amber-50 p-2.5 text-[12.5px] text-amber-900">Open your GCash history and check this reference, amount and date. No screenshot is stored: the customer's phone only sends these three details. Approve only if they match.</p>}
+          {rejected && <div className="mt-3 rounded-xl bg-red-50 p-3 text-[12.5px] text-red-800"><b className="block text-[13px]">Payment rejected</b>Reason: {o.paymentRejectReason}{o.paymentRejectedRef && <><br />Reference <b>{o.paymentRejectedRef}</b> is void and cannot be used again.</>}<br />The customer was told in Chat and in the order. Waiting for a new payment — there is nothing to approve until they send one.</div>}
+          {gcash && o.paymentStatus === 'unpaid' && !rejected && !o.paymentRef && <p className="mt-2 text-[12.5px] text-[color:var(--muted)]">Waiting for the customer to send the payment details. You can also record a payment you already received.</p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {awaiting && <button className="btn btn-sm" onClick={() => { if (confirm(`Approve this payment?\nReference ${o.paymentRef} · ${peso(o.paymentAmount ?? o.total)}\nCheck it in your GCash history first.`)) void run(() => repo.approvePayment(o.id), 'Payment approved ✓'); }}>Approve payment</button>}
+            {awaiting && <button className="btn-line btn-sm !border-red-300 !text-red-700" onClick={() => setReject(true)}>Reject</button>}
+            {gcash && o.paymentStatus === 'unpaid' && !rejected && !o.paymentRef && <button className="btn btn-sm" onClick={() => setRecord(true)}>Record payment</button>}
+            {!gcash && o.paymentStatus === 'unpaid' && <button className="btn btn-sm" onClick={() => void run(() => repo.setPaymentStatus(o.id, 'paid'), 'Marked as paid ✓')}>Mark paid</button>}
+            {o.paymentStatus === 'paid' && <button className="btn-line btn-sm" onClick={() => run(() => repo.setPaymentStatus(o.id, 'refunded'), 'Marked refunded')}>Refund</button>}
+            {o.paymentStatus === 'paid' && <button className="btn-line btn-sm" onClick={() => run(() => repo.setPaymentStatus(o.id, 'unpaid'), 'Set to unpaid')}>Set unpaid</button>}</div></div>
 
         <div className="card mt-3 text-[14px]"><b>Items & profit</b>
           {o.items.map((i, k) => <div key={k} className="mt-2 flex items-center justify-between"><span>{i.name} × {i.qty}<small className="block text-[11px] text-[color:var(--muted)]">cost {peso(i.unitCost)} each</small></span><span className="text-right"><b>{peso(i.unitPrice * i.qty)}</b><small className="block text-[11px] text-green-700">+{peso((i.unitPrice - i.unitCost) * i.qty)}</small></span></div>)}
@@ -239,6 +268,7 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
       {propose && <Propose o={o} onClose={() => setPropose(false)} />}
       {collect && <CollectSheet o={o} onClose={() => setCollect(false)} onDone={deliverWith} />}
       {record && <RecordPaymentSheet o={o} onClose={() => setRecord(false)} onDone={recordWith} />}
+      {reject && <RejectSheet o={o} onClose={() => setReject(false)} />}
     </>
   );
 }

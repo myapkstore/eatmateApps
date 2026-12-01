@@ -6,7 +6,7 @@ import { idbGet, idbPut } from '../lib/idb';
 
 interface User { email: string; password: string; profile: Profile }
 interface DB {
-  users: User[]; session: string | null; snap: Omit<import('../types').Snapshot, 'customers'>; days: Record<string, { capacity: number; closed: boolean }>;
+  users: User[]; session: string | null; snap: Omit<import('../types').Snapshot, 'customers'>; days: Record<string, { capacity: number; closed: boolean }>; voided?: string[];
 }
 const KEY = 'demo-db-v1';
 const listeners = new Set<() => void>();
@@ -38,7 +38,7 @@ function seed(): DB {
       id: 'o-' + k + '-' + j, code: `EMB${addDays(t, -k).replaceAll('-', '')}-${String(j + 1).padStart(3, '0')}`, customerId: customer.id, customerName: customer.fullName, mobile: customer.mobile, address: customer.address,
       scheduledDate: addDays(t, -k), scheduledTime: '10:00 AM', proposedDate: null, proposedTime: null, status: k === 0 && j === 0 ? 'preparing' : k === 0 ? 'pending' : 'delivered',
       scheduleStatus: k === 0 && j > 0 ? 'requested' : 'confirmed', paymentMethod: (['gcash', 'cash', 'cod'] as const)[(n + j) % 3], paymentStatus: k === 0 ? 'unpaid' : 'paid', paymentProofPath: null,
-      subtotal: sub, deliveryFee: 30, total: sub + 30, cogs: c * qty, note: '', createdAt: new Date(Date.now() - k * 864e5).toISOString(), cashReceived: null, changeGiven: null, cashFor: null, paymentWallet: null, paymentRef: null, paymentAmount: null, paymentPaidOn: null, paymentRejectReason: null, deliveredAt: k === 0 ? null : new Date(Date.now() - k * 864e5 + 36e5).toISOString(),
+      subtotal: sub, deliveryFee: 30, total: sub + 30, cogs: c * qty, note: '', createdAt: new Date(Date.now() - k * 864e5).toISOString(), cashReceived: null, changeGiven: null, cashFor: null, paymentWallet: null, paymentRef: null, paymentAmount: null, paymentPaidOn: null, paymentRejectReason: null, paymentRejectedRef: null, deliveredAt: k === 0 ? null : new Date(Date.now() - k * 864e5 + 36e5).toISOString(),
       items: [{ menuItemId: mm.id, name: mm.name, qty, unitPrice: mm.price, unitCost: c }],
     });
   }
@@ -58,6 +58,14 @@ async function save() { if (db) await idbPut('kv', KEY, db); listeners.forEach(f
 const dayOf = (d: DB, day: string) => d.days[day] ?? { capacity: d.snap.settings.defaultCapacity, closed: false };
 const booked = (d: DB, day: string, except?: string) => d.snap.orders.filter(o => o.scheduledDate === day && o.status !== 'cancelled' && o.scheduleStatus !== 'for_negotiation' && o.id !== except).length;
 const find = (d: DB, id: string) => { const o = d.snap.orders.find(x => x.id === id); if (!o) throw new Error('Order not found'); return o; };
+
+/** Rejected payment references are VOIDED: they can never be used again (same rule as the server). */
+const voidedRefs = (d: DB) => { const v = (d.voided ??= []); return { has: (r: string) => v.includes(r), add: (r: string) => { if (!v.includes(r)) v.push(r); } }; };
+function checkRef(d: DB, ref: string, orderId: string) {
+  if (ref.length < 6) throw new Error('Enter the reference number from your receipt (at least 6 letters or digits).');
+  if (voidedRefs(d).has(ref)) throw new Error('This reference number was rejected by the store and can no longer be used. Send the real reference of your payment.');
+  if (d.snap.orders.some(o => o.id !== orderId && o.paymentRef === ref)) throw new Error('This reference number was already used. Each payment reference can be used only once.');
+}
 
 export function createDemoRepo(): Repo {
   const me = async () => { const d = await get(); return d.users.find(u => u.profile.id === d.session) ?? null; };
@@ -100,6 +108,7 @@ export function createDemoRepo(): Repo {
       const d = await get(); const u = await me(); if (!u) throw new Error('Not signed in');
       const dup = d.snap.orders.find(o => o.customerId === u.profile.id && o.id === 'k-' + dr.key); if (dup) return dup;
       if (dr.date < todayISO()) throw new Error('date is in the past');
+      if (dr.pay) { try { checkRef(d, dr.pay.ref.toUpperCase().replace(/[^A-Z0-9]/g, ''), 'k-' + dr.key); } catch { dr = { ...dr, pay: null }; } }   // a reused / voided reference does not block the order; it is placed Unpaid
       if (!u.profile.fullName || !u.profile.mobile || !u.profile.address) throw new Error('Complete your profile first.');
       const s = dayOf(d, dr.date); const sched = s.closed || booked(d, dr.date) >= s.capacity ? 'for_negotiation' : 'requested';
       const items = dr.items.map(i => {
@@ -112,12 +121,19 @@ export function createDemoRepo(): Repo {
       const o: Order = {
         id: 'k-' + dr.key, code: `${prefix}-${String(d.snap.orders.filter(x => x.code.startsWith(prefix)).length + 1).padStart(3, '0')}`, customerId: u.profile.id, customerName: u.profile.fullName, mobile: u.profile.mobile, address: u.profile.address,
         scheduledDate: dr.date, scheduledTime: dr.time, proposedDate: null, proposedTime: null, status: 'pending', scheduleStatus: sched, paymentMethod: dr.method, paymentStatus: (dr.proofPath || dr.pay) ? 'pending_verification' : 'unpaid', paymentProofPath: dr.proofPath ?? null,
-        subtotal: sub, deliveryFee: d.snap.settings.deliveryFee, total: sub + d.snap.settings.deliveryFee, cogs: items.reduce((a, i) => a + i.qty * i.unitCost, 0), note: dr.note, createdAt: new Date().toISOString(), deliveredAt: null, cashReceived: null, changeGiven: null, cashFor: dr.method !== 'gcash' ? (dr.cashFor ?? null) : null, paymentWallet: dr.pay?.wallet ?? null, paymentRef: dr.pay?.ref ?? null, paymentAmount: dr.pay?.amount ?? null, paymentPaidOn: dr.pay?.paidOn ?? null, paymentRejectReason: null, items,
+        subtotal: sub, deliveryFee: d.snap.settings.deliveryFee, total: sub + d.snap.settings.deliveryFee, cogs: items.reduce((a, i) => a + i.qty * i.unitCost, 0), note: dr.note, createdAt: new Date().toISOString(), deliveredAt: null, cashReceived: null, changeGiven: null, cashFor: dr.method !== 'gcash' ? (dr.cashFor ?? null) : null, paymentWallet: dr.pay?.wallet ?? null, paymentRef: dr.pay?.ref ?? null, paymentAmount: dr.pay?.amount ?? null, paymentPaidOn: dr.pay?.paidOn ?? null, paymentRejectReason: null, paymentRejectedRef: null, items,
       };
       d.snap.orders.unshift(o); await save(); return o;
     },
     async setOrderStatus(id, s: OrderStatus) { const d = await get(); const o = find(d, id); o.status = s; o.deliveredAt = s === 'delivered' ? (o.deliveredAt ?? new Date().toISOString()) : null; await save(); },
-    async collectPayment(id, p) { const d = await get(); const o = find(d, id); o.paymentMethod = p.method; o.paymentStatus = 'paid'; if (p.method === 'gcash') { o.paymentRef = (p.ref ?? '').toUpperCase(); o.paymentWallet = p.wallet ?? 'GCash'; o.paymentPaidOn = p.paidOn ?? null; o.paymentAmount = p.received; if (p.proofPath) o.paymentProofPath = p.proofPath; } o.cashReceived = p.method === 'cash' ? p.received : null; o.changeGiven = p.method === 'cash' ? p.change : null; await save(); },
+    async collectPayment(id, p) {
+      const d = await get(); const o = find(d, id); const ref = (p.ref ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (p.method === 'gcash') checkRef(d, ref, id);
+      o.paymentMethod = p.method; o.paymentStatus = 'paid'; o.paymentRejectReason = null; o.paymentRejectedRef = null;
+      if (p.method === 'gcash') { o.paymentRef = ref; o.paymentWallet = p.wallet ?? 'GCash'; o.paymentPaidOn = p.paidOn ?? null; o.paymentAmount = p.received; }
+      o.cashReceived = p.method === 'cash' ? p.received : null; o.changeGiven = p.method === 'cash' ? p.change : null; await save();
+    },
+    async approvePayment(id) { const d = await get(); const o = find(d, id); if (o.paymentStatus !== 'pending_verification' || !o.paymentRef) throw new Error('There is no payment waiting for approval on this order. Ask the customer to send the payment again.'); o.paymentStatus = 'paid'; o.paymentRejectReason = null; o.paymentRejectedRef = null; await save(); },
     async setPaymentStatus(id, s) { const d = await get(); find(d, id).paymentStatus = s; await save(); },
     async attachProof(id, path) { const d = await get(); const o = find(d, id); o.paymentProofPath = path; o.paymentStatus = 'pending_verification'; await save(); },
     async proposeReschedule(id, date, time) { const d = await get(); const o = find(d, id); o.proposedDate = date; o.proposedTime = time; o.scheduleStatus = 'for_negotiation'; await save(); },
@@ -182,8 +198,16 @@ export function createDemoRepo(): Repo {
     async saveBanner(b) { const d = await get(); Object.assign(d.snap.settings, { bannerPath: b.path, bannerTitle: b.title, bannerSubtitle: b.subtitle }); await save(); },
     async saveSettings(s) { const d = await get(); Object.assign(d.snap.settings, s); await save(); },
     async savePayment(x) { const d = await get(); if (!x.payCashEnabled && !x.payGcashEnabled) throw new Error('Keep at least one payment option on.'); Object.assign(d.snap.settings, x); await save(); },
-    async submitPayment(id, x) { const d = await get(); const o = find(d, id); Object.assign(o, { paymentMethod: 'gcash', cashFor: null, paymentWallet: x.wallet ?? 'GCash', paymentRef: x.ref.toUpperCase(), paymentAmount: x.amount, paymentPaidOn: x.paidOn, paymentProofPath: x.proofPath ?? o.paymentProofPath, paymentStatus: 'pending_verification', paymentRejectReason: null }); await save(); },
-    async rejectPayment(id, reason) { const d = await get(); const o = find(d, id); Object.assign(o, { paymentStatus: 'unpaid', paymentWallet: null, paymentRef: null, paymentAmount: null, paymentPaidOn: null, paymentRejectReason: reason || 'Payment could not be verified' }); await save(); },
+    async submitPayment(id, x) { const d = await get(); const o = find(d, id); checkRef(d, x.ref.toUpperCase().replace(/[^A-Z0-9]/g, ''), id); Object.assign(o, { paymentMethod: 'gcash', cashFor: null, paymentWallet: x.wallet ?? 'GCash', paymentRef: x.ref.toUpperCase(), paymentAmount: x.amount, paymentPaidOn: x.paidOn, paymentStatus: 'pending_verification', paymentRejectReason: null }); await save(); },
+    async rejectPayment(id, reason) {
+      const d = await get(); const o = find(d, id); if (o.paymentStatus !== 'pending_verification') throw new Error('No payment is waiting for review on this order');
+      const why = (reason || '').trim().slice(0, 200) || 'Payment could not be verified'; const old = o.paymentRef;
+      if (old) voidedRefs(d).add(old);                     // the rejected reference can never be used again
+      Object.assign(o, { paymentStatus: 'unpaid', paymentRef: null, paymentAmount: null, paymentPaidOn: null, paymentRejectReason: why, paymentRejectedRef: old });
+      d.snap.messages.push({ id: uid(), customerId: o.customerId, orderId: o.id, senderRole: 'admin', createdAt: new Date().toISOString(), readAt: null, deleted: false, reactions: {},
+        body: `Payment rejected for order #${o.code}. Reason: ${why}${old ? `. Reference ${old} is now void and cannot be used again` : ''}. Please send your real payment details (reference number, amount and date) from My Orders.` });
+      await save();
+    },
     async setCashFor(id, amount) { const d = await get(); find(d, id).cashFor = amount; await save(); },
     async uploadMedia() { /* demo: the phone cache IS the storage */ },
     async mediaUrl() { return null; },
