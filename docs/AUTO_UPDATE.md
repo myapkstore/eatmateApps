@@ -24,3 +24,6 @@ No Google Drive, no copying APK files.
 - Android only installs an update signed with the SAME key as the installed app (keep `DEBUG_KEYSTORE_BASE64` permanent).
 - The database only accepts APK links of the form `https://github.com/<owner>/<repo>/releases/download/.../*.apk`.
 - The phone verifies the SHA-256 checksum (when published) before opening the installer.
+
+## Installer handoff fix
+The native updater now launches Android's `ACTION_INSTALL_PACKAGE` intent from the Activity's main thread and grants the installer read access to the verified APK URI (including ClipData). The app still cannot bypass Android's final Install confirmation on ordinary consumer devices. After download reaches 100%, Android's system installer should open automatically; the user taps **Install** there.
