@@ -69,7 +69,7 @@ function AdminLogin() {
     <div className="flex h-full flex-col items-center overflow-y-auto px-7 py-8" style={{ background: 'radial-gradient(circle at 50% 18%,#A45B22,#67340F 68%)' }}>
       <div className="m-auto flex w-full flex-col items-center">
         <img src={logo} alt="" className={(reg || pending ? 'h-24 w-24' : 'h-36 w-36') + ' object-contain drop-shadow-[0_0_24px_rgba(255,138,42,.4)]'} />
-        <h1 className="mt-2 font-display text-[26px] font-bold text-white">EatMate” Bollima</h1>
+        <h1 className="mt-2 font-display text-[26px] font-bold text-white">EatMate Bollima</h1>
         <div className="mb-5 mt-1 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[.2em] text-white"><ShieldCheck size={13} /> {pending ? 'Activate admin' : reg ? 'Admin registration' : 'Admin Panel'}</div>
         <form onSubmit={submit} className="w-full" autoComplete="off">
           {pending ? (<>
