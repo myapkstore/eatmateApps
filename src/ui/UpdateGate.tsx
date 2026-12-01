@@ -20,13 +20,14 @@ async function isNewer(r: Release) {
 }
 
 /** Checks quietly on start and whenever the app returns to the foreground. Shows a popup only when a NEWER build exists;
- *  "Update now" opens the trusted APK download in the browser; the user then opens the APK and confirms Android's installer. */
+ *  "Update now" downloads the APK inside the app and opens Android's installer (one tap + Install). */
 export function UpdateGate({ children }: { children: ReactNode }) {
   const [rel, setRel] = useState<Release | null>(null);
   const [hidden, setHidden] = useState(false);
   const [pct, setPct] = useState<number | null>(null);      // null = not downloading
   const [note, setNote] = useState('');
   const [latest, setLatest] = useState(false);               // "you are up to date" (manual check only)
+  const [handoff, setHandoff] = useState(false);
   const manual = useRef(false);
 
   useEffect(() => {
@@ -54,10 +55,11 @@ export function UpdateGate({ children }: { children: ReactNode }) {
 
   async function update() {
     if (!rel) return;
-    setNote(''); setPct(0);
+    setNote(''); setHandoff(false); setPct(0);
     try {
       const r = await downloadAndInstall(rel.apkUrl, p => setPct(p), rel.apkSha256);
-      setNote(r === 'needs-permission' ? 'Turn ON “Allow from this source” for this app, then come back here and tap Update now again.' : isAndroidApp() ? 'Your browser is opening the APK download. When it finishes, open the downloaded APK and tap Install. If Android reports a package/signature conflict, the installed copy was signed with a different key: uninstall EatMate once, then install this APK. Your account and online orders remain on the server; local-only settings may need to be set up again.' : '');
+      if (r === 'needs-permission') setNote('Enable Allow from this source for EatMate, return here, then tap Update now again.');
+      else if (isAndroidApp()) { setHandoff(true); setNote('Android installer opened. Review the update and tap Install to finish.'); }
     } catch (e) { setNote(e instanceof Error ? e.message : 'Could not download the update. Check your internet and try again.'); }
     setPct(null);
   }
@@ -73,11 +75,10 @@ export function UpdateGate({ children }: { children: ReactNode }) {
             <p className="mt-1 text-[13px] text-white/70">{APP_NAME} <b className="text-gold-2">v{rel.latestVersion}{rel.latestBuild ? ` (build ${rel.latestBuild})` : ''}</b> is ready.<br />You have v{APP_VERSION}.</p>
             {rel.notes && <p className="mt-3 whitespace-pre-line rounded-xl bg-white/5 p-3 text-left text-[12.5px] text-white/75">{rel.notes}</p>}
             {pct !== null ? (
-              <div className="mt-5"><div className="h-3 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-gold transition-all" style={{ width: `${Math.max(4, pct)}%` }} /></div>
-                <p className="mt-2 flex items-center justify-center gap-2 text-[13px] font-semibold text-white/80"><Loader2 size={15} className="animate-spin" /> Downloading… {pct}%</p></div>
-            ) : <button className="btn mt-5" onClick={() => void update()}><Download size={18} /> Update now</button>}
+              <div className="mt-5 rounded-2xl border border-gold/30 bg-black/20 p-4"><div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full border-2 border-cyan-300/70 bg-blue-500/30 shadow-[0_0_24px_rgba(34,211,238,.45)]"><Loader2 size={30} className="animate-spin text-cyan-200" /></div><h3 className="text-lg font-bold text-white">Updating {APP_NAME}…</h3><p className="mt-1 text-xs text-white/65">Please keep the app open while downloading.</p><div className="mt-4 h-3 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 transition-all duration-300" style={{ width: `${Math.max(4, pct)}%` }} /></div><p className="mt-2 text-sm font-bold text-cyan-100">{pct}%</p><p className="mt-1 text-xs text-white/65">Downloading update package…</p></div>
+            ) : handoff ? <div className="mt-5 rounded-2xl border border-cyan-300/40 bg-blue-950/60 p-4"><CheckCircle2 size={42} className="mx-auto text-cyan-200"/><h3 className="mt-2 font-bold text-white">Ready to install</h3><p className="mt-1 text-xs text-white/70">Confirm installation in the Android system installer.</p><button className="btn mt-4" onClick={() => setHidden(true)}>OK</button></div> : <button className="btn mt-5" onClick={() => void update()}><Download size={18} /> Update now</button>}
             {note && <p className="mt-3 rounded-xl bg-white/10 p-2.5 text-[12px] font-semibold text-gold-2">{note}</p>}
-            {pct === null && !note && <p className="mt-2 text-[11px] text-white/45">{isAndroidApp() ? 'The APK opens in your browser. After it downloads, open the file and tap Install.' : 'Open the downloaded file and tap Install.'}</p>}
+            {pct === null && !note && <p className="mt-2 text-[11px] text-white/45">{isAndroidApp() ? 'Downloads inside EatMate, then Android asks you to confirm Install.' : 'Open the downloaded file and tap Install.'}</p>}
             {forced ? <p className="mt-3 text-[11px] font-semibold text-gold-2">This update is required to continue.</p>
               : pct === null && <button className="mt-3 text-[13px] font-semibold text-white/60 underline" onClick={() => { store.set('upd-skip', `${rel.latestVersion}:${rel.latestBuild ?? ''}:${today}`); setHidden(true); }}>Later</button>}
           </div>

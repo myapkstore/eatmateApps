@@ -19,13 +19,13 @@ export async function installedBuild(): Promise<number | null> {
   return buildCache;
 }
 
-const IN_APP_INSTALL = false;
+const IN_APP_INSTALL = true;
 export type InstallResult = 'started' | 'needs-permission';
 /** Downloads the APK (reporting progress) and hands it to Android's installer. */
 /** Only GitHub release downloads are installed inside the app (anything else is opened in the browser for the user to judge). */
 export const isTrustedApkUrl = (u: string) => /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/download\/\S+\.apk$/.test(u);
 export async function downloadAndInstall(url: string, onProgress: (pct: number) => void, sha256?: string | null): Promise<InstallResult> {
-  // In-app silent install needs REQUEST_INSTALL_PACKAGES, which makes Google Play Protect block sideloaded APKs. So the download always opens in the browser.
+  // Download the trusted release APK inside EatMate, then hand off to Android package installer (user confirmation required).
   if (!IN_APP_INSTALL || !isAndroidApp() || !isTrustedApkUrl(url)) { const w = window.open(url, '_system'); if (!w) window.location.href = url; return 'started'; }
   const h = await Native.addListener('progress', e => onProgress(e.percent));
   try { await Native.install({ url, sha256: sha256 || undefined }); return 'started'; }
