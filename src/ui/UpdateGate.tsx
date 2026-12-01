@@ -64,7 +64,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
     try {
       const r = await downloadAndInstall(rel.apkUrl, p => setPct(Math.max(0, Math.min(100, Math.round(p)))), rel.apkSha256);
       if (r === 'needs-permission') setNote('Enable “Allow from this source” for EatMate, return here, then tap Update Now again.');
-      else if (isAndroidApp()) { setHandoff(true); setNote('The Android installer is ready. Review the update and tap Install to finish.'); }
+      else if (isAndroidApp()) { setHandoff(true); setNote('The APK is downloaded and verified. Android should now show its installer; tap Install there to finish.'); }
     } catch (e) { setNote(e instanceof Error ? e.message : 'Could not download the update. Check your internet and try again.'); }
     setPct(null);
   }
@@ -102,8 +102,8 @@ export function UpdateGate({ children }: { children: ReactNode }) {
             ) : handoff ? (
               <div className="mt-5 rounded-2xl border border-cyan-300/50 bg-blue-950/40 p-4">
                 <CheckCircle2 size={52} className="mx-auto text-emerald-300"/>
-                <h3 className="mt-2 text-lg font-extrabold">Update Ready to Install</h3>
-                <p className="mt-1 text-xs text-blue-100/85">Android will ask you to confirm installation. Tap Install in the system prompt.</p>
+                <h3 className="mt-2 text-lg font-extrabold">Android Installer Opened</h3>
+                <p className="mt-1 text-xs text-blue-100/85">The APK is downloaded and verified. Confirm the update by tapping Install in Android.</p>
                 <button className="mt-4 w-full rounded-full border border-cyan-200 bg-gradient-to-r from-cyan-400 to-blue-500 px-5 py-3 font-extrabold text-white shadow-lg" onClick={() => setHidden(true)}>OK</button>
               </div>
             ) : (
