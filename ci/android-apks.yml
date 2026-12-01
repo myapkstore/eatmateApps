@@ -31,15 +31,21 @@ jobs:
       - name: Read app version from package.json
         run: echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
 
-      # Android only installs an update over an existing app if it is signed with the SAME key.
-      # A fresh debug key is generated on every CI run, so we restore one permanent key from a secret.
+      # Android only installs an update over an existing app if it is signed with the SAME key ("App not installed ... conflicts with an
+      # existing package" means a different key). A fresh debug key is generated on every CI run, so ONE permanent key must come from a secret.
+      # The build STOPS without it, so an update-breaking APK is never published. Create the key once: bash scripts/make-debug-keystore.sh
       - name: Restore permanent signing key
         env:
           KS: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
+          if [ -z "$KS" ]; then
+            echo "::error::Secret DEBUG_KEYSTORE_BASE64 is missing. Without it every build is signed with a NEW key and Android refuses to install it over the app already on the phone (installation conflict). Run scripts/make-debug-keystore.sh once and save its output as this secret. See docs/RELEASING.md"
+            exit 1
+          fi
           mkdir -p ~/.android
-          if [ -n "$KS" ]; then echo "$KS" | base64 -d > ~/.android/debug.keystore && echo "Using permanent keystore"
-          else echo "::warning::Secret DEBUG_KEYSTORE_BASE64 is missing - every build gets a NEW signature, so phones must uninstall before updating. See docs/RELEASING.md"; fi
+          echo "$KS" | base64 -d > ~/.android/debug.keystore
+          # the fingerprint must be IDENTICAL in every build; if it ever changes, phones will report a conflict
+          keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | grep -i "fingerprint" || { echo "::error::The keystore secret is not valid (alias androiddebugkey / password android)"; exit 1; }
 
       - name: Install dependencies
         run: npm install
@@ -72,6 +78,11 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug
+
+      - name: Show the APK signature (must be the same in every build)
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+          [ -n "$APKSIGNER" ] && "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | grep -i "SHA-256" || echo "apksigner not found - skipped"
 
       - name: Name the APK (EatMate-Client / EatMate-Admin)
         run: |

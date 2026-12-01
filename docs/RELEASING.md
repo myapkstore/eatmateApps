@@ -7,6 +7,13 @@
 2. Run `supabase/migrations/0005_app_updates.sql` in Supabase.
 3. Your **currently installed** APKs were signed with a random key → uninstall them once and install the first build made with the permanent key.
 
+## "App not installed / conflicts with an existing package"
+This means the new APK is signed with a DIFFERENT key than the app on the phone. Android never allows that, whatever the app does.
+- The GitHub build now **stops** if the secret `DEBUG_KEYSTORE_BASE64` is missing, so a build with a random key can no longer be published.
+- Every build prints the signing fingerprint (`keytool` / `apksigner` lines in the log). It must be the SAME in every build.
+- Phones that already have an app signed with an older/random key must **uninstall it once** and install the new APK. Their account and orders are online, nothing is lost. After that, updates install over the app normally.
+- Make sure `.github/workflows/android-apks.yml` is the same as `ci/android-apks.yml` (hidden folders are easy to miss when uploading to GitHub).
+
 ## Every release
 1. Bump `"version"` in `package.json` (e.g. `1.2.0`).
 2. Commit, then tag and push: `git tag v1.2.0 && git push origin main --tags`
