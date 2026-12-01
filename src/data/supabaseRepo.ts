@@ -1,5 +1,5 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
-import { NeedsEmailConfirm, type Bucket, DayInfo, Expense, Feedback, Ingredient, MenuItem, Message, Order, OrderItem, Profile, RecipeLine, Repo, Settings, Snapshot } from '../types';
+import { NeedsEmailConfirm, type Bucket, DayInfo, Expense, Feedback, Ingredient, MenuItem, Message, Order, OrderItem, Profile, RecipeLine, Release, Repo, Settings, Snapshot } from '../types';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const num = (v: any) => Number(v ?? 0);
@@ -10,7 +10,7 @@ const mapOrder = (r: any): Order => ({
   scheduledDate: r.scheduled_date, scheduledTime: r.scheduled_time, proposedDate: r.proposed_date, proposedTime: r.proposed_time,
   status: r.status, scheduleStatus: r.schedule_status, paymentMethod: r.payment_method, paymentStatus: r.payment_status,
   paymentProofPath: r.payment_proof_path, subtotal: num(r.subtotal), deliveryFee: num(r.delivery_fee), total: num(r.total), cogs: num(r.order_costs?.cogs),
-  note: r.note, createdAt: r.created_at, deliveredAt: r.delivered_at ?? null, cashReceived: r.cash_received == null ? null : num(r.cash_received), changeGiven: r.change_given == null ? null : num(r.change_given), cashFor: r.cash_for == null ? null : num(r.cash_for), paymentRef: r.payment_ref ?? null, paymentAmount: r.payment_amount == null ? null : num(r.payment_amount), paymentPaidOn: r.payment_paid_on ?? null, paymentRejectReason: r.payment_reject_reason ?? null,
+  note: r.note, createdAt: r.created_at, deliveredAt: r.delivered_at ?? null, cashReceived: r.cash_received == null ? null : num(r.cash_received), changeGiven: r.change_given == null ? null : num(r.change_given), cashFor: r.cash_for == null ? null : num(r.cash_for), paymentWallet: r.payment_wallet ?? null, paymentRef: r.payment_ref ?? null, paymentAmount: r.payment_amount == null ? null : num(r.payment_amount), paymentPaidOn: r.payment_paid_on ?? null, paymentRejectReason: r.payment_reject_reason ?? null,
   items: ((r.order_items ?? []) as any[]).map((i): OrderItem => ({ menuItemId: i.menu_item_id, name: i.name, qty: i.qty, unitPrice: num(i.unit_price), unitCost: num(i.order_item_costs?.unit_cost) })),
 });
 const mapSettings = (r: any): Settings => ({
@@ -21,6 +21,20 @@ const mapSettings = (r: any): Settings => ({
   payCashEnabled: r.pay_cash_enabled ?? true, payGcashEnabled: r.pay_gcash_enabled ?? true, gcashName: r.gcash_name ?? '', gcashQr: r.gcash_qr ?? '',
 });
 const mapFeedback = (r: any): Feedback => ({ orderId: r.order_id, customerId: r.customer_id, customerName: r.customer_name ?? 'Customer', itemIds: Array.isArray(r.item_ids) ? r.item_ids : [], rating: r.rating, satisfaction: r.satisfaction, comment: r.comment ?? '', createdAt: r.created_at });
+const GH_REPO = (import.meta.env.VITE_GITHUB_REPO as string | undefined) || 'myapkstore/eatmateApps';
+/** Newest GitHub Release for this app: the build number comes from the tag (build-123) or the release notes (build:123); the APK is the EatMate-Client / EatMate-Admin file. */
+async function githubRelease(app: 'client' | 'admin'): Promise<Release | null> {
+  try {
+    const r = await fetch(`https://api.github.com/repos/${GH_REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) return null;
+    const j = await r.json();
+    const apk = (j.assets || []).find((a: any) => new RegExp(`^EatMate-${app}-v`, 'i').test(a.name) && /\.apk$/i.test(a.name));
+    if (!apk) return null;
+    const build = Number(/build[-:\s]*(\d+)/i.exec(`${j.tag_name} ${j.body || ''}`)?.[1]) || null;
+    const version = /-v(\d+\.\d+\.\d+)\.apk$/i.exec(apk.name)?.[1] ?? '0.0.0';
+    return { app, latestVersion: version, minVersion: '0.0.0', apkUrl: apk.browser_download_url, notes: '', forceUpdate: false, latestBuild: build, apkSha256: /^sha256:([0-9a-f]{64})$/i.exec(String(apk.digest || ''))?.[1] ?? null };
+  } catch { return null; }
+}
 const ORDER_SELECT = '*, order_items(*, order_item_costs(unit_cost)), order_costs(cogs)';   // cost tables are admin-only (RLS): customers get null
 const ok = (res: { data: any; error: { message: string } | null }): any => { if (res.error) throw new Error(res.error.message); return res.data; };
 
@@ -104,7 +118,7 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
     },
     async placeOrder(d) {
       const row = await rpc('place_order', { p_key: d.key, p_date: d.date, p_time: d.time, p_method: d.method, p_note: d.note, p_items: d.items, p_proof: d.pay ? null : (d.proofPath ?? null) });
-      if (d.pay && d.method === 'gcash') { try { await rpc('submit_gcash_payment', { p_order: (row as any).id, p_ref: d.pay.ref, p_amount: d.pay.amount, p_paid_on: d.pay.paidOn, p_path: d.pay.proofPath ?? d.proofPath ?? null }); } catch { /* the order is placed (Unpaid); the customer can send the payment again from My Orders */ } }
+      if (d.pay && d.method === 'gcash') { try { await rpc('submit_gcash_payment', { p_order: (row as any).id, p_ref: d.pay.ref, p_amount: d.pay.amount, p_paid_on: d.pay.paidOn, p_path: d.pay.proofPath ?? d.proofPath ?? null, p_wallet: d.pay.wallet ?? 'GCash' }); } catch { /* the order is placed (Unpaid); the customer can send the payment again from My Orders */ } }
       if (d.cashFor && d.method !== 'gcash') { try { await rpc('set_cash_for', { p_order: (row as any).id, p_amount: d.cashFor }); } catch { /* the order is placed; the amount is only a convenience for the rider */ } }
       const full = ok(await sb.from('orders').select(ORDER_SELECT).eq('id', (row as any).id).single());
       return mapOrder(full);
@@ -151,7 +165,7 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
       if (!x.payCashEnabled && !x.payGcashEnabled) throw new Error('Keep at least one payment option on.');
       ok(await sb.from('app_settings').update({ pay_cash_enabled: x.payCashEnabled, pay_gcash_enabled: x.payGcashEnabled, gcash_name: x.gcashName.trim(), gcash_number: x.gcashNumber.trim(), gcash_qr: x.gcashQr.trim() }).eq('id', 1));
     },
-    async submitPayment(id, x) { await rpc('submit_gcash_payment', { p_order: id, p_ref: x.ref, p_amount: x.amount, p_paid_on: x.paidOn, p_path: x.proofPath ?? null }); },
+    async submitPayment(id, x) { await rpc('submit_gcash_payment', { p_order: id, p_ref: x.ref, p_amount: x.amount, p_paid_on: x.paidOn, p_path: x.proofPath ?? null, p_wallet: x.wallet ?? 'GCash' }); },
     async rejectPayment(id, reason) { await rpc('reject_payment', { p_order: id, p_reason: reason }); },
     async setCashFor(id, amount) { await rpc('set_cash_for', { p_order: id, p_amount: amount }); },
     async saveGraphics(g) { ok(await sb.from('app_settings').update({ delivered_banner_path: g.deliveredBannerPath, chef_path: g.chefPath }).eq('id', 1)); },
@@ -166,9 +180,10 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
       return error ? null : data.signedUrl;
     },
     async latestRelease(app) {
-      const { data, error } = await sb.from('app_releases').select('*').eq('app', app).maybeSingle();
-      if (error || !data) return null;
-      return { app, latestVersion: data.latest_version, minVersion: data.min_version, apkUrl: data.apk_url, notes: data.notes, forceUpdate: data.force_update, latestBuild: data.latest_build ?? null, apkSha256: data.apk_sha256 ?? null };
+      const { data } = await sb.from('app_releases').select('*').eq('app', app).maybeSingle();
+      const db: Release | null = data ? { app, latestVersion: data.latest_version, minVersion: data.min_version, apkUrl: data.apk_url, notes: data.notes, forceUpdate: data.force_update, latestBuild: data.latest_build ?? null, apkSha256: data.apk_sha256 ?? null } : null;
+      const gh = await githubRelease(app);                       // the newest GitHub Release: works even when nobody published the update in the admin app
+      return gh && (!db || (gh.latestBuild ?? 0) > (db.latestBuild ?? 0)) ? { ...gh, minVersion: db?.minVersion ?? gh.minVersion, forceUpdate: db?.forceUpdate ?? false } : db;
     },
     async publishRelease(r) {
       ok(await sb.from('app_releases').upsert({ app: r.app, latest_version: r.latestVersion, min_version: r.minVersion, apk_url: r.apkUrl, notes: r.notes, force_update: r.forceUpdate, latest_build: r.latestBuild ?? null, apk_sha256: r.apkSha256 || null, published_at: new Date().toISOString() }));

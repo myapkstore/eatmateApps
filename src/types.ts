@@ -6,7 +6,7 @@ export type OrderStatus = 'pending' | 'ongoing' | 'preparing' | 'packing' | 'del
 export type ScheduleStatus = 'requested' | 'confirmed' | 'for_negotiation';
 export type PayMethod = 'gcash' | 'cash' | 'cod';
 /** What the customer types (or the app reads from the GCash receipt) when paying. */
-export interface GcashPayment { ref: string; amount: number; paidOn: string; proofPath?: string | null }
+export interface GcashPayment { ref: string; amount: number; paidOn: string; wallet?: string; proofPath?: string | null }
 export interface PaymentOptions { payCashEnabled: boolean; payGcashEnabled: boolean; gcashName: string; gcashNumber: string; gcashQr: string }
 export type PayStatus = 'unpaid' | 'pending_verification' | 'paid' | 'refunded';
 export type Bucket = 'menu-images' | 'user-uploads';
@@ -25,7 +25,7 @@ export interface Order {
   scheduledDate: string; scheduledTime: string; proposedDate: string | null; proposedTime: string | null;
   status: OrderStatus; scheduleStatus: ScheduleStatus; paymentMethod: PayMethod; paymentStatus: PayStatus;
   paymentProofPath: string | null; subtotal: number; deliveryFee: number; total: number; cogs: number;
-  note: string; createdAt: string; deliveredAt: string | null; cashReceived: number | null; changeGiven: number | null; cashFor: number | null; paymentRef: string | null; paymentAmount: number | null; paymentPaidOn: string | null; paymentRejectReason: string | null; items: OrderItem[]; pendingSync?: boolean;
+  note: string; createdAt: string; deliveredAt: string | null; cashReceived: number | null; changeGiven: number | null; cashFor: number | null; paymentWallet: string | null; paymentRef: string | null; paymentAmount: number | null; paymentPaidOn: string | null; paymentRejectReason: string | null; items: OrderItem[]; pendingSync?: boolean;
 }
 /** Customer rating of a delivered order (one per order). */
 export interface Feedback { orderId: string; customerId: string; customerName: string; itemIds: string[]; rating: number; satisfaction: Satisfaction; comment: string; createdAt: string }

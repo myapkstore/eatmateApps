@@ -68,7 +68,7 @@ function FeedbackSheet({ o, initial, onClose }: { o: Order; initial: number; onC
 
 export function OrderDetail({ id, onBack, onChat }: { id: string; onBack: () => void; onChat: () => void }) {
   const { snap, repo, run, toast, refresh } = useApp();
-  const o = snap.orders.find(x => x.id === id); const [busy, setBusy] = useState(false); const [pay, setPay] = useState<PayEntry>(emptyPay()); const [rate, setRate] = useState<number | null>(null);
+  const o = snap.orders.find(x => x.id === id); const [busy, setBusy] = useState(false); const [pay, setPay] = useState<PayEntry>(emptyPay()); const [payNow, setPayNow] = useState(false); const [rate, setRate] = useState<number | null>(null);
   if (!o) return <><TopBar title="Order" onBack={onBack} /><div className="scroll"><Empty icon={<ReceiptText size={40} />} text="Order not found." /></div></>;
   const idx = STATUS_FLOW.indexOf(o.status); const [sTone, sText] = SCHED[o.scheduleStatus]; const [pText, pTone] = PAYTXT[o.paymentStatus];
   const mine = snap.messages.filter(m => m.orderId === o.id).length; const fb = snap.feedback.find(f => f.orderId === o.id); const delivered = o.status === 'delivered';
@@ -121,11 +121,15 @@ export function OrderDetail({ id, onBack, onChat }: { id: string; onBack: () => 
 
         <div className="card mt-3">
           <div className="flex items-center justify-between"><b>Payment · {o.paymentMethod === 'cod' ? 'Cash on Delivery' : o.paymentMethod === 'gcash' ? 'GCash' : 'Cash'}</b><Tag tone={pTone}>{pText}</Tag></div>
-          {o.paymentMethod === 'gcash' && o.paymentStatus === 'unpaid' && o.status !== 'cancelled' && (
+          {o.paymentMethod !== 'gcash' && o.paymentStatus === 'unpaid' && o.status !== 'cancelled' && snap.settings.payGcashEnabled && !payNow && (
+            <div className="mt-3 rounded-2xl bg-blue-50 p-3 text-blue-900"><b className="text-[14px]">Want to pay now?</b><p className="mt-1 text-[12.5px]">You do not have to wait for the delivery. Pay by GCash or e-wallet now, and once the store approves it your order shows <b>Paid</b> (the rider will not collect cash).</p>
+              <button className="btn mt-3" onClick={() => setPayNow(true)}>Pay now · {peso(o.total)}</button></div>)}
+          {(o.paymentMethod === 'gcash' || payNow) && o.paymentStatus === 'unpaid' && o.status !== 'cancelled' && (
             <div className="mt-3">
               {o.paymentRejectReason && <p className="mb-3 rounded-xl bg-red-50 p-2.5 text-[13px] text-red-800"><b>The store could not verify your last payment:</b> {o.paymentRejectReason}. Please check and send it again.</p>}
               <ReceiptPayForm total={o.total} entry={pay} onChange={setPay} ownerFolder={o.customerId} />
-              <button className="btn mt-3" disabled={busy} onClick={sendPayment}>{busy ? <Loader2 className="animate-spin" size={16} /> : null} Send payment</button></div>
+              <button className="btn mt-3" disabled={busy} onClick={sendPayment}>{busy ? <Loader2 className="animate-spin" size={16} /> : null} Send payment</button>
+              {o.paymentMethod !== 'gcash' && <button className="btn-line mt-2" onClick={() => setPayNow(false)}>Cancel · pay cash on delivery instead</button>}</div>
           )}
           {o.paymentMethod === 'gcash' && o.paymentStatus === 'pending_verification' && <p className="mt-2 rounded-xl bg-amber-50 p-2.5 text-[13px] text-amber-900">Waiting for the store to verify your payment.{o.paymentRef && <> Reference <b>{o.paymentRef}</b>{o.paymentAmount != null && <> · {peso(o.paymentAmount)}</>}.</>}</p>}
           {o.paymentMethod !== 'gcash' && o.paymentStatus === 'unpaid' && o.status !== 'cancelled' && <p className="mt-2 text-[12.5px] text-[color:var(--muted)]">{o.cashFor ? <>You will hand over <b>{peso(o.cashFor)}</b>. Change to bring: <b>{peso(o.cashFor - o.total)}</b>.</> : <>Pay the rider <b>{peso(o.total)}</b> in cash when your order arrives.</>}</p>}
