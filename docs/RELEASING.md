@@ -2,14 +2,14 @@
 
 ## One-time setup
 1. **Permanent signing key** (required for phones to update in place):
-   `bash scripts/make-debug-keystore.sh` → copy the printed base64 into the GitHub secret **DEBUG_KEYSTORE_BASE64**. Back up `eatmate-debug.keystore` somewhere safe (never commit it).
-   Without it every build is signed differently and Android refuses the update ("App not installed") — users would have to uninstall first and lose local data.
+   Use the existing `eatmate-debug.keystore` included with this project as the permanent key. Encode it with `base64 -w0 eatmate-debug.keystore` (on Windows PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes('eatmate-debug.keystore'))`) and save the output as the GitHub Actions secret **DEBUG_KEYSTORE_BASE64**. Keep a secure offline backup. Do not publish the keystore file or rotate the secret.
+   The active GitHub Actions workflow now stops if this secret is missing or invalid. Never rotate this key after users install an APK signed with it.
 2. Run `supabase/migrations/0005_app_updates.sql` in Supabase.
 3. Your **currently installed** APKs were signed with a random key → uninstall them once and install the first build made with the permanent key.
 
 ## "App not installed / conflicts with an existing package"
 This means the new APK is signed with a DIFFERENT key than the app on the phone. Android never allows that, whatever the app does.
-- The GitHub build now **stops** if the secret `DEBUG_KEYSTORE_BASE64` is missing, so a build with a random key can no longer be published.
+- The active `.github/workflows/android-apks.yml` and duplicate `ci/android-apks.yml` now **stop** if `DEBUG_KEYSTORE_BASE64` is missing or invalid, so a build with a random key cannot be published.
 - Every build prints the signing fingerprint (`keytool` / `apksigner` lines in the log). It must be the SAME in every build.
 - Phones that already have an app signed with an older/random key must **uninstall it once** and install the new APK. Their account and orders are online, nothing is lost. After that, updates install over the app normally.
 - Make sure `.github/workflows/android-apks.yml` is the same as `ci/android-apks.yml` (hidden folders are easy to miss when uploading to GitHub).
