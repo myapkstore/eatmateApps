@@ -38,7 +38,7 @@ function seed(): DB {
       id: 'o-' + k + '-' + j, code: `EMB${addDays(t, -k).replaceAll('-', '')}-${String(j + 1).padStart(3, '0')}`, customerId: customer.id, customerName: customer.fullName, mobile: customer.mobile, address: customer.address,
       scheduledDate: addDays(t, -k), scheduledTime: '10:00 AM', proposedDate: null, proposedTime: null, status: k === 0 && j === 0 ? 'preparing' : k === 0 ? 'pending' : 'delivered',
       scheduleStatus: k === 0 && j > 0 ? 'requested' : 'confirmed', paymentMethod: (['gcash', 'cash', 'cod'] as const)[(n + j) % 3], paymentStatus: k === 0 ? 'unpaid' : 'paid', paymentProofPath: null,
-      subtotal: sub, deliveryFee: 30, total: sub + 30, cogs: c * qty, note: '', createdAt: new Date(Date.now() - k * 864e5).toISOString(), cashReceived: null, changeGiven: null, cashFor: null, deliveredAt: k === 0 ? null : new Date(Date.now() - k * 864e5 + 36e5).toISOString(),
+      subtotal: sub, deliveryFee: 30, total: sub + 30, cogs: c * qty, note: '', createdAt: new Date(Date.now() - k * 864e5).toISOString(), cashReceived: null, changeGiven: null, cashFor: null, paymentRef: null, paymentAmount: null, paymentPaidOn: null, paymentRejectReason: null, deliveredAt: k === 0 ? null : new Date(Date.now() - k * 864e5 + 36e5).toISOString(),
       items: [{ menuItemId: mm.id, name: mm.name, qty, unitPrice: mm.price, unitCost: c }],
     });
   }
@@ -111,8 +111,8 @@ export function createDemoRepo(): Repo {
       const sub = items.reduce((a, i) => a + i.qty * i.unitPrice, 0); const prefix = 'EMB' + dr.date.replaceAll('-', '');
       const o: Order = {
         id: 'k-' + dr.key, code: `${prefix}-${String(d.snap.orders.filter(x => x.code.startsWith(prefix)).length + 1).padStart(3, '0')}`, customerId: u.profile.id, customerName: u.profile.fullName, mobile: u.profile.mobile, address: u.profile.address,
-        scheduledDate: dr.date, scheduledTime: dr.time, proposedDate: null, proposedTime: null, status: 'pending', scheduleStatus: sched, paymentMethod: dr.method, paymentStatus: dr.proofPath ? 'pending_verification' : 'unpaid', paymentProofPath: dr.proofPath ?? null,
-        subtotal: sub, deliveryFee: d.snap.settings.deliveryFee, total: sub + d.snap.settings.deliveryFee, cogs: items.reduce((a, i) => a + i.qty * i.unitCost, 0), note: dr.note, createdAt: new Date().toISOString(), deliveredAt: null, cashReceived: null, changeGiven: null, cashFor: dr.method !== 'gcash' ? (dr.cashFor ?? null) : null, items,
+        scheduledDate: dr.date, scheduledTime: dr.time, proposedDate: null, proposedTime: null, status: 'pending', scheduleStatus: sched, paymentMethod: dr.method, paymentStatus: (dr.proofPath || dr.pay) ? 'pending_verification' : 'unpaid', paymentProofPath: dr.proofPath ?? null,
+        subtotal: sub, deliveryFee: d.snap.settings.deliveryFee, total: sub + d.snap.settings.deliveryFee, cogs: items.reduce((a, i) => a + i.qty * i.unitCost, 0), note: dr.note, createdAt: new Date().toISOString(), deliveredAt: null, cashReceived: null, changeGiven: null, cashFor: dr.method !== 'gcash' ? (dr.cashFor ?? null) : null, paymentRef: dr.pay?.ref ?? null, paymentAmount: dr.pay?.amount ?? null, paymentPaidOn: dr.pay?.paidOn ?? null, paymentRejectReason: null, items,
       };
       d.snap.orders.unshift(o); await save(); return o;
     },
@@ -182,6 +182,8 @@ export function createDemoRepo(): Repo {
     async saveBanner(b) { const d = await get(); Object.assign(d.snap.settings, { bannerPath: b.path, bannerTitle: b.title, bannerSubtitle: b.subtitle }); await save(); },
     async saveSettings(s) { const d = await get(); Object.assign(d.snap.settings, s); await save(); },
     async savePayment(x) { const d = await get(); if (!x.payCashEnabled && !x.payGcashEnabled) throw new Error('Keep at least one payment option on.'); Object.assign(d.snap.settings, x); await save(); },
+    async submitPayment(id, x) { const d = await get(); const o = find(d, id); Object.assign(o, { paymentRef: x.ref.toUpperCase(), paymentAmount: x.amount, paymentPaidOn: x.paidOn, paymentProofPath: x.proofPath ?? o.paymentProofPath, paymentStatus: 'pending_verification', paymentRejectReason: null }); await save(); },
+    async rejectPayment(id, reason) { const d = await get(); const o = find(d, id); Object.assign(o, { paymentStatus: 'unpaid', paymentRef: null, paymentAmount: null, paymentPaidOn: null, paymentRejectReason: reason || 'Payment could not be verified' }); await save(); },
     async setCashFor(id, amount) { const d = await get(); find(d, id).cashFor = amount; await save(); },
     async uploadMedia() { /* demo: the phone cache IS the storage */ },
     async mediaUrl() { return null; },

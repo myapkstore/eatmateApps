@@ -3,7 +3,7 @@ import { CalendarDays, Clock, Loader2, MapPin, Truck, MessageCircle, ReceiptText
 import { useApp } from '../data/store';
 import { commitMedia } from '../lib/media';
 import { longDate, peso, prettyDate, clock } from '../lib/format';
-import { PayAccountView } from '../ui/PayAccount';
+import { ReceiptPayForm, emptyPay, payEntryError, toGcashPayment, type PayEntry } from '../ui/ReceiptPay';
 import { Empty, Field, ImagePicker, Pill, Sheet, StoredImage, Tag, TopBar } from '../ui/kit';
 import { DeliveredBanner, SAT, Stars, ratingWord } from '../ui/blocks';
 import { OrderTracker, STATUS_FLOW, STATUS_LABEL, StatusStage } from '../ui/Anim';
@@ -67,16 +67,17 @@ function FeedbackSheet({ o, initial, onClose }: { o: Order; initial: number; onC
 }
 
 export function OrderDetail({ id, onBack, onChat }: { id: string; onBack: () => void; onChat: () => void }) {
-  const { snap, repo, run, toast } = useApp();
-  const o = snap.orders.find(x => x.id === id); const [busy, setBusy] = useState(false); const [proof, setProof] = useState<string | null>(null); const [rate, setRate] = useState<number | null>(null);
+  const { snap, repo, run, toast, refresh } = useApp();
+  const o = snap.orders.find(x => x.id === id); const [busy, setBusy] = useState(false); const [pay, setPay] = useState<PayEntry>(emptyPay()); const [rate, setRate] = useState<number | null>(null);
   if (!o) return <><TopBar title="Order" onBack={onBack} /><div className="scroll"><Empty icon={<ReceiptText size={40} />} text="Order not found." /></div></>;
   const idx = STATUS_FLOW.indexOf(o.status); const [sTone, sText] = SCHED[o.scheduleStatus]; const [pText, pTone] = PAYTXT[o.paymentStatus];
   const mine = snap.messages.filter(m => m.orderId === o.id).length; const fb = snap.feedback.find(f => f.orderId === o.id); const delivered = o.status === 'delivered';
 
-  async function sendProof(path: string | null) {
-    setProof(path); if (!path) return; setBusy(true);
-    try { await commitMedia(repo, 'user-uploads', path); await repo.attachProof(o!.id, path); toast('Screenshot sent. The store will verify your payment.', 'ok'); setProof(null); }
-    catch (e) { toast(e instanceof Error ? e.message : 'Upload failed', 'err'); } finally { setBusy(false); }
+  async function sendPayment() {
+    const bad = payEntryError(pay, o!.total); if (bad) return toast(bad, 'err');
+    setBusy(true);
+    try { if (pay.proof) await commitMedia(repo, 'user-uploads', pay.proof); await repo.submitPayment(o!.id, toGcashPayment(pay)); await refresh(); setPay(emptyPay()); toast('Payment sent. The store will verify it.', 'ok'); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Could not send the payment', 'err'); } finally { setBusy(false); }
   }
 
   return (
@@ -121,9 +122,12 @@ export function OrderDetail({ id, onBack, onChat }: { id: string; onBack: () => 
         <div className="card mt-3">
           <div className="flex items-center justify-between"><b>Payment · {o.paymentMethod === 'cod' ? 'Cash on Delivery' : o.paymentMethod === 'gcash' ? 'GCash' : 'Cash'}</b><Tag tone={pTone}>{pText}</Tag></div>
           {o.paymentMethod === 'gcash' && o.paymentStatus === 'unpaid' && o.status !== 'cancelled' && (
-            <div className="mt-3"><PayAccountView amount={o.total} />
-              <p className="mb-2 mt-3 text-[12.5px] text-[color:var(--muted)]">After you pay, attach your screenshot.</p>{busy ? <Loader2 className="animate-spin text-gold" /> : <ImagePicker bucket="user-uploads" ownerFolder={o.customerId} value={proof} onChange={sendProof} label="Attach screenshot" />}</div>
+            <div className="mt-3">
+              {o.paymentRejectReason && <p className="mb-3 rounded-xl bg-red-50 p-2.5 text-[13px] text-red-800"><b>The store could not verify your last payment:</b> {o.paymentRejectReason}. Please check and send it again.</p>}
+              <ReceiptPayForm total={o.total} entry={pay} onChange={setPay} ownerFolder={o.customerId} />
+              <button className="btn mt-3" disabled={busy} onClick={sendPayment}>{busy ? <Loader2 className="animate-spin" size={16} /> : null} Send payment</button></div>
           )}
+          {o.paymentMethod === 'gcash' && o.paymentStatus === 'pending_verification' && <p className="mt-2 rounded-xl bg-amber-50 p-2.5 text-[13px] text-amber-900">Waiting for the store to verify your payment.{o.paymentRef && <> Reference <b>{o.paymentRef}</b>{o.paymentAmount != null && <> · {peso(o.paymentAmount)}</>}.</>}</p>}
           {o.paymentMethod !== 'gcash' && o.paymentStatus === 'unpaid' && o.status !== 'cancelled' && <p className="mt-2 text-[12.5px] text-[color:var(--muted)]">{o.cashFor ? <>You will hand over <b>{peso(o.cashFor)}</b>. Change to bring: <b>{peso(o.cashFor - o.total)}</b>.</> : <>Pay the rider <b>{peso(o.total)}</b> in cash when your order arrives.</>}</p>}
         </div>
 

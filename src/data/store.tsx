@@ -140,7 +140,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const submitOrder: Ctx['submitOrder'] = useCallback(async (d, summary, total) => {
     try {
-      if (d.proofPath) await commitMedia(repo, 'user-uploads', d.proofPath);
+      const proof = d.pay?.proofPath ?? d.proofPath; if (proof) await commitMedia(repo, 'user-uploads', proof);
       const o = await repo.placeOrder(d); await refresh(); return o;
     } catch (e) {
       if (!isNetwork(e)) throw e;

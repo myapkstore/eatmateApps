@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Loader2, Smartphone, Trash2, Banknote } from 'lucide-react';
 import { useApp } from '../data/store';
 import { addDays, errMsg, iso, longDate, peso, todayISO, uid } from '../lib/format';
-import { PayAccountView } from '../ui/PayAccount';
-import { Calendar, Field, ImagePicker, Stepper, StoredImage, TimeChips, TopBar } from '../ui/kit';
+import { ReceiptPayForm, emptyPay, payEntryActive, payEntryError, toGcashPayment, type PayEntry } from '../ui/ReceiptPay';
+import { Calendar, Field, Stepper, StoredImage, TimeChips, TopBar } from '../ui/kit';
 import type { DayInfo, Order, PayMethod } from '../types';
 import type { Cart } from './Home';
 import { useBackClose } from '../lib/backStack';
@@ -35,7 +35,7 @@ export function Checkout({ cart, setCart, onClose, onPlaced }: { cart: Cart; set
   const [month, setMonth] = useState(new Date(date + 'T12:00:00'));
   const [days, setDays] = useState<Map<string, DayInfo>>(new Map());
   const canCash = snap.settings.payCashEnabled, canGcash = snap.settings.payGcashEnabled;
-  const [method, setMethod] = useState<PayMethod>(canCash ? 'cod' : 'gcash'); const [cashFor, setCashFor] = useState<number | null>(null); const [proof, setProof] = useState<string | null>(null); const [note, setNote] = useState('');
+  const [method, setMethod] = useState<PayMethod>(canCash ? 'cod' : 'gcash'); const [cashFor, setCashFor] = useState<number | null>(null); const [pay, setPay] = useState<PayEntry>(emptyPay()); const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (method === 'gcash' && !canGcash) setMethod('cod'); else if (method !== 'gcash' && !canCash) setMethod('gcash'); }, [canCash, canGcash, method]);   // the store may switch an option off while you shop
   useBackClose(true, onClose);                 // Back on the cart step closes checkout
@@ -51,12 +51,14 @@ export function Checkout({ cart, setCart, onClose, onPlaced }: { cart: Cart; set
   const unavailable = lines.filter(m => !m.available);
   const profileOk = !!profile && profile.fullName && profile.mobile && profile.address;
   const cashBad = method !== 'gcash' && cashFor != null && cashFor < total;
-  const valid = useMemo(() => lines.length > 0 && unavailable.length === 0 && date >= todayISO() && !cashBad, [lines.length, unavailable.length, date, cashBad]);
+  const payBad = method === 'gcash' && payEntryActive(pay) ? payEntryError(pay, total) : null;   // the payment details are optional (pay later from My Orders), but if you start, they must be right
+  const valid = useMemo(() => lines.length > 0 && unavailable.length === 0 && date >= todayISO() && !cashBad && !payBad, [lines.length, unavailable.length, date, cashBad, payBad]);
 
   async function place() {
     if (busy || !valid) return; setBusy(true);
     try {
-      const o = await submitOrder({ key: key.current, date, time, method, cashFor: method !== 'gcash' && cashFor && cashFor > total ? cashFor : null, note: note.trim(), proofPath: method === 'gcash' ? proof : null, items: lines.map(m => ({ id: m.id, qty: cart[m.id] })) }, lines.map(m => `${m.name} × ${cart[m.id]}`).join(', '), total);
+      const o = await submitOrder({ key: key.current, date, time, method, cashFor: method !== 'gcash' && cashFor && cashFor > total ? cashFor : null, note: note.trim(), pay: method === 'gcash' && payEntryActive(pay) ? toGcashPayment(pay) : null, proofPath: null, items: lines.map(m => ({ id: m.id, qty: cart[m.id] })) }, lines.map(m => `${m.name} × ${cart[m.id]}`).join(', '), total);
+      if (o && method === 'gcash' && payEntryActive(pay) && o.paymentStatus !== 'pending_verification') toast('Order placed, but the payment details were not accepted (for example the reference was already used). Open My Orders to send them again.', 'info');
       setCart({}); onPlaced(o);
     } catch (e) { toast(errMsg(e), 'err'); } finally { setBusy(false); }
   }
@@ -120,11 +122,7 @@ export function Checkout({ cart, setCart, onClose, onPlaced }: { cart: Cart; set
             {canGcash && <button type="button" role="tab" aria-selected={method === 'gcash'} onClick={() => setMethod('gcash')} className={'flex items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-extrabold ' + (method === 'gcash' ? 'bg-white shadow ring-2 ring-gold/40' : 'text-[color:var(--muted)]')}><Smartphone size={18} /> GCash</button>}
           </div>
           {method !== 'gcash' && <CashPanel total={total} value={cashFor} onChange={setCashFor} />}
-          {method === 'gcash' && (<>
-            <PayAccountView amount={total} />
-            <div className="card mt-3"><b>Attach your payment screenshot</b><p className="mt-1 text-[12.5px] text-[color:var(--muted)]">After you pay, attach the GCash screenshot (you can also do this later from My Orders).</p>
-              <div className="mt-3"><ImagePicker bucket="user-uploads" ownerFolder={profile?.id} value={proof} onChange={setProof} label="Attach screenshot" /></div></div>
-          </>)}
+          {method === 'gcash' && <ReceiptPayForm total={total} entry={pay} onChange={setPay} ownerFolder={profile?.id} />}
           <div className="card mt-4 text-[14px]">
             <div className="flex justify-between"><span>Subtotal</span><b>{peso(sub)}</b></div><div className="mt-1 flex justify-between"><span>Delivery fee</span><b>{peso(fee)}</b></div>
             <div className="mt-2 flex justify-between border-t pt-2 text-[17px]"><b>Total</b><b>{peso(total)}</b></div>

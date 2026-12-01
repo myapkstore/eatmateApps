@@ -5,6 +5,8 @@ export type Role = 'client' | 'admin';
 export type OrderStatus = 'pending' | 'ongoing' | 'preparing' | 'packing' | 'delivery' | 'delivered' | 'cancelled';
 export type ScheduleStatus = 'requested' | 'confirmed' | 'for_negotiation';
 export type PayMethod = 'gcash' | 'cash' | 'cod';
+/** What the customer types (or the app reads from the GCash receipt) when paying. */
+export interface GcashPayment { ref: string; amount: number; paidOn: string; proofPath?: string | null }
 export interface PaymentOptions { payCashEnabled: boolean; payGcashEnabled: boolean; gcashName: string; gcashNumber: string; gcashQr: string }
 export type PayStatus = 'unpaid' | 'pending_verification' | 'paid' | 'refunded';
 export type Bucket = 'menu-images' | 'user-uploads';
@@ -23,7 +25,7 @@ export interface Order {
   scheduledDate: string; scheduledTime: string; proposedDate: string | null; proposedTime: string | null;
   status: OrderStatus; scheduleStatus: ScheduleStatus; paymentMethod: PayMethod; paymentStatus: PayStatus;
   paymentProofPath: string | null; subtotal: number; deliveryFee: number; total: number; cogs: number;
-  note: string; createdAt: string; deliveredAt: string | null; cashReceived: number | null; changeGiven: number | null; cashFor: number | null; items: OrderItem[]; pendingSync?: boolean;
+  note: string; createdAt: string; deliveredAt: string | null; cashReceived: number | null; changeGiven: number | null; cashFor: number | null; paymentRef: string | null; paymentAmount: number | null; paymentPaidOn: string | null; paymentRejectReason: string | null; items: OrderItem[]; pendingSync?: boolean;
 }
 /** Customer rating of a delivered order (one per order). */
 export interface Feedback { orderId: string; customerId: string; customerName: string; itemIds: string[]; rating: number; satisfaction: Satisfaction; comment: string; createdAt: string }
@@ -35,7 +37,7 @@ export interface Snapshot {
   orders: Order[]; customers: Profile[]; messages: Message[]; settings: Settings; feedback: Feedback[];
 }
 export interface Release { app: 'client' | 'admin'; latestVersion: string; minVersion: string; apkUrl: string; notes: string; forceUpdate: boolean; latestBuild?: number | null; apkSha256?: string | null }
-export interface OrderDraft { key: string; date: string; time: string; method: PayMethod; cashFor?: number | null; note: string; items: { id: string; qty: number }[]; proofPath?: string | null }
+export interface OrderDraft { key: string; date: string; time: string; method: PayMethod; cashFor?: number | null; pay?: GcashPayment | null; note: string; items: { id: string; qty: number }[]; proofPath?: string | null }
 
 export interface Repo {
   mode: 'supabase' | 'demo';
@@ -58,6 +60,10 @@ export interface Repo {
   attachProof(id: string, path: string): Promise<void>;
   /** Customer (cash on delivery): how much they will hand over, so the rider brings change. null clears it. */
   setCashFor(id: string, amount: number | null): Promise<void>;
+  /** Customer (GCash): reference number, amount and date of the payment (+ screenshot). Waits for the admin to approve. */
+  submitPayment(id: string, p: GcashPayment): Promise<void>;
+  /** Admin: the GCash payment could not be verified; the order goes back to Unpaid. */
+  rejectPayment(id: string, reason: string): Promise<void>;
   proposeReschedule(id: string, date: string, time: string): Promise<void>;
   respondReschedule(id: string, accept: boolean): Promise<void>;
   confirmSchedule(id: string): Promise<void>;
