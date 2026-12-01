@@ -19,13 +19,13 @@ async function isNewer(r: Release) {
 }
 
 const backdrop: CSSProperties = {
-  background: 'radial-gradient(ellipse at 50% 0%, rgba(20,125,255,.34), transparent 48%), rgba(1,8,30,.88)',
+  background: 'radial-gradient(ellipse at 50% 0%, rgba(242,107,29,.28), transparent 48%), rgba(18,8,3,.90)',
   backdropFilter: 'blur(10px)',
 };
 const panel: CSSProperties = {
-  background: 'linear-gradient(145deg, #0757C9 0%, #073B9E 48%, #061E68 100%)',
-  border: '1px solid rgba(75,220,255,.8)',
-  boxShadow: '0 0 0 1px rgba(35,170,255,.2), 0 18px 60px rgba(0,80,255,.38), inset 0 1px 0 rgba(255,255,255,.28)',
+  background: 'linear-gradient(145deg, #6B2F10 0%, #4B260F 48%, #241006 100%)',
+  border: '1px solid rgba(255,164,72,.78)',
+  boxShadow: '0 0 0 1px rgba(255,145,45,.18), 0 18px 60px rgba(105,42,8,.42), inset 0 1px 0 rgba(255,255,255,.24)',
 };
 
 export function UpdateGate({ children }: { children: ReactNode }) {
@@ -34,7 +34,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
   const [pct, setPct] = useState<number | null>(null);
   const [note, setNote] = useState('');
   const [latest, setLatest] = useState(false);
-  const [handoff, setHandoff] = useState(false);
+  const [updateSuccess, setUpdateSuccess] = useState(false);
   const manual = useRef(false);
 
   useEffect(() => {
@@ -48,8 +48,28 @@ export function UpdateGate({ children }: { children: ReactNode }) {
       if (r && await isNewer(r)) { setRel(r); setHidden(false); setLatest(false); if (wasManual) store.set('upd-skip', ''); }
       else { setRel(null); if (wasManual) setLatest(true); }
     };
+    const checkPendingUpdate = async () => {
+      const raw = store.get('upd-pending-build');
+      if (!raw) return;
+      const target = Number(raw);
+      const installed = await installedBuild();
+      if (installed != null && target > 0 && installed >= target) {
+        store.set('upd-pending-build', '');
+        if (alive) setUpdateSuccess(true);
+      } else if (alive) {
+        // Returning to the old app means the Android installer was cancelled or rejected.
+        store.set('upd-pending-build', '');
+        setHidden(false);
+        setNote('Update was not installed. Please try again.');
+      }
+    };
+    void checkPendingUpdate();
     void check();
-    const onVis = () => { if (document.visibilityState === 'visible' && Date.now() - Number(store.get('upd-last') || 0) > RECHECK_MS) void check(); };
+    const onVis = () => {
+      if (document.visibilityState !== 'visible') return;
+      void checkPendingUpdate();
+      if (Date.now() - Number(store.get('upd-last') || 0) > RECHECK_MS) void check();
+    };
     const onManual = () => { manual.current = true; setNote(''); setLatest(false); void check(); };
     document.addEventListener('visibilitychange', onVis); window.addEventListener('eatmate-check-update', onManual);
     return () => { alive = false; document.removeEventListener('visibilitychange', onVis); window.removeEventListener('eatmate-check-update', onManual); };
@@ -60,12 +80,20 @@ export function UpdateGate({ children }: { children: ReactNode }) {
 
   async function update() {
     if (!rel || pct !== null) return;
-    setNote(''); setHandoff(false); setPct(0);
+    setNote(''); setPct(0);
     try {
       const r = await downloadAndInstall(rel.apkUrl, p => setPct(Math.max(0, Math.min(100, Math.round(p)))), rel.apkSha256);
-      if (r === 'needs-permission') setNote('Enable “Allow from this source” for EatMate, return here, then tap Update Now again.');
-      else if (isAndroidApp()) { setHandoff(true); setNote('The Android installer is ready. Review the update and tap Install to finish.'); }
-    } catch (e) { setNote(e instanceof Error ? e.message : 'Could not download the update. Check your internet and try again.'); }
+      if (r === 'needs-permission') {
+        setNote('Enable “Allow from this source” for EatMate, return here, then tap Update Now again.');
+      } else if (isAndroidApp()) {
+        if (rel.latestBuild != null) store.set('upd-pending-build', String(rel.latestBuild));
+        setPct(100);
+        setHidden(true); // Android's installer is now in front; no extra in-app OK screen.
+      }
+    } catch (e) {
+      store.set('upd-pending-build', '');
+      setNote(e instanceof Error ? e.message : 'Could not download the update. Check your internet and try again.');
+    }
     setPct(null);
   }
 
@@ -78,51 +106,54 @@ export function UpdateGate({ children }: { children: ReactNode }) {
         <div className="fixed inset-0 z-[60] grid place-items-center p-5" style={backdrop} role="alertdialog" aria-modal="true" aria-label="System update available">
           <div className="relative w-full max-w-[390px] overflow-hidden rounded-[30px] px-6 pb-6 pt-7 text-center text-white" style={panel}>
             {!forced && <button aria-label="Close update notice" onClick={close} className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white/90"><X size={22}/></button>}
-            <div className="relative mx-auto grid h-[88px] w-[88px] place-items-center rounded-full border-2 border-cyan-300/70 bg-blue-400/20 shadow-[0_0_30px_rgba(0,210,255,.55)]">
-              <RefreshCw size={46} strokeWidth={2.8} className="text-cyan-100" />
+            <div className="relative mx-auto grid h-[88px] w-[88px] place-items-center rounded-full border-2 border-orange-300/80 bg-orange-400/20 shadow-[0_0_30px_rgba(255,132,35,.45)]">
+              <RefreshCw size={46} strokeWidth={2.8} className="text-orange-100" />
               <span className="absolute -right-1 top-0 grid h-7 w-7 place-items-center rounded-full border-2 border-white bg-red-600 text-sm font-black">1</span>
             </div>
             <h2 className="mt-4 text-[23px] font-extrabold leading-tight tracking-tight">New System Update Available</h2>
-            <p className="mx-auto mt-2 max-w-[310px] text-[14px] leading-relaxed text-blue-50/95">A newer version of {APP_NAME} is available. For the best experience, please update now.</p>
-            <div className="mt-5 grid grid-cols-[1fr_1px_1fr] items-center rounded-2xl border border-cyan-300/70 bg-blue-950/35 px-3 py-4">
-              <div><small className="block text-[11px] text-blue-100">Current Version</small><strong className="mt-1 block text-[21px] font-extrabold">v{APP_VERSION}</strong></div>
-              <span className="h-11 bg-cyan-200/60"/>
-              <div><small className="block text-[11px] text-blue-100">Latest Version</small><strong className="mt-1 block text-[21px] font-extrabold text-yellow-300">v{version}</strong></div>
+            <p className="mx-auto mt-2 max-w-[310px] text-[14px] leading-relaxed text-orange-50/95">A newer version of {APP_NAME} is available. For the best experience, please update now.</p>
+            <div className="mt-5 grid grid-cols-[1fr_1px_1fr] items-center rounded-2xl border border-orange-300/70 bg-[#2A1208]/70 px-3 py-4">
+              <div><small className="block text-[11px] text-orange-100">Current Version</small><strong className="mt-1 block text-[21px] font-extrabold">v{APP_VERSION}</strong></div>
+              <span className="h-11 bg-orange-200/60"/>
+              <div><small className="block text-[11px] text-orange-100">Latest Version</small><strong className="mt-1 block text-[21px] font-extrabold text-yellow-300">v{version}</strong></div>
             </div>
-            {rel.notes && <p className="mt-3 max-h-20 overflow-y-auto whitespace-pre-line text-left text-[12px] text-blue-100/90">{rel.notes}</p>}
+            {rel.notes && <p className="mt-3 max-h-20 overflow-y-auto whitespace-pre-line text-left text-[12px] text-orange-100/90">{rel.notes}</p>}
             {pct !== null ? (
-              <div className="mt-5 rounded-2xl border border-cyan-300/40 bg-blue-950/40 p-4">
-                <Loader2 size={42} className="mx-auto animate-spin text-cyan-200"/>
+              <div className="mt-5 rounded-2xl border border-orange-300/40 bg-[#241006]/75 p-4">
+                <Loader2 size={42} className="mx-auto animate-spin text-orange-200"/>
                 <h3 className="mt-2 text-lg font-extrabold">Updating {APP_NAME}…</h3>
-                <p className="mt-1 text-xs text-blue-100/85">Please do not close the app.</p>
-                <div className="mt-4 h-3 overflow-hidden rounded-full border border-cyan-200/60 bg-blue-950"><div className="h-full rounded-full bg-gradient-to-r from-cyan-300 to-blue-400 transition-all duration-300" style={{ width: `${pct}%` }}/></div>
-                <strong className="mt-2 block text-xl tabular-nums text-cyan-100">{pct}%</strong>
-                <p className="mt-1 text-xs text-blue-100/80">Downloading and preparing update…</p>
-              </div>
-            ) : handoff ? (
-              <div className="mt-5 rounded-2xl border border-cyan-300/50 bg-blue-950/40 p-4">
-                <CheckCircle2 size={52} className="mx-auto text-emerald-300"/>
-                <h3 className="mt-2 text-lg font-extrabold">Update Ready to Install</h3>
-                <p className="mt-1 text-xs text-blue-100/85">Android will ask you to confirm installation. Tap Install in the system prompt.</p>
-                <button className="mt-4 w-full rounded-full border border-cyan-200 bg-gradient-to-r from-cyan-400 to-blue-500 px-5 py-3 font-extrabold text-white shadow-lg" onClick={() => setHidden(true)}>OK</button>
+                <p className="mt-1 text-xs text-orange-100/85">Please do not close the app.</p>
+                <div className="mt-4 h-3 overflow-hidden rounded-full border border-orange-200/60 bg-[#1C0B04]"><div className="h-full rounded-full bg-gradient-to-r from-orange-400 via-orange-500 to-amber-300 transition-all duration-300" style={{ width: `${pct}%` }}/></div>
+                <strong className="mt-2 block text-xl tabular-nums text-orange-100">{pct}%</strong>
+                <p className="mt-1 text-xs text-orange-100/80">{pct >= 100 ? 'Download complete. Opening Android installer…' : 'Downloading update…'}</p>
               </div>
             ) : (
-              <button className="mt-5 flex w-full items-center justify-center gap-3 rounded-full border border-cyan-200 bg-gradient-to-r from-cyan-400 via-blue-500 to-blue-600 px-5 py-4 text-[18px] font-extrabold text-white shadow-[0_7px_25px_rgba(0,210,255,.35)] active:scale-[.98]" onClick={() => void update()}><Download size={25}/> Update Now</button>
+              <button className="mt-5 flex w-full items-center justify-center gap-3 rounded-full border border-orange-200 bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 px-5 py-4 text-[18px] font-extrabold text-white shadow-[0_7px_25px_rgba(242,107,29,.35)] active:scale-[.98]" onClick={() => void update()}><Download size={25}/> Update Now</button>
             )}
             {note && <p className="mt-3 rounded-xl bg-white/10 p-3 text-[12px] font-semibold text-yellow-100">{note}</p>}
-            {pct === null && !handoff && !note && <p className="mt-3 text-[11px] text-blue-100/70">{isAndroidApp() ? 'Download securely, then confirm Install in Android.' : 'Open the downloaded APK and tap Install.'}</p>}
+            {pct === null && !note && <p className="mt-3 text-[11px] text-orange-100/70">{isAndroidApp() ? 'Download securely, then Android will open its installer.' : 'Open the downloaded APK and tap Install.'}</p>}
             {forced && <p className="mt-3 text-[11px] font-bold text-yellow-200">This update is required to continue.</p>}
-            {!forced && pct === null && !handoff && <button className="mt-3 text-[13px] font-semibold text-white/65 underline underline-offset-4" onClick={() => { store.set('upd-skip', `${rel.latestVersion}:${rel.latestBuild ?? ''}:${new Date().toISOString().slice(0, 10)}`); setHidden(true); }}>Later</button>}
+            {!forced && pct === null && <button className="mt-3 text-[13px] font-semibold text-white/65 underline underline-offset-4" onClick={() => { store.set('upd-skip', `${rel.latestVersion}:${rel.latestBuild ?? ''}:${new Date().toISOString().slice(0, 10)}`); setHidden(true); }}>Later</button>}
+          </div>
+        </div>
+      )}
+      {updateSuccess && (
+        <div className="fixed inset-0 z-[70] grid place-items-center bg-[#120803]/80 p-6" role="alertdialog" aria-modal="true" aria-label="Update successful">
+          <div className="w-full max-w-[340px] rounded-[28px] border border-orange-200 bg-gradient-to-br from-[#6B2F10] via-[#4B260F] to-[#241006] p-6 text-center text-white shadow-2xl">
+            <CheckCircle2 size={58} className="mx-auto text-emerald-300" />
+            <h2 className="mt-3 text-xl font-extrabold">System Update Successful!</h2>
+            <p className="mt-2 text-sm text-orange-100">You are now using {APP_NAME} v{APP_VERSION}.</p>
+            <button className="mt-5 w-full rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-3 font-bold" onClick={() => setUpdateSuccess(false)}>OK</button>
           </div>
         </div>
       )}
       {(latest || (note && !rel)) && (
-        <div className="fixed inset-0 z-[60] grid place-items-center bg-black/65 p-6" onClick={() => { setLatest(false); setNote(''); }}>
-          <div className="pop w-full max-w-[310px] rounded-3xl border border-cyan-200 bg-gradient-to-br from-blue-700 to-blue-950 p-6 text-center text-white shadow-2xl" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[60] grid place-items-center bg-[#120803]/80 p-6" onClick={() => { setLatest(false); setNote(''); }}>
+          <div className="pop w-full max-w-[310px] rounded-3xl border border-orange-200 bg-gradient-to-br from-[#6B2F10] via-[#4B260F] to-[#241006] p-6 text-center text-white shadow-2xl" onClick={e => e.stopPropagation()}>
             <CheckCircle2 size={48} className="mx-auto text-emerald-300" />
             <p className="mt-3 text-lg font-extrabold">{note || 'You are up to date!'}</p>
-            {!note && <p className="mt-1 text-sm text-blue-100">{APP_NAME} v{APP_VERSION}</p>}
-            <button className="mt-5 w-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 px-5 py-3 font-bold" onClick={() => { setLatest(false); setNote(''); }}>OK</button>
+            {!note && <p className="mt-1 text-sm text-orange-100">{APP_NAME} v{APP_VERSION}</p>}
+            <button className="mt-5 w-full rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-3 font-bold" onClick={() => { setLatest(false); setNote(''); }}>OK</button>
           </div>
         </div>
       )}

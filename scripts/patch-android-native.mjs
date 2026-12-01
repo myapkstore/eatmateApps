@@ -89,12 +89,22 @@ public class ApkInstallerPlugin extends Plugin {
                         out.delete();
                         throw new Exception("the file does not match its checksum - not installed");
                     }
-                    Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", out);
-                    Intent i = new Intent(Intent.ACTION_VIEW);
+                    final Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", out);
+                    final Intent i = new Intent(Intent.ACTION_VIEW);
                     i.setDataAndType(uri, "application/vnd.android.package-archive");
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                    ctx.startActivity(i);
-                    call.resolve();
+                    // Launch the system installer on Android's UI thread only after download
+                    // and optional SHA-256 verification have completed.
+                    getActivity().runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            try {
+                                getActivity().startActivity(i);
+                                call.resolve();
+                            } catch (Exception launchError) {
+                                call.reject("Could not open Android installer: " + launchError.getMessage());
+                            }
+                        }
+                    });
                 } catch (Exception e) {
                     call.reject("Download failed: " + e.getMessage());
                 }
@@ -120,6 +130,7 @@ public class ApkInstallerPlugin extends Plugin {
     private void download(String link, File out) throws Exception {
         String current = link;
         HttpURLConnection c = null;
+        boolean connected = false;
         for (int n = 0; n < 6; n++) {                       // GitHub release links redirect to another host
             c = (HttpURLConnection) new URL(current).openConnection();
             c.setInstanceFollowRedirects(false);
@@ -134,8 +145,10 @@ public class ApkInstallerPlugin extends Plugin {
                 continue;
             }
             if (code != 200) throw new Exception("HTTP " + code);
+            connected = true;
             break;
         }
+        if (!connected || c == null) throw new Exception("too many download redirects");
         long total = c.getContentLengthLong();
         InputStream in = c.getInputStream();
         FileOutputStream o = new FileOutputStream(out);
