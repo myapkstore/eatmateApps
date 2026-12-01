@@ -23,4 +23,4 @@ No Google Drive, no copying APK files.
 ## Safety
 - Android only installs an update signed with the SAME key as the installed app (keep `DEBUG_KEYSTORE_BASE64` permanent).
 - The database only accepts APK links of the form `https://github.com/<owner>/<repo>/releases/download/.../*.apk`.
-- The in-app native installer is currently disabled; updates open the GitHub APK download in the browser. The browser/Android package installer handles installation. The SHA-256 value is published for release integrity metadata but is not currently verified by the browser-download path.
+- The phone verifies the SHA-256 checksum (when published) before opening the installer.
