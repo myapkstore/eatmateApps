@@ -86,3 +86,9 @@ Inspect the existing repository first. Preserve completed screens and approved v
 - New files: `src/ui/PayAccount.tsx`, `src/admin/PaymentOptions.tsx`, `src/lib/qrph.ts` (QR Ph / CRC check), `src/lib/qr.ts` (decode + redraw + save QR). New deps: `jsqr`, `@capacitor/filesystem`.
 - Database: run `supabase/migrations/0014_payment_options.sql` ONCE on the existing project (also appended to setup_all.sql). It adds settings columns, `orders.cash_for`, `set_cash_for()`, a trigger that refuses a payment method the store switched off, and the new fields in `public_settings`.
 - The old "GCash number" field moved from System Settings to Payment options.
+
+## Revision 6 — GCash payment with receipt scanner, reference, amount, date + admin approval (same as Paluwagan)
+- Client GCash tab (Checkout and My Orders): 1) store GCash name/number/QR, 2) **Take photo / Choose** a GCash receipt: the app reads it on the phone (OCR, `src/lib/ocr.ts`, `src/lib/receipt.ts`) and fills **Amount, Reference number, Date paid**, 3) the customer checks them. The screenshot is also saved so the admin can compare. Details are optional at checkout (pay later from My Orders) but must be valid once started.
+- Admin order detail: shows Reference / Amount / Date + the screenshot, with **Approve payment** (sets Paid) and **Reject** (reason; the customer sees it and can send again).
+- Database: run `supabase/migrations/0015_gcash_reference.sql` ONCE after 0014. Adds `orders.payment_ref/payment_amount/payment_paid_on/payment_reject_reason`, a UNIQUE reference (one GCash reference pays only one order), `submit_gcash_payment()` and `reject_payment()` (admin only).
+- OCR engine files are added to the Client app by `scripts/copy-ocr-assets.mjs dist-client` (CI step "Add the receipt-reading engine"). If missing, the form still works by typing the details.
