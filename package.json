@@ -8,7 +8,7 @@
     "dev:client": "vite --host 0.0.0.0 --mode client",
     "dev:admin": "vite --host 0.0.0.0 --port 5174 --mode admin",
     "typecheck": "tsc --noEmit",
-    "build:client": "tsc --noEmit && vite build --mode client",
+    "build:client": "tsc --noEmit && vite build --mode client && node scripts/copy-ocr-assets.mjs dist-client",
     "build:admin": "tsc --noEmit && vite build --mode admin",
     "android:client": "npm run build:client && node scripts/use-capacitor-config.mjs client && cap sync android",
     "android:admin": "npm run build:admin && node scripts/use-capacitor-config.mjs admin && cap sync android",
