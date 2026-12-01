@@ -27,3 +27,8 @@ No Google Drive, no copying APK files.
 
 ## Installer handoff fix
 The native updater now launches Android's `ACTION_INSTALL_PACKAGE` intent from the Activity's main thread and grants the installer read access to the verified APK URI (including ClipData). The app still cannot bypass Android's final Install confirmation on ordinary consumer devices. After download reaches 100%, Android's system installer should open automatically; the user taps **Install** there.
+
+## Installer behavior and package conflicts
+- Tapping **Update Now** starts the in-app download immediately and shows the progress bar. At 100%, EatMate opens Android's package installer automatically; there is no extra EatMate confirmation screen.
+- Android still requires the user to approve **Install**. Ordinary Android apps cannot silently replace themselves. After Android completes the install and EatMate is opened again, the app detects the higher installed versionCode and displays **System Update Successful**. If the user cancels Android's installer, the update screen returns.
+- If Android says **App not installed as package conflicts with an existing package**, the downloaded APK is signed with a different certificate from the installed app. This cannot be repaired by the update UI. Set GitHub Actions secret `DEBUG_KEYSTORE_BASE64` to the base64 contents of the exact keystore that signed the currently installed APK. The workflows now fail rather than publishing an APK with a different/temporary signing key. If the old signing key is lost, the one-time recovery is uninstalling the old app and installing a build signed with the new permanent key (local app data may be removed; server-backed account data remains online).
