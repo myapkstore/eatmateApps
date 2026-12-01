@@ -209,6 +209,11 @@ if (existsSync(manifest)) {
   // NOTE: REQUEST_INSTALL_PACKAGES is deliberately NOT added (and is removed if present). Apps that can install other APKs are flagged
   // "Harmful app blocked" by Google Play Protect when sideloaded. Updates now open the APK download link in the browser instead.
   if (m.includes('REQUEST_INSTALL_PACKAGES')) { m = m.replace(/\s*<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"\s*\/>/g, ''); console.log('[native] removed REQUEST_INSTALL_PACKAGES'); }
+  // Live QR reader (getUserMedia) needs the CAMERA permission; Capacitor's WebView asks the user the first time. Not required: phones without a camera still install.
+  if (!m.includes('android.permission.CAMERA')) {
+    m = m.replace('<application', '<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application');
+    console.log('[native] added CAMERA permission (QR reader)');
+  }
   if (!m.includes('.fileprovider')) {
     m = m.replace('</application>', `        <provider android:name="androidx.core.content.FileProvider" android:authorities="\${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
