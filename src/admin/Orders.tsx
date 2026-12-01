@@ -4,7 +4,9 @@ import { useApp } from '../data/store';
 import { marginOf } from '../lib/costing';
 import { addDays, clock, longDate, peso, prettyDate, todayISO, iso } from '../lib/format';
 import { AdminHeader, DeliveredBanner, SAT, Stars, ratingWord } from '../ui/blocks';
-import { Calendar, Empty, Field, Pill, Sheet, StoredImage, Tag, TimeChips, TopBar } from '../ui/kit';
+import { commitMedia } from '../lib/media';
+import { METHODS } from '../lib/receipt';
+import { Calendar, Empty, Field, ImagePicker, Pill, Sheet, StoredImage, Tag, TimeChips, TopBar } from '../ui/kit';
 import { OrderTracker, STATUS_FLOW, STATUS_LABEL, StatusStage } from '../ui/Anim';
 import type { DayInfo, Order, OrderStatus, PayStatus } from '../types';
 import type { Nav } from './AdminApp';
@@ -79,12 +81,37 @@ function Propose({ o, onClose }: { o: Order; onClose: () => void }) {
 }
 
 /** Shown when tapping "Mark delivered" on an unpaid order: choose Cash or GCash, work out the total and the change. */
-function CollectSheet({ o, onClose, onDone }: { o: Order; onClose: () => void; onDone: (p: { method: 'cash' | 'gcash'; received: number; change: number }) => Promise<void> }) {
+type GcRecord = { wallet: string; ref: string; paidOn: string; proof: string | null };
+const emptyRec = (): GcRecord => ({ wallet: 'GCash', ref: '', paidOn: todayISO(), proof: null });
+const refOk = (r: string) => r.replace(/[^A-Za-z0-9]/g, '').length >= 6;
+
+/** The admin keeps a copy of the GCash payment: wallet, REFERENCE number, date and (optional) screenshot. Not only "I received it". */
+function GcashRecordFields({ rec, onChange, folder }: { rec: GcRecord; onChange: (r: GcRecord) => void; folder?: string }) {
+  return (<div className="mt-3 rounded-2xl border bg-white p-3" style={{ borderColor: 'var(--line)' }}>
+    <b className="text-[14px]">GCash payment record</b>
+    <Field label="Bank or e-wallet"><select className="input" value={rec.wallet} onChange={e => onChange({ ...rec, wallet: e.target.value })}>{METHODS.map(m => <option key={m}>{m}</option>)}</select></Field>
+    <Field label="Reference number (from the GCash receipt)"><input className="input" value={rec.ref} maxLength={40} autoCapitalize="characters" placeholder="e.g. 9017 864 730207" onChange={e => onChange({ ...rec, ref: e.target.value })} /></Field>
+    <Field label="Date paid"><input className="input" type="date" max={todayISO()} value={rec.paidOn} onChange={e => onChange({ ...rec, paidOn: e.target.value })} /></Field>
+    <div className="mt-3"><small className="text-[11px] font-bold uppercase text-[color:var(--muted)]">Screenshot of the receipt (keep a copy)</small>
+      <div className="mt-1"><ImagePicker bucket="user-uploads" ownerFolder={folder} value={rec.proof} onChange={p => onChange({ ...rec, proof: p })} label="Attach screenshot" /></div></div>
+    {rec.ref && !refOk(rec.ref) && <p className="mt-2 text-[12px] text-red-700">The reference number must have at least 6 letters or digits.</p>}
+  </div>);
+}
+type PayOut = { method: 'cash' | 'gcash'; received: number; change: number; ref?: string; wallet?: string; paidOn?: string; proofPath?: string | null };
+
+function CollectSheet({ o, onClose, onDone }: { o: Order; onClose: () => void; onDone: (p: PayOut) => Promise<void> }) {
+  const { profile } = useApp();
   const [method, setMethod] = useState<'cash' | 'gcash'>(o.paymentMethod === 'gcash' ? 'gcash' : 'cash');
   const [rx, setRx] = useState(o.cashFor ? String(o.cashFor) : ''); const [sure, setSure] = useState(false); const [busy, setBusy] = useState(false);
+  const [rec, setRec] = useState<GcRecord>(emptyRec()); const has = !!o.paymentRef;
   const received = Number(rx) || 0; const change = Math.round(Math.max(0, received - o.total) * 100) / 100;
   const quick = [...new Set([o.total, ...[50, 100, 200, 500, 1000].map(n => Math.ceil(o.total / n) * n)])].filter(n => n >= o.total).slice(0, 4);
-  const ok = method === 'gcash' ? sure : received >= o.total;
+  const ok = method === 'gcash' ? sure && (has || refOk(rec.ref)) : received >= o.total;
+  const go = async () => {
+    setBusy(true);
+    try { await onDone(method === 'cash' ? { method, received, change } : { method, received: o.total, change: 0, ref: has ? o.paymentRef! : rec.ref, wallet: has ? (o.paymentWallet ?? 'GCash') : rec.wallet, paidOn: has ? (o.paymentPaidOn ?? undefined) : rec.paidOn, proofPath: has ? null : rec.proof }); }
+    finally { setBusy(false); }
+  };
   return (
     <Sheet title="Collect payment" onClose={onClose}>
       <div className="rounded-2xl bg-black/[.04] p-3 text-[14px]">
@@ -101,16 +128,34 @@ function CollectSheet({ o, onClose, onDone }: { o: Order; onClose: () => void; o
         <div className={'mt-3 flex items-center justify-between rounded-2xl p-3 ' + (received && received < o.total ? 'bg-red-50 text-red-800' : 'bg-green-50 text-green-800')}>
           <b>{received && received < o.total ? 'Short by' : 'Change to give'}</b><b className="text-[24px]">{peso(received && received < o.total ? o.total - received : change)}</b>
         </div>
-      </>) : (
-        <label className="mt-3 flex items-start gap-3 rounded-2xl border bg-white p-3 text-[14px]"><input type="checkbox" className="mt-1 h-5 w-5 accent-[#F0560E]" checked={sure} onChange={e => setSure(e.target.checked)} /><span>I received <b>{peso(o.total)}</b> in my GCash{o.paymentProofPath ? ' (customer sent a screenshot)' : ''}.</span></label>
-      )}
-      <button className="btn mt-4" disabled={!ok || busy} onClick={async () => { setBusy(true); await onDone({ method, received: method === 'cash' ? received : o.total, change: method === 'cash' ? change : 0 }); setBusy(false); }}>Confirm payment & mark delivered</button>
+      </>) : (<>
+        {has ? <div className="mt-3 rounded-2xl border bg-white p-3 text-[13px]" style={{ borderColor: 'var(--line)' }}>
+          <b className="text-[14px]">Customer's payment</b>
+          <div className="mt-2 grid grid-cols-3 gap-2"><div className="rounded-xl bg-black/[.04] p-2">{o.paymentWallet ?? 'GCash'} ref<b className="block break-all">{o.paymentRef}</b></div><div className="rounded-xl bg-black/[.04] p-2">Amount<b className="block">{o.paymentAmount != null ? peso(o.paymentAmount) : '—'}</b></div><div className="rounded-xl bg-black/[.04] p-2">Date<b className="block">{o.paymentPaidOn ? longDate(o.paymentPaidOn) : '—'}</b></div></div>
+          {o.paymentProofPath && <StoredImage bucket="user-uploads" path={o.paymentProofPath} className="mt-2 max-h-56 w-full rounded-xl bg-black/5 object-contain" alt="Payment proof" />}
+        </div> : <GcashRecordFields rec={rec} onChange={setRec} folder={profile?.id} />}
+        <label className="mt-3 flex items-start gap-3 rounded-2xl border bg-white p-3 text-[14px]"><input type="checkbox" className="mt-1 h-5 w-5 accent-[#F0560E]" checked={sure} onChange={e => setSure(e.target.checked)} /><span>I checked the reference{has ? ` ${o.paymentRef}` : ''} and received <b>{peso(o.total)}</b> in my GCash.</span></label>
+      </>)}
+      <button className="btn mt-4" disabled={!ok || busy} onClick={go}>Confirm payment & mark delivered</button>
+    </Sheet>
+  );
+}
+
+/** Mark a GCash order as paid WITHOUT delivering (customer paid outside the app): the reference and proof are saved too. */
+function RecordPaymentSheet({ o, onClose, onDone }: { o: Order; onClose: () => void; onDone: (p: PayOut) => Promise<void> }) {
+  const { profile } = useApp(); const [rec, setRec] = useState<GcRecord>(emptyRec()); const [sure, setSure] = useState(false); const [busy, setBusy] = useState(false);
+  return (
+    <Sheet title="Record GCash payment" onClose={onClose}>
+      <p className="text-[13px] text-[color:var(--muted)]">Save the reference number (and a screenshot) so you keep a copy of this payment of <b>{peso(o.total)}</b>.</p>
+      <GcashRecordFields rec={rec} onChange={setRec} folder={profile?.id} />
+      <label className="mt-3 flex items-start gap-3 rounded-2xl border bg-white p-3 text-[14px]"><input type="checkbox" className="mt-1 h-5 w-5 accent-[#F0560E]" checked={sure} onChange={e => setSure(e.target.checked)} /><span>I received <b>{peso(o.total)}</b> in my GCash.</span></label>
+      <button className="btn mt-4" disabled={!sure || !refOk(rec.ref) || busy} onClick={async () => { setBusy(true); try { await onDone({ method: 'gcash', received: o.total, change: 0, ref: rec.ref, wallet: rec.wallet, paidOn: rec.paidOn, proofPath: rec.proof }); } finally { setBusy(false); } }}>Save & mark paid</button>
     </Sheet>
   );
 }
 
 export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
-  const { snap, repo, run, toast } = useApp(); const [propose, setPropose] = useState(false); const [collect, setCollect] = useState(false);
+  const { snap, repo, run, toast } = useApp(); const [propose, setPropose] = useState(false); const [collect, setCollect] = useState(false); const [record, setRecord] = useState(false);
   const o = snap.orders.find(x => x.id === id); const back = () => nav.go({ orderId: null });
   if (!o) return <><TopBar title="Order" onBack={back} /><div className="scroll"><Empty icon={<Check size={36} />} text="Order not found." /></div></>;
   const idx = STATUS_FLOW.indexOf(o.status); const next = STATUS_FLOW[idx + 1] as OrderStatus | undefined; const prev = STATUS_FLOW[idx - 1] as OrderStatus | undefined; const closed = o.status === 'delivered' || o.status === 'cancelled';
@@ -127,7 +172,8 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
       await repo.setOrderStatus(o!.id, next);
     }, `${STATUS_LABEL[next]} ✓`);
   }
-  async function deliverWith(p: { method: 'cash' | 'gcash'; received: number; change: number }) { await run(async () => { await repo.collectPayment(o!.id, p); await repo.setOrderStatus(o!.id, 'delivered'); }, 'Delivered & paid ✓'); setCollect(false); }
+  async function recordWith(p: PayOut) { await run(async () => { if (p.proofPath) await commitMedia(repo, 'user-uploads', p.proofPath); await repo.collectPayment(o!.id, p); }, 'Payment saved ✓'); setRecord(false); }
+  async function deliverWith(p: PayOut) { await run(async () => { if (p.proofPath) await commitMedia(repo, 'user-uploads', p.proofPath); await repo.collectPayment(o!.id, p); await repo.setOrderStatus(o!.id, 'delivered'); }, 'Delivered & paid ✓'); setCollect(false); }
   const call = o.mobile.replace(/[^\d+]/g, ''); const fb = snap.feedback.find(f => f.orderId === o.id);
   return (
     <>
@@ -180,7 +226,7 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
           {o.paymentRejectReason && o.paymentStatus === 'unpaid' && <p className="mt-2 rounded-xl bg-red-50 p-2.5 text-[12.5px] text-red-800">Rejected: {o.paymentRejectReason}</p>}
           {o.paymentProofPath && <div className="mt-3"><small className="text-[11px] font-bold uppercase text-[color:var(--muted)]">GCash screenshot from customer</small><StoredImage bucket="user-uploads" path={o.paymentProofPath} className="mt-1 max-h-72 w-full rounded-xl bg-black/5" alt="Payment proof" /></div>}
           {o.paymentMethod === 'gcash' && !o.paymentProofPath && o.paymentStatus === 'unpaid' && <p className="mt-2 text-[12.5px] text-[color:var(--muted)]">No screenshot yet. Check your GCash app before marking paid.</p>}
-          <div className="mt-3 flex flex-wrap gap-2">{o.paymentStatus !== 'paid' && <button className="btn btn-sm" onClick={() => { if (o.paymentMethod !== 'gcash' || confirm(o.paymentRef ? `Approve this payment?\nReference ${o.paymentRef} · ${peso(o.paymentAmount ?? o.total)}\nCheck it in your GCash history first.` : `Confirm you received ${peso(o.total)} in GCash?`)) void run(() => repo.setPaymentStatus(o.id, 'paid'), 'Marked as paid ✓'); }}>{o.paymentMethod === 'gcash' ? 'Approve payment' : 'Mark paid'}</button>}
+          <div className="mt-3 flex flex-wrap gap-2">{o.paymentStatus !== 'paid' && <button className="btn btn-sm" onClick={() => { if (o.paymentMethod === 'gcash' && !o.paymentRef) { setRecord(true); return; } if (o.paymentMethod !== 'gcash' || confirm(o.paymentRef ? `Approve this payment?\nReference ${o.paymentRef} · ${peso(o.paymentAmount ?? o.total)}\nCheck it in your GCash history first.` : `Confirm you received ${peso(o.total)} in GCash?`)) void run(() => repo.setPaymentStatus(o.id, 'paid'), 'Marked as paid ✓'); }}>{o.paymentMethod === 'gcash' ? 'Approve payment' : 'Mark paid'}</button>}
             {o.paymentMethod === 'gcash' && o.paymentStatus === 'pending_verification' && <button className="btn-line btn-sm !border-red-300 !text-red-700" onClick={() => { const why = window.prompt('Why is the payment rejected? (the customer will see this)', 'Reference number not found in my GCash'); if (why !== null) void run(() => repo.rejectPayment(o.id, why), 'Payment rejected. The customer can send it again.'); }}>Reject</button>}
             {o.paymentStatus === 'paid' && <button className="btn-line btn-sm" onClick={() => run(() => repo.setPaymentStatus(o.id, 'refunded'), 'Marked refunded')}>Refund</button>}{o.paymentStatus !== 'unpaid' && <button className="btn-line btn-sm" onClick={() => run(() => repo.setPaymentStatus(o.id, 'unpaid'), 'Set to unpaid')}>Set unpaid</button>}</div></div>
 
@@ -192,6 +238,7 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
       </div>
       {propose && <Propose o={o} onClose={() => setPropose(false)} />}
       {collect && <CollectSheet o={o} onClose={() => setCollect(false)} onDone={deliverWith} />}
+      {record && <RecordPaymentSheet o={o} onClose={() => setRecord(false)} onDone={recordWith} />}
     </>
   );
 }

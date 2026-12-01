@@ -124,7 +124,13 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
       return mapOrder(full);
     },
     async setOrderStatus(id, s) { ok(await sb.from('orders').update({ status: s }).eq('id', id)); },
-    async collectPayment(id, p) { ok(await sb.from('orders').update({ payment_method: p.method, payment_status: 'paid', cash_received: p.method === 'cash' ? p.received : null, change_given: p.method === 'cash' ? p.change : null }).eq('id', id)); },
+    async collectPayment(id, p) {
+      const ref = (p.ref ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (p.method === 'gcash' && ref.length < 6) throw new Error('Enter the GCash reference number (at least 6 letters or digits).');
+      const gc = p.method === 'gcash' ? { payment_ref: ref, payment_wallet: p.wallet || 'GCash', payment_paid_on: p.paidOn || null, payment_amount: p.received, ...(p.proofPath ? { payment_proof_path: p.proofPath } : {}) } : {};
+      const { error } = await sb.from('orders').update({ payment_method: p.method, payment_status: 'paid', cash_received: p.method === 'cash' ? p.received : null, change_given: p.method === 'cash' ? p.change : null, payment_reject_reason: null, ...gc }).eq('id', id);
+      if (error) throw new Error(/orders_payment_ref_uq|duplicate key/i.test(error.message) ? 'This reference number was already used on another order.' : error.message);
+    },
     async setPaymentStatus(id, s) { ok(await sb.from('orders').update({ payment_status: s }).eq('id', id)); },
     async attachProof(id, path) { await rpc('attach_payment_proof', { p_order: id, p_path: path }); },
     async proposeReschedule(id, date, time) { await rpc('propose_reschedule', { p_order: id, p_date: date, p_time: time }); },

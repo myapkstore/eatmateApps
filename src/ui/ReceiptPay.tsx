@@ -29,7 +29,8 @@ export const toGcashPayment = (e: PayEntry): GcashPayment => ({ wallet: e.wallet
 function Overlay({ children }: { children: ReactNode }) { return <div className="fixed inset-0 z-[90] grid place-items-center bg-black/55 p-6"><div className="card w-full max-w-sm text-center">{children}</div></div>; }
 
 /** Same steps as the Paluwagan app: 1) send the money, 2) the app READS your GCash screenshot, 3) check amount, reference and date. The store then approves it. */
-export function ReceiptPayForm({ total, entry, onChange, ownerFolder }: { total: number; entry: PayEntry; onChange: (e: PayEntry) => void; ownerFolder?: string }) {
+export function ReceiptPayForm({ total, entry, onChange, ownerFolder, nested = false }: { total: number; entry: PayEntry; onChange: (e: PayEntry) => void; ownerFolder?: string; nested?: boolean }) {
+  const box = nested ? 'mt-4 border-t pt-4' : 'card mt-3';   // inside another card the steps are plain sections, not cards in a card
   const { snap, toast } = useApp(); const limit = snap.settings.maxUploadMb;
   const cur = useRef(entry); cur.current = entry;
   const patch = (p: Partial<PayEntry>) => { const n = { ...cur.current, ...p }; cur.current = n; onChange(n); };
@@ -60,12 +61,12 @@ export function ReceiptPayForm({ total, entry, onChange, ownerFolder }: { total:
   const err = payEntryActive(entry) ? payEntryError(entry, total) : null;
   return (
     <div>
-      <div className="card"><b>1. Send the money to the store</b><PayAccountView amount={total} /></div>
-      <div className="card mt-3"><b>2. Add the screenshot of your GCash receipt</b>
+      <div className={nested ? '' : 'card'}><b>1. Send the money to the store</b><div className="mt-2"><PayAccountView amount={total} /></div></div>
+      <div className={box} style={nested ? { borderColor: 'var(--line)' } : undefined}><b>2. Add the screenshot of your GCash receipt</b>
         <p className="mt-1 text-[12.5px] text-[color:var(--muted)]">The app reads it and fills in the boxes below. The store also sees the picture to verify your payment.</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <button type="button" className="btn-line" disabled={reading} onClick={() => cam.current?.click()}><Camera size={16} /> Take photo</button>
-          <button type="button" className="btn-line" disabled={reading} onClick={() => gal.current?.click()}><ImageIcon size={16} /> Choose</button>
+          <button type="button" className="btn-line btn-sm !px-2 whitespace-nowrap" disabled={reading} onClick={() => cam.current?.click()}><Camera size={15} /> Take photo</button>
+          <button type="button" className="btn-line btn-sm !px-2 whitespace-nowrap" disabled={reading} onClick={() => gal.current?.click()}><ImageIcon size={15} /> Choose</button>
         </div>
         <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
         <input ref={gal} type="file" accept="image/*" hidden onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
@@ -74,7 +75,7 @@ export function ReceiptPayForm({ total, entry, onChange, ownerFolder }: { total:
           : <div className="mt-3 grid h-28 place-items-center rounded-2xl bg-black/[.04] text-[13px] text-[color:var(--muted)]"><span className="flex items-center gap-2"><ImageIcon size={20} /> Your receipt will show here</span></div>}
         {msg && <p className="mt-2 rounded-xl bg-black/[.04] p-2.5 text-[12.5px]">{msg}</p>}
       </div>
-      <div className="card mt-3"><b>3. Check the details</b>
+      <div className={box} style={nested ? { borderColor: 'var(--line)' } : undefined}><b>3. Check the details</b>
         <Field label="Bank or e-wallet"><select className="input" value={entry.wallet} onChange={e => patch({ wallet: e.target.value })}><option value="">Choose…</option>{METHODS.map(m => <option key={m}>{m}</option>)}</select></Field>
         <Field label="Amount sent (₱)"><input className="input" inputMode="decimal" value={entry.amount} onChange={e => patch({ amount: e.target.value })} placeholder={String(total)} /></Field>
         <Field label="Reference number"><input className="input" value={entry.reference} maxLength={40} autoCapitalize="characters" onChange={e => patch({ reference: e.target.value })} /></Field>

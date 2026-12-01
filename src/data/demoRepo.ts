@@ -117,7 +117,7 @@ export function createDemoRepo(): Repo {
       d.snap.orders.unshift(o); await save(); return o;
     },
     async setOrderStatus(id, s: OrderStatus) { const d = await get(); const o = find(d, id); o.status = s; o.deliveredAt = s === 'delivered' ? (o.deliveredAt ?? new Date().toISOString()) : null; await save(); },
-    async collectPayment(id, p) { const d = await get(); const o = find(d, id); o.paymentMethod = p.method; o.paymentStatus = 'paid'; o.cashReceived = p.method === 'cash' ? p.received : null; o.changeGiven = p.method === 'cash' ? p.change : null; await save(); },
+    async collectPayment(id, p) { const d = await get(); const o = find(d, id); o.paymentMethod = p.method; o.paymentStatus = 'paid'; if (p.method === 'gcash') { o.paymentRef = (p.ref ?? '').toUpperCase(); o.paymentWallet = p.wallet ?? 'GCash'; o.paymentPaidOn = p.paidOn ?? null; o.paymentAmount = p.received; if (p.proofPath) o.paymentProofPath = p.proofPath; } o.cashReceived = p.method === 'cash' ? p.received : null; o.changeGiven = p.method === 'cash' ? p.change : null; await save(); },
     async setPaymentStatus(id, s) { const d = await get(); find(d, id).paymentStatus = s; await save(); },
     async attachProof(id, path) { const d = await get(); const o = find(d, id); o.paymentProofPath = path; o.paymentStatus = 'pending_verification'; await save(); },
     async proposeReschedule(id, date, time) { const d = await get(); const o = find(d, id); o.proposedDate = date; o.proposedTime = time; o.scheduleStatus = 'for_negotiation'; await save(); },

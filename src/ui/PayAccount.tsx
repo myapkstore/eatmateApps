@@ -27,14 +27,14 @@ export function PayAccountView({ amount, account }: { amount?: number; account?:
       <b>Pay with GCash</b>
       {amount != null && <p className="mt-1 text-[13px]">Send exactly <b>{peso(amount)}</b>. Your order is marked paid only after the store checks your payment.</p>}
       {(a.name || a.number) && (
-        <div className="mt-3 rounded-2xl bg-white p-3">
+        <div className="mt-3 overflow-hidden rounded-2xl bg-white p-3">
           <small className="text-[11px] font-bold uppercase text-blue-900/60">GCash · {a.name || 'EatMate'}</small>
-          <div className="flex items-center justify-between gap-2"><strong className="text-[18px] tracking-wide">{a.number || '—'}</strong>{a.number && <button type="button" className="btn-line btn-sm" onClick={copy}><Copy size={14} /> Copy number</button>}</div>
+          <div className="mt-1 flex items-center justify-between gap-2"><strong className="min-w-0 break-all text-[17px] tracking-wide">{a.number || '—'}</strong>{a.number && <button type="button" className="btn-line btn-sm flex-none !px-2.5 !py-2" onClick={copy} aria-label="Copy number" title="Copy number"><Copy size={16} /></button>}</div>
         </div>)}
       {a.qr ? (
         <div className="mt-3 text-center">
           {img ? <img src={img} alt={`GCash QR of ${a.name || 'the store'}`} className="mx-auto h-60 w-60 rounded-2xl bg-white p-2" /> : <div className="mx-auto grid h-60 w-60 place-items-center rounded-2xl bg-white/70"><QrCode className="text-blue-900/40" size={36} /></div>}
-          {img && <button type="button" className="btn mt-3" onClick={share}><Download size={16} /> Download QR</button>}
+          {img && <button type="button" className="btn btn-sm mx-auto mt-3" onClick={share}><Download size={15} /> Download QR</button>}
           <p className="mt-2 text-[12px] text-blue-900/80">Open GCash → <b>QR / Scan</b> → <b>Upload QR</b>, then pick the downloaded picture{a.name ? <>. Check that the name shown is <b>{a.name}</b></> : ''}.</p>
         </div>) : <p className="mt-3 text-[12.5px] text-blue-900/80">Send to the GCash number above.</p>}
     </div>
@@ -57,7 +57,7 @@ export function GcashSetup({ value, onChange }: { value: GcashAccount; onChange:
     <div>
       <Field label="GCash account name"><input className="input" maxLength={80} placeholder="Juan Dela Cruz" value={value.name} onChange={e => onChange({ ...value, name: e.target.value })} /></Field>
       <Field label="GCash mobile number"><input className="input" inputMode="tel" maxLength={30} placeholder="09XX XXX XXXX" value={value.number} onChange={e => onChange({ ...value, number: e.target.value })} /></Field>
-      <button type="button" className="btn-line mt-3" disabled={busy} onClick={() => file.current?.click()}>{busy ? <Loader2 className="animate-spin" size={16} /> : <ScanLine size={16} />} {value.qr ? 'Replace QR' : 'Add my QR from a screenshot'}</button>
+      <button type="button" className="btn-line btn-sm mt-3" disabled={busy} onClick={() => file.current?.click()}>{busy ? <Loader2 className="animate-spin" size={16} /> : <ScanLine size={16} />} {value.qr ? 'Replace QR' : 'Add my QR from a screenshot'}</button>
       <input ref={file} type="file" accept="image/*" hidden onChange={e => { void read(e.target.files?.[0]); e.target.value = ''; }} />
       {img ? <div className="mt-3 text-center"><img src={img} alt="QR preview" className="mx-auto h-48 w-48 rounded-2xl bg-white p-2 ring-1 ring-black/10" />{qrName && <small className="mt-1 block text-[12px] text-[color:var(--muted)]">This QR belongs to: <b>{qrName}</b></small>}
         <button type="button" className="btn-line btn-sm mt-2" onClick={() => { setQrName(''); onChange({ ...value, qr: '' }); }}>Remove QR</button></div>

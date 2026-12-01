@@ -56,7 +56,7 @@ export interface Repo {
   setOrderStatus(id: string, s: OrderStatus): Promise<void>;
   setPaymentStatus(id: string, s: PayStatus): Promise<void>;
   /** Admin collects payment at the door: how it was really paid, cash received and change given. Marks the order paid. */
-  collectPayment(id: string, p: { method: 'cash' | 'gcash'; received: number; change: number }): Promise<void>;
+  collectPayment(id: string, p: { method: 'cash' | 'gcash'; received: number; change: number; ref?: string; wallet?: string; paidOn?: string; proofPath?: string | null }): Promise<void>;
   attachProof(id: string, path: string): Promise<void>;
   /** Customer (cash on delivery): how much they will hand over, so the rider brings change. null clears it. */
   setCashFor(id: string, amount: number | null): Promise<void>;
