@@ -7,6 +7,7 @@ import { peso, pct, prettyDate, todayISO } from '../lib/format';
 import { Field, Sheet, StoredImage, Tag, TopBar } from '../ui/kit';
 import type { Ingredient, MenuItem } from '../types';
 import type { Nav } from './AdminApp';
+import { askConfirm } from '../ui/confirm';
 
 type Tab = 'dishes' | 'ingredients' | 'expenses';
 
@@ -35,7 +36,7 @@ export function Costing({ nav }: { nav: Nav }) {
           <button key={i.id} onClick={() => setIng(i)} className="card mb-2 flex w-full items-center justify-between text-left !p-3"><b>{i.name}</b><span className="flex items-center gap-2 text-[14px]">{peso(i.unitCost)} <small className="text-[color:var(--muted)]">/ {i.unit}</small><Pencil size={14} className="text-gold-dark" /></span></button>))}</div>}
 
         {tab === 'expenses' && <div className="mt-3"><button className="btn btn-sm mb-3" onClick={() => setExp({ label: '', category: 'Supplies', amount: '', spentOn: todayISO() })}><Plus size={16} /> Add expense</button>{!snap.expenses.length && <p className="py-10 text-center text-[color:var(--muted)]">Track gas, packaging, rent… to see real net profit.</p>}{snap.expenses.map(e => (
-          <div key={e.id} className="card mb-2 flex items-center gap-3 !p-3"><div className="min-w-0 flex-1"><b className="block truncate">{e.label}</b><small className="text-[12px] text-[color:var(--muted)]">{e.category} · {prettyDate(e.spentOn)}</small></div><b>{peso(e.amount)}</b><button className="text-red-600" aria-label="Delete" onClick={() => { if (confirm('Delete this expense?')) void run(() => repo.deleteExpense(e.id)); }}><Trash2 size={17} /></button></div>))}</div>}
+          <div key={e.id} className="card mb-2 flex items-center gap-3 !p-3"><div className="min-w-0 flex-1"><b className="block truncate">{e.label}</b><small className="text-[12px] text-[color:var(--muted)]">{e.category} · {prettyDate(e.spentOn)}</small></div><b>{peso(e.amount)}</b><button className="text-red-600" aria-label="Delete" onClick={async () => { if (await askConfirm({ title: 'Delete this expense?', confirmLabel: 'Delete', tone: 'danger' })) void run(() => repo.deleteExpense(e.id)); }}><Trash2 size={17} /></button></div>))}</div>}
       </div>
 
       {dish && <RecipeSheet dish={dish} onClose={() => setDish(null)} />}
@@ -45,7 +46,7 @@ export function Costing({ nav }: { nav: Nav }) {
           <div className="grid grid-cols-2 gap-3"><Field label="Unit (kg, L, pc…)"><input className="input" value={ing.unit ?? ''} onChange={e => setIng({ ...ing, unit: e.target.value })} /></Field><Field label="Cost per unit (₱)"><input className="input" type="number" inputMode="decimal" min="0" value={ing.unitCost ?? ''} onChange={e => setIng({ ...ing, unitCost: e.target.value === '' ? undefined : Number(e.target.value) })} /></Field></div>
           <p className="mt-2 text-[12px] text-[color:var(--muted)]">New prices apply to future orders. Past orders keep the cost they were made with.</p>
           <button className="btn mt-4" onClick={async () => { if (!ing.name?.trim() || ing.unitCost === undefined) return; await run(() => repo.saveIngredient({ id: ing.id, name: ing.name!.trim(), unit: ing.unit?.trim() || 'kg', unitCost: ing.unitCost! }), 'Ingredient saved ✓'); setIng(null); }}>Save</button>
-          {ing.id && <button className="btn-danger mt-2" onClick={async () => { if (confirm('Delete ingredient?')) { await run(() => repo.deleteIngredient(ing.id!), 'Deleted'); setIng(null); } }}>Delete</button>}
+          {ing.id && <button className="btn-danger mt-2" onClick={async () => { if (await askConfirm({ title: 'Delete ingredient?', confirmLabel: 'Delete', tone: 'danger' })) { await run(() => repo.deleteIngredient(ing.id!), 'Deleted'); setIng(null); } }}>Delete</button>}
         </Sheet>)}
       {exp && (
         <Sheet title="New expense" onClose={() => setExp(null)}>

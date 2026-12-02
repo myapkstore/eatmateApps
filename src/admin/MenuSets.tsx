@@ -8,6 +8,7 @@ import { commitMedia } from '../lib/media';
 import { peso } from '../lib/format';
 import { Field, ImagePicker, Sheet } from '../ui/kit';
 import type { BundleLine, MenuItem } from '../types';
+import { askConfirm } from '../ui/confirm';
 
 function CategoryPick({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   const { snap } = useApp(); const cats = [...new Set(snap.menu.map(m => m.category).filter(Boolean))]; const [n, setN] = useState('');
@@ -65,7 +66,7 @@ export function SizeSetSheet({ group, from, onClose }: { group?: string; from?: 
       <CategoryPick value={cat} onChange={setCat} />
       <label className="mt-3 flex items-center gap-2 text-[14px]"><input type="checkbox" className="h-5 w-5 accent-yellow-500" checked={avail} onChange={e => setAvail(e.target.checked)} /> Available to order</label>
       <button className="btn mt-5" disabled={busy} onClick={save}>{busy && <Loader2 className="animate-spin" size={18} />}Save sizes</button>
-      {group && <button className="btn-danger mt-2" onClick={async () => { if (confirm(`Delete “${group}” and all its sizes? Past orders keep their names.`)) { await run(async () => { for (const m of sibs) await repo.deleteMenuItem(m.id); }, 'Deleted'); onClose(); } }}><Trash2 size={16} /> Delete all sizes</button>}
+      {group && <button className="btn-danger mt-2" onClick={async () => { if (await askConfirm({ title: `Delete “${group}” and all its sizes?`, message: 'Past orders keep their names.', confirmLabel: 'Delete', tone: 'danger' })) { await run(async () => { for (const m of sibs) await repo.deleteMenuItem(m.id); }, 'Deleted'); onClose(); } }}><Trash2 size={16} /> Delete all sizes</button>}
     </Sheet>
   );
 }
@@ -115,7 +116,7 @@ export function PackageSheet({ item, onClose }: { item?: MenuItem; onClose: () =
       <CategoryPick value={cat} onChange={setCat} />
       <label className="mt-3 flex items-center gap-2 text-[14px]"><input type="checkbox" className="h-5 w-5 accent-yellow-500" checked={avail} onChange={e => setAvail(e.target.checked)} /> Available to order</label>
       <button className="btn mt-5" disabled={busy} onClick={save}>{busy && <Loader2 className="animate-spin" size={18} />}Save package</button>
-      {item && <button className="btn-danger mt-2" onClick={async () => { if (confirm(`Delete “${item.name}”?`)) { await run(() => repo.deleteMenuItem(item.id), 'Package deleted'); onClose(); } }}><Trash2 size={16} /> Delete package</button>}
+      {item && <button className="btn-danger mt-2" onClick={async () => { if (await askConfirm({ title: `Delete “${item.name}”?`, confirmLabel: 'Delete', tone: 'danger' })) { await run(() => repo.deleteMenuItem(item.id), 'Package deleted'); onClose(); } }}><Trash2 size={16} /> Delete package</button>}
     </Sheet>
   );
 }

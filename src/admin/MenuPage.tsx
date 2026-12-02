@@ -8,6 +8,7 @@ import { Field, ImagePicker, Sheet, StoredImage, Tag, TopBar } from '../ui/kit';
 import type { MenuItem } from '../types';
 import type { Nav } from './AdminApp';
 import { PackageSheet, SizeSetSheet } from './MenuSets';
+import { askConfirm } from '../ui/confirm';
 
 const DEFAULT_CATS = ['Meals', 'Pancit', 'Snacks', 'Drinks', 'Dessert'];   // only suggestions for an empty menu; categories are otherwise made by you
 
@@ -21,7 +22,7 @@ export function MenuPage({ nav }: { nav: Nav }) {
   const categories = useMemo(() => { const c = [...new Set(snap.menu.map(m => m.category).filter(Boolean))]; return c.length ? c : DEFAULT_CATS; }, [snap.menu]);
   const shown = snap.menu.filter(m => (cat === 'All' || m.category === cat) && m.name.toLowerCase().includes(q.toLowerCase()));
   async function remove(m: MenuItem) {
-    if (!confirm(`Delete “${m.name}”? Past orders keep its name. This can’t be undone.`)) return;
+    if (!(await askConfirm({ title: `Delete “${m.name}”?`, message: 'Past orders keep its name. This can’t be undone.', confirmLabel: 'Delete', tone: 'danger' }))) return;
     await run(() => repo.deleteMenuItem(m.id), 'Dish deleted'); setEdit(null);
   }
   async function renameCat(from: string) {
@@ -72,7 +73,7 @@ export function MenuPage({ nav }: { nav: Nav }) {
             <div key={'grp:' + name} className="card mb-3 !p-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0"><b className="block break-words text-[16px] leading-tight">{name}</b><small className="text-[11px] text-[color:var(--muted)]">{g.length} sizes · {f.category}</small></div>
-                <div className="flex flex-none items-center gap-1.5"><button className="iconbtn !h-8 !w-8" onClick={() => openItem(f)} aria-label={`Edit ${name}`}><Pencil size={14} /></button><button className="iconbtn !h-8 !w-8 !text-red-700" aria-label={`Delete ${name}`} onClick={() => { if (confirm(`Delete “${name}” and all its sizes? Past orders keep their names.`)) void run(async () => { for (const x of g) await repo.deleteMenuItem(x.id); }, 'Deleted'); }}><Trash2 size={14} /></button><label className="flex flex-col items-center text-[10px] font-bold text-[color:var(--muted)]"><input type="checkbox" className="h-5 w-5 accent-yellow-500" checked={on} onChange={e => run(async () => { for (const x of g) await repo.saveMenuItem({ ...x, available: e.target.checked }); })} />{on ? 'ON' : 'SOLD OUT'}</label></div>
+                <div className="flex flex-none items-center gap-1.5"><button className="iconbtn !h-8 !w-8" onClick={() => openItem(f)} aria-label={`Edit ${name}`}><Pencil size={14} /></button><button className="iconbtn !h-8 !w-8 !text-red-700" aria-label={`Delete ${name}`} onClick={async () => { if (await askConfirm({ title: `Delete “${name}” and all its sizes?`, message: 'Past orders keep their names.', confirmLabel: 'Delete', tone: 'danger' })) void run(async () => { for (const x of g) await repo.deleteMenuItem(x.id); }, 'Deleted'); }}><Trash2 size={14} /></button><label className="flex flex-col items-center text-[10px] font-bold text-[color:var(--muted)]"><input type="checkbox" className="h-5 w-5 accent-yellow-500" checked={on} onChange={e => run(async () => { for (const x of g) await repo.saveMenuItem({ ...x, available: e.target.checked }); })} />{on ? 'ON' : 'SOLD OUT'}</label></div>
               </div>
               <div className="mt-2 flex items-start gap-3"><button onClick={() => openItem(f)} className="flex-none" aria-label={`View ${name}`}><StoredImage bucket="menu-images" path={f.imagePath} category={f.category} className="h-[88px] w-[88px] rounded-xl" /></button>
                 <div className="min-w-0 flex-1 divide-y divide-black/5">{g.map(x => <div key={x.id} className={'flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 py-1 text-[13px] ' + (x.available ? '' : 'opacity-50 line-through')}><span className="min-w-0 break-words"><b>{x.sizeLabel}</b>{x.portion && <small className="ml-1 text-[11px] text-[color:var(--muted)]">{x.portion}</small>}</span><b className="flex-none whitespace-nowrap">{peso(x.price)}</b></div>)}</div></div>

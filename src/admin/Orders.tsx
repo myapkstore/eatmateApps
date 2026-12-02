@@ -10,6 +10,7 @@ import { Calendar, Empty, Field, Pill, Sheet, StoredImage, Tag, TimeChips, TopBa
 import { OrderTracker, STATUS_FLOW, STATUS_LABEL, StatusStage } from '../ui/Anim';
 import type { DayInfo, Order, OrderStatus, PayStatus } from '../types';
 import type { Nav } from './AdminApp';
+import { askConfirm } from '../ui/confirm';
 
 /** Shopee-style tabs for the store. "To Verify" is a work list (payments waiting for the admin) and may also appear in another tab; the rest are by order status. */
 type ATabId = 'all' | 'verify' | 'new' | 'prepare' | 'deliver' | 'done' | 'cancelled';
@@ -210,7 +211,7 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
         {!closed && next && <button className="btn mt-3" disabled={blocked} onClick={advance}>{verb[next]} <ChevronRight size={18} /></button>}
         {blocked && <p className="mt-2 rounded-xl bg-amber-50 p-3 text-[13px] font-semibold text-amber-800">This date is full. Confirm the schedule or propose another date before accepting.</p>}
         {!closed && <div className="mt-2 flex gap-2">{prev && o.status !== 'pending' && <button className="btn-line btn-sm" onClick={() => run(() => repo.setOrderStatus(o.id, prev), `Back to ${STATUS_LABEL[prev]}`)}><Undo2 size={15} /> Back a step</button>}
-          <button className="btn-danger btn-sm ml-auto" onClick={() => { if (confirm('Cancel this order?')) void run(() => repo.cancelOrder(o.id), 'Order cancelled'); }}>Cancel order</button></div>}
+          <button className="btn-danger btn-sm ml-auto" onClick={async () => { if (await askConfirm({ title: 'Cancel this order?', message: 'The customer will be told it was cancelled.', confirmLabel: 'Yes, cancel', cancelLabel: 'Keep order', tone: 'danger' })) void run(() => repo.cancelOrder(o.id), 'Order cancelled'); }}>Cancel order</button></div>}
 
         <div className="card mt-4 flex items-stretch gap-3">
           <div className="min-w-0 flex-1">
@@ -252,7 +253,7 @@ export function OrderProcess({ id, nav }: { id: string; nav: Nav }) {
           {rejected && <div className="mt-3 rounded-xl bg-red-50 p-3 text-[12.5px] text-red-800"><b className="block text-[13px]">Payment rejected</b>Reason: {o.paymentRejectReason}{o.paymentRejectedRef && <><br />Reference <b>{o.paymentRejectedRef}</b> is void and cannot be used again.</>}<br />The customer was told in Chat and in the order. Waiting for a new payment — there is nothing to approve until they send one.</div>}
           {gcash && o.paymentStatus === 'unpaid' && !rejected && !o.paymentRef && <p className="mt-2 text-[12.5px] text-[color:var(--muted)]">Waiting for the customer to send the payment details. You can also record a payment you already received.</p>}
           <div className="mt-3 flex flex-wrap gap-2">
-            {awaiting && <button className="btn btn-sm" onClick={() => { if (confirm(`Approve this payment?\nReference ${o.paymentRef} · ${peso(o.paymentAmount ?? o.total)}\nCheck it in your GCash history first.`)) void run(() => repo.approvePayment(o.id), 'Payment approved ✓'); }}>Approve payment</button>}
+            {awaiting && <button className="btn btn-sm" onClick={async () => { if (await askConfirm({ title: 'Approve this payment?', message: `Reference ${o.paymentRef}\nAmount ${peso(o.paymentAmount ?? o.total)}\nCheck it in your GCash history first.`, confirmLabel: 'Approve', tone: 'approve' })) void run(() => repo.approvePayment(o.id), 'Payment approved ✓'); }}>Approve payment</button>}
             {awaiting && <button className="btn-line btn-sm !border-red-300 !text-red-700" onClick={() => setReject(true)}>Reject</button>}
             {gcash && o.paymentStatus === 'unpaid' && !rejected && !o.paymentRef && <button className="btn btn-sm" onClick={() => setRecord(true)}>Record payment</button>}
             {!gcash && o.paymentStatus === 'unpaid' && <button className="btn btn-sm" onClick={() => void run(() => repo.setPaymentStatus(o.id, 'paid'), 'Marked as paid ✓')}>Mark paid</button>}

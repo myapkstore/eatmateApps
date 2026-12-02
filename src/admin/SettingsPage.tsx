@@ -8,6 +8,7 @@ import { isVersion } from '../lib/version';
 import type { Release } from '../types';
 import { Field, ImagePicker, StoredImage, TopBar } from '../ui/kit';
 import type { Nav } from './AdminApp';
+import { askConfirm } from '../ui/confirm';
 
 function PublishUpdate() {
   const { repo, run, toast } = useApp();
@@ -104,7 +105,7 @@ export function SettingsPage({ nav }: { nav: Nav }) {
           <div className="mt-3 flex items-center gap-2 rounded-2xl bg-ink px-4 py-3"><span className="flex-1 select-all font-mono text-[18px] font-bold tracking-[.25em] text-gold-2">{showCode ? (code || '—') : '••••••••••••'}</span>
             <button className="iconbtn" aria-label="Show code" onClick={() => setShowCode(!showCode)}>{showCode ? <EyeOff size={16} /> : <Eye size={16} />}</button></div>
           <div className="mt-3 flex gap-2"><button className="btn-line btn-sm" onClick={() => { void navigator.clipboard?.writeText(code); toast('Admin code copied', 'ok'); }}>Copy</button>
-            <button className="btn-line btn-sm" onClick={async () => { if (confirm('Create a new code? The old one stops working.')) { try { setCode(await repo.regenerateAdminCode()); setShowCode(true); toast('New admin code created', 'ok'); } catch (e) { toast(e instanceof Error ? e.message : 'Failed', 'err'); } } }}>New code</button></div>
+            <button className="btn-line btn-sm" onClick={async () => { if (await askConfirm({ title: 'Create a new code?', message: 'The old one stops working.', confirmLabel: 'Create', tone: 'warn' })) { try { setCode(await repo.regenerateAdminCode()); setShowCode(true); toast('New admin code created', 'ok'); } catch (e) { toast(e instanceof Error ? e.message : 'Failed', 'err'); } } }}>New code</button></div>
         </div>
         <button className="btn-danger mt-4" onClick={signOut}>Logout</button>
         <AppFooter className="mt-4 text-[color:var(--muted)]" check />

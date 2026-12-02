@@ -8,6 +8,7 @@ import { Empty, Field, Pill, Sheet, StoredImage, Tag, TopBar } from '../ui/kit';
 import { DeliveredBanner, SAT, Stars, ratingWord } from '../ui/blocks';
 import { OrderTracker, STATUS_FLOW, STATUS_LABEL, StatusStage } from '../ui/Anim';
 import type { Order, PayStatus, Satisfaction } from '../types';
+import { askConfirm } from '../ui/confirm';
 
 const SCHED = { requested: ['gold', 'Requested'], confirmed: ['green', 'Confirmed'], for_negotiation: ['red', 'For Negotiation'] } as const;
 const PAYTXT: Record<PayStatus, [string, 'gold' | 'red' | 'green']> = { unpaid: ['Unpaid', 'gold'], pending_verification: ['Verifying payment', 'gold'], paid: ['Paid', 'green'], refunded: ['Refunded', 'red'] };
@@ -172,7 +173,7 @@ export function OrderDetail({ id, onBack, onChat }: { id: string; onBack: () => 
 
         <div className="mt-4 flex flex-wrap gap-2">
           <button className="btn-dark btn-sm" onClick={onChat}><MessageCircle size={15} /> Message Store{mine ? ` (${mine})` : ''}</button>
-          {o.status === 'pending' && <button className="btn-danger btn-sm" onClick={() => { if (confirm('Cancel this order?')) void run(() => repo.cancelOrder(o.id), 'Order cancelled'); }}>Cancel</button>}
+          {o.status === 'pending' && <button className="btn-danger btn-sm" onClick={async () => { if (await askConfirm({ title: 'Cancel this order?', confirmLabel: 'Yes, cancel', cancelLabel: 'Keep order', tone: 'danger' })) void run(() => repo.cancelOrder(o.id), 'Order cancelled'); }}>Cancel</button>}
         </div>
       </div>
       {rate !== null && <FeedbackSheet o={o} initial={rate} onClose={() => setRate(null)} />}
