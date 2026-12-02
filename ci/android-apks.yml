@@ -20,6 +20,8 @@ jobs:
       VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
       APP_LABEL: ${{ matrix.app == 'admin' && 'Admin' || 'Client' }}
+      VITE_BUILD_NUMBER: ${{ github.run_number }}      # the JS build number baked into the web bundle (OTA updates compare this)
+      VITE_GITHUB_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -56,10 +58,23 @@ jobs:
           echo "Keep this exact signing key unchanged for every future release. Android will reject APKs signed with a different key."
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install
+
+      # Changes ONLY when the APK itself must be reinstalled (plugins, icon, native code). Otherwise the web bundle alone is enough.
+      - name: Native fingerprint
+        run: echo "NATIVE_HASH=$({ grep -hE '@capacitor|@capgo' package.json; cat capacitor.${{ matrix.app }}.config.ts scripts/make-android-icons.py scripts/patch-android-native.mjs src/assets/logo.png; } | sha256sum | cut -c1-12)" >> "$GITHUB_ENV"
 
       - name: Build ${{ matrix.app }} web bundle (type-check + vite)
         run: npm run build:${{ matrix.app }}
+        env:
+          VITE_NATIVE_HASH: ${{ env.NATIVE_HASH }}
+
+      - name: Pack the web bundle for over-the-air updates (no Install popup)
+        run: |
+          mkdir -p out
+          (cd dist-${{ matrix.app }} && zip -qr "$GITHUB_WORKSPACE/out/dist-${{ matrix.app }}.zip" .)
+          echo "$NATIVE_HASH" > out/native-${{ matrix.app }}.txt
+          ls -la out
 
       - name: Select ${{ matrix.app }} Capacitor config
         run: node scripts/use-capacitor-config.mjs ${{ matrix.app }}
@@ -115,7 +130,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: EatMate-${{ env.APP_LABEL }}-APK
-          path: out/*.apk
+          path: |
+            out/*.apk
+            out/dist-*.zip
+            out/native-*.txt
           if-no-files-found: error
 
   release:
@@ -124,9 +142,21 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { path: apks, merge-multiple: true }
+      - name: Release notes carry the checksums + native fingerprints the apps read
+        run: |
+          cd apks
+          { echo "build:${{ github.run_number }}"
+            for a in client admin; do
+              echo "native-$a:$(cat native-$a.txt)"
+              echo "dist-$a:$(sha256sum dist-$a.zip | cut -d' ' -f1)"
+            done; } > ../release-body.txt
+          cat ../release-body.txt
       - uses: softprops/action-gh-release@v2
         with:
-          files: apks/*.apk
+          body_path: release-body.txt
+          files: |
+            apks/*.apk
+            apks/dist-*.zip
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build-{0}', github.run_number) }}
           name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('EatMate build {0}', github.run_number) }}
           make_latest: true
