@@ -100,7 +100,16 @@ jobs:
 
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        shell: bash
+        run: |
+          # Maven/Google repos sometimes fail for a few seconds on GitHub runners ("Could not find ..." for every library).
+          # Retry up to 3 times before giving up; real code errors still fail every time.
+          for i in 1 2 3; do
+            if ./gradlew assembleDebug --refresh-dependencies --no-daemon; then exit 0; fi
+            echo "::warning::Gradle attempt $i failed (often a temporary network problem). Retrying in 30s..."
+            sleep 30
+          done
+          exit 1
 
       - name: Verify APK package ID and signing certificate
         run: |
