@@ -47,3 +47,5 @@ Never put a Supabase `service_role` key, signing keys, or customer data in this 
 
 ## Still getting `app-debug.apk` or the blue X icon?
 GitHub is running an old workflow file. Open the Actions run: it must contain the steps **Per-app launcher icon + splash** and **Name the APK**, and the artifacts must be called `EatMate-Client-APK` / `EatMate-Admin-APK` (capital letters) containing `EatMate-Client-v<version>.apk`. If not, replace `.github/workflows/android-apks.yml` with `ci/android-apks.yml` (see `ci/README.txt`). The icon is now also applied by a Capacitor hook (`scripts/apply-android-icons.mjs`, pre-built PNGs in `resources/android-icons/`), so it no longer depends on Python in the workflow. Uninstall the old app once before installing a build with a different signing key.
+
+OTA test
