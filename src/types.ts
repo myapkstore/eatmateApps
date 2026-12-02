@@ -37,7 +37,7 @@ export interface Snapshot {
   menu: MenuItem[]; ingredients: Ingredient[]; recipes: RecipeLine[]; expenses: Expense[];
   orders: Order[]; customers: Profile[]; messages: Message[]; settings: Settings; feedback: Feedback[];
 }
-export interface Release { app: 'client' | 'admin'; latestVersion: string; minVersion: string; apkUrl: string; notes: string; forceUpdate: boolean; latestBuild?: number | null; apkSha256?: string | null }
+export interface Release { app: 'client' | 'admin'; latestVersion: string; minVersion: string; apkUrl: string; notes: string; forceUpdate: boolean; latestBuild?: number | null; apkSha256?: string | null; zipUrl?: string; zipSha?: string; nativeHash?: string }
 export interface OrderDraft { key: string; date: string; time: string; method: PayMethod; cashFor?: number | null; pay?: GcashPayment | null; note: string; items: { id: string; qty: number }[]; proofPath?: string | null }
 
 export interface Repo {

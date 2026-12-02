@@ -32,7 +32,14 @@ async function githubRelease(app: 'client' | 'admin'): Promise<Release | null> {
     if (!apk) return null;
     const build = Number(/build[-:\s]*(\d+)/i.exec(`${j.tag_name} ${j.body || ''}`)?.[1]) || null;
     const version = /-v(\d+\.\d+\.\d+)\.apk$/i.exec(apk.name)?.[1] ?? '0.0.0';
-    return { app, latestVersion: version, minVersion: '0.0.0', apkUrl: apk.browser_download_url, notes: '', forceUpdate: false, latestBuild: build, apkSha256: /^sha256:([0-9a-f]{64})$/i.exec(String(apk.digest || ''))?.[1] ?? null };
+    // over-the-air web bundle for this app (dist-client.zip / dist-admin.zip) + the native fingerprint, so the app can update WITHOUT the Android installer
+    const zip = (j.assets || []).find((a: any) => a.name === `dist-${app}.zip`);
+    const body = String(j.body || '');
+    const trusted = (u: unknown) => typeof u === 'string' && u.startsWith(`https://github.com/${GH_REPO}/releases/download/`);
+    const zipSha = (/^sha256:([0-9a-f]{64})$/i.exec(String(zip?.digest || ''))?.[1] || new RegExp(`dist-${app}:([0-9a-f]{64})`, 'i').exec(body)?.[1] || '').toLowerCase();
+    const nativeHash = new RegExp(`native-${app}:([0-9a-f]{8,})`, 'i').exec(body)?.[1];
+    return { app, latestVersion: version, minVersion: '0.0.0', apkUrl: apk.browser_download_url, notes: '', forceUpdate: false, latestBuild: build, apkSha256: /^sha256:([0-9a-f]{64})$/i.exec(String(apk.digest || ''))?.[1] ?? null,
+      ...(zip && trusted(zip.browser_download_url) && zipSha ? { zipUrl: zip.browser_download_url as string, zipSha } : {}), ...(nativeHash ? { nativeHash } : {}) };
   } catch { return null; }
 }
 const ORDER_SELECT = '*, order_items(*, order_item_costs(unit_cost)), order_costs(cogs)';   // cost tables are admin-only (RLS): customers get null

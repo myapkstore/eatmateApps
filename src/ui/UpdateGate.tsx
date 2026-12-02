@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 
 import { CheckCircle2, Download, Loader2, RefreshCw, X } from 'lucide-react';
 import logo from '../assets/logo.png';
 import { repo } from '../data/repo';
-import { APP_NAME, APP_ROLE, APP_VERSION } from '../env';
+import { APP_BUILD, APP_NAME, APP_ROLE, APP_VERSION } from '../env';
+import { applyLiveUpdate, canLiveUpdate } from '../lib/liveUpdate';
 import { downloadAndInstall, installedBuild, isAndroidApp } from '../lib/updater';
 import { cmpVersion } from '../lib/version';
 import type { Release } from '../types';
@@ -14,7 +15,7 @@ async function isNewer(r: Release) {
   const c = cmpVersion(APP_VERSION, r.latestVersion);
   if (c < 0) return true;
   if (c > 0 || r.latestBuild == null) return false;
-  const b = await installedBuild();
+  const b = APP_BUILD || await installedBuild();   // the web bundle's build follows over-the-air updates; the APK's versionCode does not
   return b != null && r.latestBuild > b;
 }
 
@@ -52,7 +53,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
       const raw = store.get('upd-pending-build');
       if (!raw) return;
       const target = Number(raw);
-      const installed = await installedBuild();
+      const installed = APP_BUILD || await installedBuild();
       if (installed != null && target > 0 && installed >= target) {
         store.set('upd-pending-build', '');
         if (alive) setUpdateSuccess(true);
@@ -81,6 +82,19 @@ export function UpdateGate({ children }: { children: ReactNode }) {
   async function update() {
     if (!rel || pct !== null) return;
     setNote(''); setPct(0);
+    // 1) Normal update: download the web bundle and switch to it. No Android installer, no "Install" popup. The app reloads into the new version.
+    if (canLiveUpdate(rel)) {
+      try {
+        if (rel.latestBuild != null) store.set('upd-pending-build', String(rel.latestBuild));
+        await applyLiveUpdate(rel, p => setPct(Math.max(0, Math.min(100, Math.round(p)))));
+        return;   // keep the progress card until the app reloads
+      } catch (e) {
+        store.set('upd-pending-build', '');
+        if (!isAndroidApp() || !rel.apkUrl) { setNote(e instanceof Error ? e.message : 'Could not download the update. Check your internet and try again.'); setPct(null); return; }
+        setPct(0);   // quick update failed (weak network...): fall back to the full APK below
+      }
+    }
+    // 2) Only when native parts changed (or the quick update failed): the full APK, which Android installs over the old app.
     try {
       const r = await downloadAndInstall(rel.apkUrl, p => setPct(Math.max(0, Math.min(100, Math.round(p)))), rel.apkSha256);
       if (r === 'needs-permission') {
@@ -125,13 +139,13 @@ export function UpdateGate({ children }: { children: ReactNode }) {
                 <p className="mt-1 text-xs text-orange-100/85">Please do not close the app.</p>
                 <div className="mt-4 h-3 overflow-hidden rounded-full border border-orange-200/60 bg-[#1C0B04]"><div className="h-full rounded-full bg-gradient-to-r from-orange-400 via-orange-500 to-amber-300 transition-all duration-300" style={{ width: `${pct}%` }}/></div>
                 <strong className="mt-2 block text-xl tabular-nums text-orange-100">{pct}%</strong>
-                <p className="mt-1 text-xs text-orange-100/80">{pct >= 100 ? 'Download complete. Opening Android installer…' : 'Downloading update…'}</p>
+                <p className="mt-1 text-xs text-orange-100/80">{pct >= 100 ? (canLiveUpdate(rel) ? 'Download complete. Applying update…' : 'Download complete. Opening Android installer…') : 'Downloading update…'}</p>
               </div>
             ) : (
               <button className="mt-5 flex w-full items-center justify-center gap-3 rounded-full border border-orange-200 bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 px-5 py-4 text-[18px] font-extrabold text-white shadow-[0_7px_25px_rgba(242,107,29,.35)] active:scale-[.98]" onClick={() => void update()}><Download size={25}/> Update Now</button>
             )}
             {note && <p className="mt-3 rounded-xl bg-white/10 p-3 text-[12px] font-semibold text-yellow-100">{note}</p>}
-            {pct === null && !note && <p className="mt-3 text-[11px] text-orange-100/70">{isAndroidApp() ? 'Download securely, then Android will open its installer.' : 'Open the downloaded APK and tap Install.'}</p>}
+            {pct === null && !note && <p className="mt-3 text-[11px] text-orange-100/70">{canLiveUpdate(rel) ? 'Downloads and applies automatically. No installer needed.' : isAndroidApp() ? 'This one changes the app itself: Android will open its installer once.' : 'Open the downloaded APK and tap Install.'}</p>}
             {forced && <p className="mt-3 text-[11px] font-bold text-yellow-200">This update is required to continue.</p>}
             {!forced && pct === null && <button className="mt-3 text-[13px] font-semibold text-white/65 underline underline-offset-4" onClick={() => { store.set('upd-skip', `${rel.latestVersion}:${rel.latestBuild ?? ''}:${new Date().toISOString().slice(0, 10)}`); setHidden(true); }}>Later</button>}
           </div>
