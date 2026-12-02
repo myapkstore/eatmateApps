@@ -36,7 +36,10 @@ export function Reports({ nav }: { nav: Nav }) {
     const rows: (string | number)[][] = [['Order', 'Date', 'Time', 'Customer', 'Mobile', 'Status', 'Payment', 'Payment status', 'Subtotal', 'Delivery fee', 'Total', 'Food cost', 'Gross profit']];
     s.list.forEach(o => rows.push([o.code, o.scheduledDate, o.scheduledTime, o.customerName, o.mobile, o.status, o.paymentMethod, o.paymentStatus, o.subtotal, o.deliveryFee, o.total, o.cogs, +(o.total - o.cogs).toFixed(2)]));
     rows.push([], ['TOTAL', '', '', '', '', '', '', '', '', '', s.revenue, s.cogs, s.gross], ['Expenses', '', '', '', '', '', '', '', '', '', s.expenses], ['NET PROFIT', '', '', '', '', '', '', '', '', '', s.net]);
-    await exportCsv(`eatmate-sales-${period}-${anchor}.csv`, rows); toast('Report ready', 'ok');
+    try {
+      const r = await exportCsv(`eatmate-sales-${period}-${anchor}.csv`, rows);
+      toast(r === 'saved' ? 'Report saved in your Documents folder' : r === 'shared' ? 'Report ready to save or send' : 'Report downloaded', 'ok');
+    } catch (e) { toast(e instanceof Error && e.message ? `Could not export: ${e.message}` : 'Could not export the report. Please try again.', 'err'); }
   }
   return (
     <>
