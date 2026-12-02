@@ -10,6 +10,17 @@ export const needsNative = (r: Release) => !r.zipUrl || !r.zipSha || !r.nativeHa
 /** true = this release can be applied over the air on this phone. */
 export const canLiveUpdate = (r: Release) => { try { return Capacitor.isNativePlatform() && APP_BUILD > 0 && (r.latestBuild ?? 0) > APP_BUILD && !needsNative(r); } catch { return false; } };
 
+/** Plain-words reason why this release cannot be applied over the air (empty = it can). Shown in the update card so a failing setup is visible. */
+export function whyNotLive(r: Release): string {
+  if (!Capacitor.isNativePlatform()) return '';
+  if (!APP_BUILD) return 'Walang build number ang APK na ito (luma pa ang workflow na nag-build). I-install ang APK mula sa bagong build.';
+  if (!r.zipUrl || !r.zipSha) return 'Walang web bundle (dist zip) ang release na ito. Tingnan ang GitHub Release assets.';
+  if (!r.nativeHash) return 'Walang native fingerprint sa release notes.';
+  if (!NATIVE_HASH) return 'Walang native fingerprint ang APK na ito (luma pa ang workflow).';
+  if (r.nativeHash !== NATIVE_HASH) return `Nagbago ang native parts (${NATIVE_HASH} → ${r.nativeHash}): kailangan ng bagong APK.`;
+  return '';
+}
+
 /** Must run once the app has started. If it does not, the plugin rolls back to the last working version. */
 export async function liveUpdateReady() {
   if (!Capacitor.isNativePlatform()) return;

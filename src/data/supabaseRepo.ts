@@ -195,7 +195,7 @@ export function createSupabaseRepo(sb: SupabaseClient): Repo {
       const { data } = await sb.from('app_releases').select('*').eq('app', app).maybeSingle();
       const db: Release | null = data ? { app, latestVersion: data.latest_version, minVersion: data.min_version, apkUrl: data.apk_url, notes: data.notes, forceUpdate: data.force_update, latestBuild: data.latest_build ?? null, apkSha256: data.apk_sha256 ?? null } : null;
       const gh = await githubRelease(app);                       // the newest GitHub Release: works even when nobody published the update in the admin app
-      return gh && (!db || (gh.latestBuild ?? 0) > (db.latestBuild ?? 0)) ? { ...gh, minVersion: db?.minVersion ?? gh.minVersion, forceUpdate: db?.forceUpdate ?? false } : db;
+      return gh && (!db || (gh.latestBuild ?? 0) >= (db.latestBuild ?? 0)) ? { ...gh, minVersion: db?.minVersion ?? gh.minVersion, forceUpdate: db?.forceUpdate ?? false } : db;
     },
     async publishRelease(r) {
       ok(await sb.from('app_releases').upsert({ app: r.app, latest_version: r.latestVersion, min_version: r.minVersion, apk_url: r.apkUrl, notes: r.notes, force_update: r.forceUpdate, latest_build: r.latestBuild ?? null, apk_sha256: r.apkSha256 || null, published_at: new Date().toISOString() }));

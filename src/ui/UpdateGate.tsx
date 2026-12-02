@@ -3,7 +3,7 @@ import { CheckCircle2, Download, Loader2, RefreshCw, X } from 'lucide-react';
 import logo from '../assets/logo.png';
 import { repo } from '../data/repo';
 import { APP_BUILD, APP_NAME, APP_ROLE, APP_VERSION } from '../env';
-import { applyLiveUpdate, canLiveUpdate } from '../lib/liveUpdate';
+import { applyLiveUpdate, canLiveUpdate, whyNotLive } from '../lib/liveUpdate';
 import { downloadAndInstall, installedBuild, isAndroidApp } from '../lib/updater';
 import { cmpVersion } from '../lib/version';
 import type { Release } from '../types';
@@ -145,7 +145,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
               <button className="mt-5 flex w-full items-center justify-center gap-3 rounded-full border border-orange-200 bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 px-5 py-4 text-[18px] font-extrabold text-white shadow-[0_7px_25px_rgba(242,107,29,.35)] active:scale-[.98]" onClick={() => void update()}><Download size={25}/> Update Now</button>
             )}
             {note && <p className="mt-3 rounded-xl bg-white/10 p-3 text-[12px] font-semibold text-yellow-100">{note}</p>}
-            {pct === null && !note && <p className="mt-3 text-[11px] text-orange-100/70">{canLiveUpdate(rel) ? 'Downloads and applies automatically. No installer needed.' : isAndroidApp() ? 'This one changes the app itself: Android will open its installer once.' : 'Open the downloaded APK and tap Install.'}</p>}
+            {pct === null && !note && <p className="mt-3 text-[11px] text-orange-100/70">{canLiveUpdate(rel) ? 'Downloads and applies automatically. No installer needed.' : isAndroidApp() ? 'Android will open its installer. Dahilan: ' + (whyNotLive(rel) || 'hindi magamit ang quick update.') : 'Open the downloaded APK and tap Install.'}</p>}
             {forced && <p className="mt-3 text-[11px] font-bold text-yellow-200">This update is required to continue.</p>}
             {!forced && pct === null && <button className="mt-3 text-[13px] font-semibold text-white/65 underline underline-offset-4" onClick={() => { store.set('upd-skip', `${rel.latestVersion}:${rel.latestBuild ?? ''}:${new Date().toISOString().slice(0, 10)}`); setHidden(true); }}>Later</button>}
           </div>
